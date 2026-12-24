@@ -1,73 +1,115 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090f1c">
-
-  <title>AI 3D FORGE</title>
-
-  <link rel="stylesheet" href="./www/css/main.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI 3D FORGE - AI Powered 3D Creation Studio</title>
+  <link rel="stylesheet" href="./www/css/main.css" />
 </head>
-
 <body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <h1>AI 3D <span>FORGE</span></h1>
+        <p>AI Powered 3D Creation Studio</p>
+      </div>
+      <span class="badge">Phase 2</span>
+    </header>
 
-  <header>
-    <h2>AI 3D <span>FORGE</span></h2>
-    <p>AI Powered 3D Creation Studio</p>
-  </header>
+    <main class="main-content">
+      <!-- Hero Section -->
+      <section class="hero">
+        <h2>Create Anything in 3D</h2>
+        <p>Transform your imagination into 3D models.</p>
+      </section>
 
-  <main>
+      <!-- Mode Buttons -->
+      <section class="mode-actions">
+        <button id="btnTextTo3D" class="mode-btn active" type="button">TEXT TO 3D</button>
+        <button id="btnImageTo3D" class="mode-btn" type="button">IMAGE TO 3D</button>
+        <button id="btnVideoTo3D" class="mode-btn" type="button">VIDEO TO 3D</button>
+      </section>
 
-    <h1>Create Anything in 3D</h1>
+      <!-- Text-to-3D Studio Panel -->
+      <section id="textTo3DPanel" class="card studio-panel">
+        <div class="panel-header">
+          <h3>Text-to-3D Studio</h3>
+          <span class="chip-info">API Ready</span>
+        </div>
 
-    <p>Transform your imagination into 3D models.</p>
+        <label for="promptInput" class="field-label">Describe your 3D model</label>
+        <textarea
+          id="promptInput"
+          class="prompt-input"
+          rows="3"
+          maxlength="300"
+          placeholder="Example: Create a realistic white lion standing proudly"
+        ></textarea>
+        <div class="prompt-meta">
+          <span id="charCount">0 / 300</span>
+          <div class="quick-prompts">
+            <button type="button" class="pill-btn" data-prompt="Create a realistic white lion">White Lion</button>
+            <button type="button" class="pill-btn" data-prompt="Low poly medieval castle tower">Castle</button>
+            <button type="button" class="pill-btn" data-prompt="Futuristic neon sports car">Sci-Fi Car</button>
+          </div>
+        </div>
 
-    <section class="options">
+        <!-- Style Selection -->
+        <div class="control-group">
+          <span class="field-label">Style</span>
+          <div id="styleSelector" class="option-grid">
+            <button type="button" class="option-btn active" data-style="Realistic">Realistic</button>
+            <button type="button" class="option-btn" data-style="Cartoon">Cartoon</button>
+            <button type="button" class="option-btn" data-style="Low Poly">Low Poly</button>
+            <button type="button" class="option-btn" data-style="Fantasy">Fantasy</button>
+          </div>
+        </div>
 
-      <button type="button" onclick="createModel('text')">
-        TEXT TO 3D
-      </button>
+        <!-- Quality Selection -->
+        <div class="control-group">
+          <span class="field-label">Quality</span>
+          <div id="qualitySelector" class="option-grid two-col">
+            <button type="button" class="option-btn active" data-quality="Standard">Standard</button>
+            <button type="button" class="option-btn" data-quality="High">High</button>
+          </div>
+        </div>
 
-      <button type="button" onclick="createModel('image')">
-        IMAGE TO 3D
-      </button>
+        <!-- Generate Button -->
+        <button id="generateBtn" class="primary-action-btn" type="button">
+          GENERATE 3D MODEL
+        </button>
 
-      <button type="button" onclick="createModel('video')">
-        VIDEO TO 3D
-      </button>
+        <!-- Generation Progress -->
+        <div id="genProgressWrap" class="progress-wrap hidden">
+          <div class="progress-bar">
+            <div id="genProgressFill" class="progress-fill"></div>
+          </div>
+          <p id="genProgressText" class="progress-text">Preparing prompt...</p>
+        </div>
+      </section>
 
-    </section>
+      <!-- GLB Upload Card (Existing Feature Preserved) -->
+      <section class="card upload-card">
+        <h3>UPLOAD YOUR 3D MODEL</h3>
+        <label class="file-upload-label" for="glbUpload">
+          <input type="file" id="glbUpload" accept=".glb,.gltf" />
+        </label>
+      </section>
 
-    <section class="upload-section">
-
-      <h3>UPLOAD YOUR 3D MODEL</h3>
-
-      <input
-        type="file"
-        id="glbUpload"
-        accept=".glb,model/gltf-binary"
-      >
-
-    </section>
-
-    <section id="viewer">
-
-      <h3>3D MODEL VIEWER</h3>
-
-      <p>Your 3D model will appear here.</p>
-
-    </section>
-
-    <p id="status" role="status" aria-live="polite">
-      System Initializing...
-    </p>
-
-  </main>
+      <!-- 3D Viewer Card -->
+      <section class="viewer-section">
+        <div id="viewer" class="viewer-box"></div>
+        <div class="viewer-footer">
+          <p id="status" class="status-text">3D ENGINE READY</p>
+          <button id="downloadBtn" class="download-btn" type="button" disabled>
+            Download GLB
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <script type="module" src="./www/js/app.js"></script>
-
 </body>
 </html>
