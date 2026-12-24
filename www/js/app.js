@@ -1,5 +1,8 @@
 import { initViewer } from "./viewer/scene.js";
 
+// Live Render Backend URL
+const API_BASE_URL = "https://ai-3d-forg.onrender.com";
+
 const viewerContainer = document.getElementById("viewer");
 const statusEl = document.getElementById("status");
 const glbUpload = document.getElementById("glbUpload");
@@ -104,7 +107,20 @@ qualitySelector.addEventListener("click", (e) => {
   });
 });
 
-// Generate 3D Button (UI + Prompt Pipeline Ready for API)
+// Check backend health silently on load
+async function checkBackendHealth() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/health`);
+    if (res.ok) {
+      setStatus("API CONNECTED — TEXT-TO-3D READY");
+    }
+  } catch (err) {
+    console.warn("Backend waking up or unreachable:", err);
+  }
+}
+checkBackendHealth();
+
+// Generate 3D Button (Connected to Live Render Backend)
 generateBtn.addEventListener("click", async () => {
   const prompt = promptInput.value.trim();
   if (!prompt) {
@@ -115,31 +131,77 @@ generateBtn.addEventListener("click", async () => {
 
   generateBtn.disabled = true;
   genProgressWrap.classList.remove("hidden");
-  genProgressFill.style.width = "10%";
-  genProgressText.textContent = `Queued (${selectedStyle}, ${selectedQuality})...`;
-  setStatus("PREPARING AI 3D PROMPT...");
+  genProgressFill.style.width = "15%";
+  genProgressText.textContent = "Connecting to AI 3D backend...";
+  setStatus("SENDING PROMPT TO SERVER...");
 
-  const steps = [
-    { pct: 35, text: "Analyzing prompt structure..." },
-    { pct: 65, text: `Applying ${selectedStyle} geometry rules...` },
-    { pct: 90, text: "Checking AI 3D API connection..." },
-    { pct: 100, text: "UI Ready — Connect AI 3D API in Phase 3 to generate mesh." }
-  ];
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt,
+        style: selectedStyle,
+        quality: selectedQuality
+      })
+    });
 
-  for (const step of steps) {
-    await new Promise((r) => setTimeout(r, 450));
-    genProgressFill.style.width = `${step.pct}%`;
-    genProgressText.textContent = step.text;
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || data.message || `Server error (${response.status})`);
+    }
+
+    genProgressFill.style.width = "60%";
+    genProgressText.textContent = "Processing 3D model response...";
+
+    // If backend returns a direct GLB URL
+    const modelUrl = data.modelUrl || data.url || data.glbUrl;
+    if (modelUrl) {
+      genProgressFill.style.width = "85%";
+      genProgressText.textContent = "Loading generated 3D model...";
+
+      await viewer.loadModel(modelUrl, {
+        onProgress: (xhr) => {
+          if (xhr && xhr.lengthComputable) {
+            const percent = Math.round((xhr.loaded / xhr.total) * 100);
+            setStatus(`LOADING GENERATED MODEL (${percent}%)`);
+          }
+        }
+      });
+
+      const safeName =
+        prompt
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 30) || "ai-3d-forge-model";
+
+      updateDownloadState(modelUrl, `${safeName}.glb`);
+      isObjectUrl = false;
+      genProgressFill.style.width = "100%";
+      genProgressText.textContent = "3D Model Generated!";
+      setStatus(`GENERATED: ${selectedStyle} | ${selectedQuality}`);
+    } else if (data.taskId) {
+      // Async job returned (e.g., Tripo3D task ID)
+      genProgressFill.style.width = "100%";
+      genProgressText.textContent = `Job started (ID: ${data.taskId})`;
+      setStatus(`TASK QUEUED: ${data.taskId}`);
+    } else {
+      genProgressFill.style.width = "100%";
+      genProgressText.textContent = data.message || "Connected to backend successfully!";
+      setStatus("SERVER RESPONDED OK");
+    }
+  } catch (err) {
+    console.error("Generation error:", err);
+    genProgressFill.style.width = "100%";
+    genProgressText.textContent = err.message || "Failed to connect to backend.";
+    setStatus(`ERROR: ${err.message || "API CONNECTION FAILED"}`, true);
+  } finally {
+    generateBtn.disabled = false;
   }
-
-  console.log("AI 3D FORGE Prompt Payload:", {
-    prompt,
-    style: selectedStyle,
-    quality: selectedQuality
-  });
-
-  setStatus(`PROMPT READY (${selectedStyle} | ${selectedQuality}) — API NOT CONNECTED YET`);
-  generateBtn.disabled = false;
 });
 
 // Existing GLB Upload Feature
