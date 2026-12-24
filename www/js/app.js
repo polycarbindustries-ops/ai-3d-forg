@@ -1,103 +1,182 @@
-
 import { initViewer } from "./viewer/scene.js";
 
-const viewerElement = document.getElementById("viewer");
-const statusElement = document.getElementById("status");
-const uploadInput = document.getElementById("glbUpload");
+const viewerContainer = document.getElementById("viewer");
+const statusEl = document.getElementById("status");
+const glbUpload = document.getElementById("glbUpload");
+const downloadBtn = document.getElementById("downloadBtn");
 
-let viewer = null;
-const modelUrls = new Set();
+// Text-to-3D UI elements
+const btnTextTo3D = document.getElementById("btnTextTo3D");
+const btnImageTo3D = document.getElementById("btnImageTo3D");
+const btnVideoTo3D = document.getElementById("btnVideoTo3D");
+const textTo3DPanel = document.getElementById("textTo3DPanel");
 
-function setStatus(message) {
-  if (statusElement) {
-    statusElement.textContent = message;
-  }
+const promptInput = document.getElementById("promptInput");
+const charCount = document.getElementById("charCount");
+const styleSelector = document.getElementById("styleSelector");
+const qualitySelector = document.getElementById("qualitySelector");
+const generateBtn = document.getElementById("generateBtn");
+const genProgressWrap = document.getElementById("genProgressWrap");
+const genProgressFill = document.getElementById("genProgressFill");
+const genProgressText = document.getElementById("genProgressText");
+
+// State
+let selectedStyle = "Realistic";
+let selectedQuality = "Standard";
+let currentModelUrl = null;
+let currentModelName = "ai-3d-forge-model.glb";
+let isObjectUrl = false;
+
+const viewer = initViewer(viewerContainer);
+
+function setStatus(message, isError = false) {
+  if (!statusEl) return;
+  statusEl.textContent = message;
+  statusEl.style.color = isError ? "#f87171" : "#008cff";
 }
 
-// Initialize 3D Viewer
-try {
-  if (!viewerElement) {
-    throw new Error("3D viewer element not found.");
+function updateDownloadState(url, filename) {
+  if (isObjectUrl && currentModelUrl && currentModelUrl !== url) {
+    URL.revokeObjectURL(currentModelUrl);
+    isObjectUrl = false;
   }
-
-  viewer = initViewer(viewerElement);
-  setStatus("3D ENGINE READY");
-
-} catch (error) {
-  console.error("3D Engine Error:", error);
-  setStatus("3D ENGINE ERROR: " + error.message);
+  currentModelUrl = url;
+  currentModelName = filename || "ai-3d-forge-model.glb";
+  downloadBtn.disabled = !currentModelUrl;
 }
 
-// AI generation modes
-window.createModel = function (type) {
-  const supportedTypes = ["text", "image", "video"];
+// Mode switching
+function setActiveMode(activeBtn) {
+  [btnTextTo3D, btnImageTo3D, btnVideoTo3D].forEach((btn) => {
+    btn.classList.toggle("active", btn === activeBtn);
+  });
+}
 
-  if (!supportedTypes.includes(type)) {
-    setStatus("Invalid generation mode.");
+btnTextTo3D.addEventListener("click", () => {
+  setActiveMode(btnTextTo3D);
+  textTo3DPanel.classList.remove("hidden");
+  setStatus("TEXT-TO-3D STUDIO READY");
+});
+
+btnImageTo3D.addEventListener("click", () => {
+  setActiveMode(btnImageTo3D);
+  textTo3DPanel.classList.add("hidden");
+  setStatus("IMAGE-TO-3D COMING IN NEXT PHASE");
+});
+
+btnVideoTo3D.addEventListener("click", () => {
+  setActiveMode(btnVideoTo3D);
+  textTo3DPanel.classList.add("hidden");
+  setStatus("VIDEO-TO-3D COMING IN NEXT PHASE");
+});
+
+// Prompt character count
+promptInput.addEventListener("input", () => {
+  charCount.textContent = `${promptInput.value.length} / 300`;
+});
+
+// Quick example prompts
+document.querySelectorAll(".pill-btn").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    promptInput.value = pill.dataset.prompt || "";
+    charCount.textContent = `${promptInput.value.length} / 300`;
+    promptInput.focus();
+  });
+});
+
+// Style selection
+styleSelector.addEventListener("click", (e) => {
+  const btn = e.target.closest(".option-btn");
+  if (!btn) return;
+  selectedStyle = btn.dataset.style;
+  styleSelector.querySelectorAll(".option-btn").forEach((b) => {
+    b.classList.toggle("active", b === btn);
+  });
+});
+
+// Quality selection
+qualitySelector.addEventListener("click", (e) => {
+  const btn = e.target.closest(".option-btn");
+  if (!btn) return;
+  selectedQuality = btn.dataset.quality;
+  qualitySelector.querySelectorAll(".option-btn").forEach((b) => {
+    b.classList.toggle("active", b === btn);
+  });
+});
+
+// Generate 3D Button (UI + Prompt Pipeline Ready for API)
+generateBtn.addEventListener("click", async () => {
+  const prompt = promptInput.value.trim();
+  if (!prompt) {
+    setStatus("Please enter a prompt first!", true);
+    promptInput.focus();
     return;
   }
 
-  setStatus(type.toUpperCase() + " TO 3D: COMING SOON");
-};
+  generateBtn.disabled = true;
+  genProgressWrap.classList.remove("hidden");
+  genProgressFill.style.width = "10%";
+  genProgressText.textContent = `Queued (${selectedStyle}, ${selectedQuality})...`;
+  setStatus("PREPARING AI 3D PROMPT...");
 
-// GLB Upload
-if (uploadInput) {
-  uploadInput.addEventListener("change", async (event) => {
-    const file = event.target.files?.[0];
+  const steps = [
+    { pct: 35, text: "Analyzing prompt structure..." },
+    { pct: 65, text: `Applying ${selectedStyle} geometry rules...` },
+    { pct: 90, text: "Checking AI 3D API connection..." },
+    { pct: 100, text: "UI Ready — Connect AI 3D API in Phase 3 to generate mesh." }
+  ];
 
-    if (!file) return;
+  for (const step of steps) {
+    await new Promise((r) => setTimeout(r, 450));
+    genProgressFill.style.width = `${step.pct}%`;
+    genProgressText.textContent = step.text;
+  }
 
-    if (!viewer) {
-      setStatus("3D VIEWER IS NOT AVAILABLE.");
-      return;
-    }
-
-    if (!file.name.toLowerCase().endsWith(".glb")) {
-      setStatus("PLEASE SELECT A GLB FILE.");
-      uploadInput.value = "";
-      return;
-    }
-
-    const url = URL.createObjectURL(file);
-    modelUrls.add(url);
-
-    setStatus("LOADING: " + file.name);
-
-    try {
-      await viewer.loadModel(url);
-
-      setStatus("MODEL LOADED: " + file.name);
-
-    } catch (error) {
-      console.error("GLB Upload Error:", error);
-
-      setStatus(
-        "MODEL LOAD FAILED: " +
-        (error.message || "Unknown error")
-      );
-
-      URL.revokeObjectURL(url);
-      modelUrls.delete(url);
-
-    } finally {
-      uploadInput.value = "";
-    }
+  console.log("AI 3D FORGE Prompt Payload:", {
+    prompt,
+    style: selectedStyle,
+    quality: selectedQuality
   });
 
-} else {
-  setStatus("GLB UPLOAD INPUT NOT FOUND.");
-}
+  setStatus(`PROMPT READY (${selectedStyle} | ${selectedQuality}) — API NOT CONNECTED YET`);
+  generateBtn.disabled = false;
+});
 
-// Cleanup
-window.addEventListener("pagehide", () => {
-  if (viewer) {
-    viewer.dispose();
-    viewer = null;
+// Existing GLB Upload Feature
+glbUpload.addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const objectUrl = URL.createObjectURL(file);
+  setStatus(`LOADING: ${file.name}...`);
+
+  try {
+    await viewer.loadModel(objectUrl, {
+      onProgress: (xhr) => {
+        if (xhr && xhr.lengthComputable) {
+          const percent = Math.round((xhr.loaded / xhr.total) * 100);
+          setStatus(`LOADING: ${file.name} (${percent}%)`);
+        }
+      }
+    });
+
+    updateDownloadState(objectUrl, file.name);
+    isObjectUrl = true;
+    setStatus(`MODEL LOADED: ${file.name}`);
+  } catch (err) {
+    URL.revokeObjectURL(objectUrl);
+    setStatus(`FAILED TO LOAD: ${file.name}`, true);
+    console.error(err);
   }
+});
 
-  for (const url of modelUrls) {
-    URL.revokeObjectURL(url);
-  }
-
-  modelUrls.clear();
-}, { once: true });
+// Download GLB Feature
+downloadBtn.addEventListener("click", () => {
+  if (!currentModelUrl) return;
+  const a = document.createElement("a");
+  a.href = currentModelUrl;
+  a.download = currentModelName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+});
