@@ -1,4 +1,3 @@
-
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { Client } from "@gradio/client";
@@ -17,7 +16,7 @@ const HF_SPACE = process.env.HF_SPACE || "tencent/Hunyuan3D-2";
 
 const HF_SPACE_URL =
   process.env.HF_SPACE_URL ||
-  `https://${HF_SPACE.toLowerCase().replace("/", "-")}.hf.space`;
+  `https://${HF_SPACE.toLowerCase().replace(/\//g, "-").replace(/[^a-z0-9-]/g, "-")}.hf.space`;
 
 const MAX_IMAGE_SIZE = 7 * 1024 * 1024;
 const MAX_MODEL_SIZE = 100 * 1024 * 1024;
@@ -131,17 +130,11 @@ function resolveFileUrl(fileData) {
   }
 
   if (raw.startsWith("/file=")) {
-    return new URL(
-      `/gradio_api${raw}`,
-      HF_SPACE_URL
-    ).toString();
+    return new URL(`/gradio_api${raw}`, HF_SPACE_URL).toString();
   }
 
   if (raw.startsWith("/tmp/gradio/")) {
-    return new URL(
-      `/gradio_api/file=${raw}`,
-      HF_SPACE_URL
-    ).toString();
+    return `${HF_SPACE_URL}/gradio_api/file=${encodeURIComponent(raw)}`;
   }
 
   throw new Error(
@@ -312,7 +305,6 @@ const server = http.createServer(async (req, res) => {
       });
 
       return stream.pipe(res);
-
     } catch (error) {
       console.error("Model serving error:", error.message);
 
@@ -370,12 +362,10 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const imageBlob = new Blob(
-        [imageBuffer],
-        { type: mimeType }
-      );
+      const imageBlob = new Blob([imageBuffer], { type: mimeType });
 
       const client = await Client.connect(HF_SPACE, {
+        hf_token: process.env.HF_TOKEN,
         token: process.env.HF_TOKEN
       });
 
@@ -452,22 +442,17 @@ const server = http.createServer(async (req, res) => {
       success: false,
       error: "Route not found."
     });
-
   } catch (error) {
     console.error("Image-to-3D error:", error.message);
 
     return send(res, 502, {
       success: false,
-      error: error.message ||
-        "Hugging Face generation failed."
+      error: error.message || "Hugging Face generation failed."
     });
   }
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(
-    `AI 3D FORGE backend running on port ${PORT}`
-  );
-
+  console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Hugging Face Space: ${HF_SPACE}`);
 });
