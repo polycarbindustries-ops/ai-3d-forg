@@ -6,50 +6,98 @@ const statusElement = document.getElementById("status");
 const uploadInput = document.getElementById("glbUpload");
 
 let viewer = null;
-const modelUrls = [];
+const modelUrls = new Set();
 
-try {
-  viewer = initViewer(viewerElement);
-
-  statusElement.textContent =
-    "3D ENGINE READY";
-
-} catch (error) {
-  console.error(error);
-  statusElement.textContent =
-    "3D ENGINE ERROR: " + error.message;
+function setStatus(message) {
+  if (statusElement) {
+    statusElement.textContent = message;
+  }
 }
 
+// Initialize 3D Viewer
+try {
+  if (!viewerElement) {
+    throw new Error("3D viewer element not found.");
+  }
+
+  viewer = initViewer(viewerElement);
+  setStatus("3D ENGINE READY");
+
+} catch (error) {
+  console.error("3D Engine Error:", error);
+  setStatus("3D ENGINE ERROR: " + error.message);
+}
+
+// AI generation modes
 window.createModel = function (type) {
-  statusElement.textContent =
-    type.toUpperCase() + " TO 3D: COMING SOON";
+  const supportedTypes = ["text", "image", "video"];
+
+  if (!supportedTypes.includes(type)) {
+    setStatus("Invalid generation mode.");
+    return;
+  }
+
+  setStatus(type.toUpperCase() + " TO 3D: COMING SOON");
 };
 
+// GLB Upload
 if (uploadInput) {
-  uploadInput.addEventListener("change", (event) => {
+  uploadInput.addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
 
-    if (!file || !viewer) return;
+    if (!file) return;
+
+    if (!viewer) {
+      setStatus("3D VIEWER IS NOT AVAILABLE.");
+      return;
+    }
 
     if (!file.name.toLowerCase().endsWith(".glb")) {
-      statusElement.textContent =
-        "Please select a GLB file.";
+      setStatus("PLEASE SELECT A GLB FILE.");
+      uploadInput.value = "";
       return;
     }
 
     const url = URL.createObjectURL(file);
-    modelUrls.push(url);
+    modelUrls.add(url);
 
-    statusElement.textContent =
-      "Loading: " + file.name;
+    setStatus("LOADING: " + file.name);
 
-    viewer.loadModel(url);
+    try {
+      await viewer.loadModel(url);
 
-    statusElement.textContent =
-      "GLB loading started: " + file.name;
+      setStatus("MODEL LOADED: " + file.name);
+
+    } catch (error) {
+      console.error("GLB Upload Error:", error);
+
+      setStatus(
+        "MODEL LOAD FAILED: " +
+        (error.message || "Unknown error")
+      );
+
+      URL.revokeObjectURL(url);
+      modelUrls.delete(url);
+
+    } finally {
+      uploadInput.value = "";
+    }
   });
+
+} else {
+  setStatus("GLB UPLOAD INPUT NOT FOUND.");
 }
 
+// Cleanup
 window.addEventListener("pagehide", () => {
-  modelUrls.forEach(url => URL.revokeObjectURL(url));
-});
+  if (viewer) {
+    viewer.dispose();
+    viewer = null;
+  }
+
+  for (const url of modelUrls) {
+    URL.revokeObjectURL(url);
+  }
+
+  modelUrls.clear();
+}, { once: true });
