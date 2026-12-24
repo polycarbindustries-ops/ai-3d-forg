@@ -1,14 +1,13 @@
+
 import http from "node:http";
+import { randomUUID } from "node:crypto";
 import { Client } from "@gradio/client";
 
 const PORT = process.env.PORT || 3000;
-
 const FRONTEND_ORIGIN =
   process.env.FRONTEND_ORIGIN ||
   "https://polycarbindustries-ops.github.io";
 
-// Optional: Free Hugging Face Space for Text-to-3D (no paid API key required)
-// Optionally add HF_TOKEN in Render Environment for slightly higher free daily quota
 const HF_SPACE = process.env.HF_SPACE || "tencent/Hunyuan3D-2";
 
 function send(res, status, data) {
@@ -21,23 +20,44 @@ function send(res, status, data) {
 
 function cors(req, res) {
   const origin = req.headers.origin;
+
   if (origin === FRONTEND_ORIGIN) {
     res.setHeader("Access-Control-Allow-Origin", origin);
   }
+
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   res.setHeader("Vary", "Origin");
 }
 
-async function readBody(req) {
+async function readBody(req, maxSize = 10 * 1024 * 1024) {
   let body = "";
+
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 20000) {
-      throw new Error("Request body too large");
+
+    if (Buffer.byteLength(body) > maxSize) {
+      throw new Error("Image request is too large. Maximum size is 10 MB.");
     }
   }
+
   return JSON.parse(body);
+}
+
+function getModelUrl(output) {
+  if (typeof output === "string") return output;
+
+  if (output && typeof output === "object") {
+    return (
+      output.url ||
+      output.path ||
+      output.file?.url ||
+      output.file?.path ||
+      null
+    );
+  }
+
+  return null;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -48,85 +68,123 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
-  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+  const url = new URL(
+    req.url,
+    `http://${req.headers.host || "localhost"}`
+  );
 
-  // Backend Health Check (supports both /health and /api/health)
   if (
     req.method === "GET" &&
     (url.pathname === "/health" || url.pathname === "/api/health")
   ) {
     return send(res, 200, {
       success: true,
-      service: "AI 3D FORGE Free Backend",
-      provider: "Hugging Face ZeroGPU",
+      service: "AI 3D FORGE",
+      provider: "Hugging Face",
       space: HF_SPACE,
+      mode: "image-to-3d",
       status: "running"
     });
   }
 
   try {
-    // Free Text-to-3D Generation via Hugging Face Space
-    if (req.method === "POST" && url.pathname === "/api/generate") {
+    if (
+      req.method === "POST" &&
+      url.pathname === "/api/image-to-3d"
+    ) {
       const body = await readBody(req);
-      const prompt = body.prompt?.trim();
-      const style = body.style || "Realistic";
+      const imageDataUrl = body.image;
 
-      if (
-        typeof prompt !== "string" ||
-        prompt.length < 3 ||
-        prompt.length > 300
-      ) {
+      if (typeof imageDataUrl !== "string") {
         return send(res, 400, {
           success: false,
-          error: "Prompt must contain 3 to 300 characters."
+          error: "Please upload a valid image."
         });
       }
 
-      const fullPrompt = `${prompt}, ${style} style, clean 3D game asset`;
+      const match = imageDataUrl.match(
+        /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
+      );
+
+      if (!match) {
+        return send(res, 400, {
+          success: false,
+          error: "Only PNG, JPEG and WEBP images are supported."
+        });
+      }
+
+      const mimeType = match[1];
+      const imageBuffer = Buffer.from(match[2], "base64");
+
+      if (!imageBuffer.length || imageBuffer.length > 7 * 1024 * 1024) {
+        return send(res, 400, {
+          success: false,
+          error: "Image must be smaller than 7 MB."
+        });
+      }
+
+      const imageBlob = new Blob(
+        [imageBuffer],
+        { type: mimeType }
+      );
 
       const clientOptions = {};
+
       if (process.env.HF_TOKEN) {
         clientOptions.hf_token = process.env.HF_TOKEN;
       }
 
-      const client = await Client.connect(HF_SPACE, clientOptions);
+      const client = await Client.connect(
+        HF_SPACE,
+        clientOptions
+      );
 
-      // Call the free Space generation endpoint
-      const result = await client.predict("/generation_all", {
-        caption: fullPrompt,
-        image: null,
+      const result = await client.predict("/shape_generation", {
+        caption: null,
+        image: imageBlob,
+        mv_image_front: null,
+        mv_image_back: null,
+        mv_image_left: null,
+        mv_image_right: null,
         steps: 30,
-        guidance_scale: 5.5,
-        seed: Math.floor(Math.random() * 100000),
+        guidance_scale: 5,
+        seed: 1234,
         octree_resolution: 256,
-        check_box_rembg: true
+        check_box_rembg: true,
+        num_chunks: 8000,
+        randomize_seed: true
       });
 
-      const outputs = Array.isArray(result?.data) ? result.data : [];
-      let modelUrl = null;
+      const output = Array.isArray(result?.data)
+        ? result.data[0]
+        : null;
 
-      for (const item of outputs) {
-        if (typeof item === "string" && item.includes(".glb")) {
-          modelUrl = item;
-          break;
-        }
-        if (item && typeof item === "object" && item.url) {
-          modelUrl = item.url;
-          break;
-        }
-      }
+      const modelUrl = getModelUrl(output);
 
       if (!modelUrl) {
+        console.error("Unexpected Gradio output:", result?.data);
+
         return send(res, 502, {
           success: false,
-          error: "Model generated, but GLB URL was not returned by the free Space."
+          error: "Hugging Face did not return a usable GLB file."
         });
       }
 
       return send(res, 200, {
         success: true,
         modelUrl,
-        provider: HF_SPACE
+        provider: HF_SPACE,
+        endpoint: "/shape_generation"
+      });
+    }
+
+    if (
+      req.method === "POST" &&
+      url.pathname === "/api/generate"
+    ) {
+      return send(res, 501, {
+        success: false,
+        error: "Text-to-3D is not enabled on this Hugging Face Space. Use Image-to-3D."
       });
     }
 
@@ -134,19 +192,17 @@ const server = http.createServer(async (req, res) => {
       success: false,
       error: "Route not found."
     });
+
   } catch (error) {
-    console.error("Free backend error:", error.message);
+    console.error("Image-to-3D error:", error.message);
 
     return send(res, 502, {
       success: false,
-      error:
-        error.message ||
-        "Free Hugging Face 3D server is busy right now. Please try again in a minute."
+      error: error.message || "Hugging Face generation failed."
     });
   }
 });
 
-// Start Backend Server
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`AI 3D FORGE free backend running on port ${PORT}`);
+  console.log(`AI 3D FORGE backend running on port ${PORT}`);
 });
