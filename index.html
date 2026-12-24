@@ -4,16 +4,12 @@
 
 <head>
   <meta charset="UTF-8">
-
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090f1c">
 
   <title>AI 3D FORGE</title>
 
-  <link rel="stylesheet"
-    href="/www/css/main.css">
+  <link rel="stylesheet" href="./www/css/main.css">
 </head>
 
 <body>
@@ -27,23 +23,33 @@
 
     <h1>Create Anything in 3D</h1>
 
-    <p>
-      Transform your imagination into 3D models.
-    </p>
+    <p>Transform your imagination into 3D models.</p>
 
     <section class="options">
 
-      <button onclick="createModel('text')">
+      <button type="button" onclick="createModel('text')">
         TEXT TO 3D
       </button>
 
-      <button onclick="createModel('image')">
+      <button type="button" onclick="createModel('image')">
         IMAGE TO 3D
       </button>
 
-      <button onclick="createModel('video')">
+      <button type="button" onclick="createModel('video')">
         VIDEO TO 3D
       </button>
+
+    </section>
+
+    <section class="upload-section">
+
+      <h3>UPLOAD YOUR 3D MODEL</h3>
+
+      <input
+        type="file"
+        id="glbUpload"
+        accept=".glb,model/gltf-binary"
+      >
 
     </section>
 
@@ -55,15 +61,13 @@
 
     </section>
 
-    <p id="status">
+    <p id="status" role="status" aria-live="polite">
       System Initializing...
     </p>
 
   </main>
 
-  <script type="module"
-    src="/www/js/app.js">
-  </script>
+  <script type="module" src="./www/js/app.js"></script>
 
 </body>
 </html>
