@@ -1,0 +1,60 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#090F1C">
+
+  <title>AI 3D FORGE</title>
+</head>
+<body>
+
+  <header>
+    <h2>AI 3D <span>FORGE</span></h2>
+    <p>AI Powered 3D Creation Studio</p>
+  </header>
+
+  <main>
+    <h1>Create Anything in 3D</h1>
+
+    <p>
+      Transform your imagination into 3D models.
+    </p>
+
+    <section class="options">
+
+      <button onclick="createModel('text')">
+        TEXT TO 3D
+      </button>
+
+      <button onclick="createModel('image')">
+        IMAGE TO 3D
+      </button>
+
+      <button onclick="createModel('video')">
+        VIDEO TO 3D
+      </button>
+
+    </section>
+
+    <section id="viewer">
+      <h3>3D MODEL VIEWER</h3>
+      <p>Your 3D model will appear here.</p>
+    </section>
+
+    <p id="status">System Ready</p>
+
+  </main>
+
+  <script>
+    function createModel(type) {
+      document.getElementById("status").textContent =
+        type.toUpperCase() + " GENERATION SELECTED";
+    }
+  </script>
+
+</body>
+</html>
