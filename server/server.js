@@ -1,5 +1,5 @@
-
 import http from "node:http";
+import { Client } from "@gradio/client";
 
 const PORT = process.env.PORT || 3000;
 
@@ -7,48 +7,36 @@ const FRONTEND_ORIGIN =
   process.env.FRONTEND_ORIGIN ||
   "https://polycarbindustries-ops.github.io";
 
-const TRIPO_API = "https://openapi.tripo3d.ai/v3";
+// Optional: Free Hugging Face Space for Text-to-3D (no paid API key required)
+// Optionally add HF_TOKEN in Render Environment for slightly higher free daily quota
+const HF_SPACE = process.env.HF_SPACE || "tencent/Hunyuan3D-2";
 
 function send(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Cache-Control": "no-store"
   });
-
   res.end(JSON.stringify(data));
 }
 
 function cors(req, res) {
   const origin = req.headers.origin;
-
   if (origin === FRONTEND_ORIGIN) {
     res.setHeader("Access-Control-Allow-Origin", origin);
   }
-
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
-  );
-
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type"
-  );
-
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   res.setHeader("Vary", "Origin");
 }
 
 async function readBody(req) {
   let body = "";
-
   for await (const chunk of req) {
     body += chunk;
-
     if (body.length > 20000) {
       throw new Error("Request body too large");
     }
   }
-
   return JSON.parse(body);
 }
 
@@ -60,40 +48,28 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
-  const url = new URL(
-    req.url,
-    `http://${req.headers.host || "localhost"}`
-  );
+  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
 
-  // Backend Health Check
+  // Backend Health Check (supports both /health and /api/health)
   if (
     req.method === "GET" &&
-    url.pathname === "/api/health"
+    (url.pathname === "/health" || url.pathname === "/api/health")
   ) {
     return send(res, 200, {
       success: true,
-      service: "AI 3D FORGE Backend",
+      service: "AI 3D FORGE Free Backend",
+      provider: "Hugging Face ZeroGPU",
+      space: HF_SPACE,
       status: "running"
     });
   }
 
-  const apiKey = process.env.TRIPO_API_KEY;
-
-  if (!apiKey) {
-    return send(res, 503, {
-      success: false,
-      error: "Tripo API key is not configured."
-    });
-  }
-
   try {
-    // Text-to-3D Generation
-    if (
-      req.method === "POST" &&
-      url.pathname === "/api/generate"
-    ) {
+    // Free Text-to-3D Generation via Hugging Face Space
+    if (req.method === "POST" && url.pathname === "/api/generate") {
       const body = await readBody(req);
       const prompt = body.prompt?.trim();
+      const style = body.style || "Realistic";
 
       if (
         typeof prompt !== "string" ||
@@ -106,72 +82,51 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const response = await fetch(
-        `${TRIPO_API}/generation/text-to-model`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            prompt,
-            model: "v3.5-20261108"
-          })
-        }
-      );
+      const fullPrompt = `${prompt}, ${style} style, clean 3D game asset`;
 
-      const result = await response.json();
-
-      if (!response.ok || result.code !== 0) {
-        return send(res, 502, {
-          success: false,
-          error:
-            result.message ||
-            "Tripo generation request failed."
-        });
+      const clientOptions = {};
+      if (process.env.HF_TOKEN) {
+        clientOptions.hf_token = process.env.HF_TOKEN;
       }
 
-      return send(res, 200, {
-        success: true,
-        task_id: result.data.task_id
+      const client = await Client.connect(HF_SPACE, clientOptions);
+
+      // Call the free Space generation endpoint
+      const result = await client.predict("/generation_all", {
+        caption: fullPrompt,
+        image: null,
+        steps: 30,
+        guidance_scale: 5.5,
+        seed: Math.floor(Math.random() * 100000),
+        octree_resolution: 256,
+        check_box_rembg: true
       });
-    }
 
-    // Check Generation Task
-    const taskMatch = url.pathname.match(
-      /^\/api\/tasks\/([a-zA-Z0-9-]+)$/
-    );
+      const outputs = Array.isArray(result?.data) ? result.data : [];
+      let modelUrl = null;
 
-    if (
-      req.method === "GET" &&
-      taskMatch
-    ) {
-      const taskId = taskMatch[1];
-
-      const response = await fetch(
-        `${TRIPO_API}/tasks/${encodeURIComponent(taskId)}`,
-        {
-          headers: {
-            "Authorization": `Bearer ${apiKey}`
-          }
+      for (const item of outputs) {
+        if (typeof item === "string" && item.includes(".glb")) {
+          modelUrl = item;
+          break;
         }
-      );
+        if (item && typeof item === "object" && item.url) {
+          modelUrl = item.url;
+          break;
+        }
+      }
 
-      const result = await response.json();
-
-      if (!response.ok || result.code !== 0) {
+      if (!modelUrl) {
         return send(res, 502, {
           success: false,
-          error:
-            result.message ||
-            "Could not check task."
+          error: "Model generated, but GLB URL was not returned by the free Space."
         });
       }
 
       return send(res, 200, {
         success: true,
-        task: result.data
+        modelUrl,
+        provider: HF_SPACE
       });
     }
 
@@ -179,20 +134,19 @@ const server = http.createServer(async (req, res) => {
       success: false,
       error: "Route not found."
     });
-
   } catch (error) {
-    console.error("Backend error:", error.message);
+    console.error("Free backend error:", error.message);
 
-    return send(res, 500, {
+    return send(res, 502, {
       success: false,
-      error: "Backend request failed."
+      error:
+        error.message ||
+        "Free Hugging Face 3D server is busy right now. Please try again in a minute."
     });
   }
 });
 
 // Start Backend Server
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(
-    `AI 3D FORGE backend running on port ${PORT}`
-  );
+  console.log(`AI 3D FORGE free backend running on port ${PORT}`);
 });
