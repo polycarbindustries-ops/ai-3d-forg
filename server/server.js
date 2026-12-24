@@ -7,8 +7,7 @@ const FRONTEND_ORIGIN =
   process.env.FRONTEND_ORIGIN ||
   "https://polycarbindustries-ops.github.io";
 
-const TRIPO_API =
-  "https://openapi.tripo3d.ai/v3";
+const TRIPO_API = "https://openapi.tripo3d.ai/v3";
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -66,7 +65,11 @@ const server = http.createServer(async (req, res) => {
     `http://${req.headers.host || "localhost"}`
   );
 
-  if (req.method === "GET" && url.pathname === "/api/health") {
+  // Backend Health Check
+  if (
+    req.method === "GET" &&
+    url.pathname === "/api/health"
+  ) {
     return send(res, 200, {
       success: true,
       service: "AI 3D FORGE Backend",
@@ -84,6 +87,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    // Text-to-3D Generation
     if (
       req.method === "POST" &&
       url.pathname === "/api/generate"
@@ -122,7 +126,9 @@ const server = http.createServer(async (req, res) => {
       if (!response.ok || result.code !== 0) {
         return send(res, 502, {
           success: false,
-          error: result.message || "Tripo generation request failed."
+          error:
+            result.message ||
+            "Tripo generation request failed."
         });
       }
 
@@ -132,11 +138,15 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    // Check Generation Task
     const taskMatch = url.pathname.match(
       /^\/api\/tasks\/([a-zA-Z0-9-]+)$/
     );
 
-    if (req.method === "GET" && taskMatch) {
+    if (
+      req.method === "GET" &&
+      taskMatch
+    ) {
       const taskId = taskMatch[1];
 
       const response = await fetch(
@@ -153,7 +163,9 @@ const server = http.createServer(async (req, res) => {
       if (!response.ok || result.code !== 0) {
         return send(res, 502, {
           success: false,
-          error: result.message || "Could not check task."
+          error:
+            result.message ||
+            "Could not check task."
         });
       }
 
@@ -178,6 +190,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`AI 3D FORGE backend running on port ${PORT}`);
+// Start Backend Server
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(
+    `AI 3D FORGE backend running on port ${PORT}`
+  );
 });
