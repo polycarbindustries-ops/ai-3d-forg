@@ -15,7 +15,7 @@
         <h1>AI 3D <span>FORGE</span></h1>
         <p>AI Powered 3D Creation Studio</p>
       </div>
-      <span class="badge">Phase 3</span>
+      <span class="badge">Phase 5</span>
     </header>
 
     <main class="main-content">
@@ -131,10 +131,11 @@
         <div class="control-group">
           <span class="field-label">Generation Settings</span>
           <p class="status-text">
-            Shape generation using Hunyuan3D-2.
+            Generate a basic 3D shape or a textured 3D model.
           </p>
         </div>
 
+        <!-- EXISTING WHITE MESH BUTTON -->
         <button
           id="imageGenerateBtn"
           class="primary-action-btn"
@@ -153,9 +154,28 @@
           </p>
         </div>
 
+        <!-- NEW TEXTURED MODEL BUTTON -->
+        <button
+          id="texturedGenerateBtn"
+          class="primary-action-btn"
+          type="button"
+          disabled
+        >
+          GENERATE TEXTURED 3D
+        </button>
+
+        <div id="texturedProgressWrap" class="progress-wrap hidden">
+          <div class="progress-bar">
+            <div id="texturedProgressFill" class="progress-fill"></div>
+          </div>
+          <p id="texturedProgressText" class="progress-text">
+            Preparing textured model...
+          </p>
+        </div>
+
         <p class="status-text">
-          Note: Image-to-3D currently generates a 3D shape.
-          Textures may not be available.
+          White Mesh uses Hunyuan3D-2.
+          Textured generation uses Hunyuan3D-2.1 when available.
         </p>
       </section>
 
