@@ -398,6 +398,6 @@ export async function buildAgentPlan({
     ],
 
     note:
-      "TITAN BRAIN 2.1 combines rule-based planning with Wikipedia research. Actual generation, fallback execution and model validation are handled by separate backend modules."
+      "TITAN BRAIN 2.2 combines rule-based planning with Wikipedia research. Actual generation, fallback execution and model validation are handled by separate backend modules."
   };
 }
