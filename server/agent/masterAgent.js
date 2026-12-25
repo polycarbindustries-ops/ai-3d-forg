@@ -4,11 +4,194 @@ import {
   getEnginesForInput
 } from "./engineRegistry.js";
 
+const BRAIN_VERSION = "2.0.0";
+
 const SUPPORTED_INPUTS = ["image", "text", "video"];
+const SUPPORTED_OUTPUT_STYLES = ["standard", "textured"];
 
 const MAX_ATTEMPTS = 3;
 
-function classifyRecoveryStrategies(inputType, outputStyle) {
+const OBJECT_CATEGORIES = [
+  {
+    id: "vehicle",
+    keywords: [
+      "car", "vehicle", "truck", "bus",
+      "bike", "motorcycle", "scooter",
+      "automobile", "vehicle"
+    ],
+    parts: [
+      "main body",
+      "wheels",
+      "windows",
+      "lights",
+      "doors",
+      "details"
+    ]
+  },
+  {
+    id: "character",
+    keywords: [
+      "human", "person", "man", "woman",
+      "boy", "girl", "character", "robot"
+    ],
+    parts: [
+      "head",
+      "body",
+      "arms",
+      "legs",
+      "facial details",
+      "clothing"
+    ]
+  },
+  {
+    id: "animal",
+    keywords: [
+      "animal", "dog", "cat", "lion",
+      "tiger", "horse", "bird", "elephant"
+    ],
+    parts: [
+      "head",
+      "body",
+      "legs",
+      "tail",
+      "eyes",
+      "surface details"
+    ]
+  },
+  {
+    id: "building",
+    keywords: [
+      "building", "house", "home",
+      "tower", "temple", "office",
+      "architecture"
+    ],
+    parts: [
+      "main structure",
+      "walls",
+      "roof",
+      "doors",
+      "windows",
+      "architectural details"
+    ]
+  },
+  {
+    id: "furniture",
+    keywords: [
+      "chair", "table", "sofa",
+      "bed", "desk", "cabinet",
+      "furniture"
+    ],
+    parts: [
+      "main structure",
+      "support parts",
+      "surface",
+      "joints",
+      "design details"
+    ]
+  },
+  {
+    id: "product",
+    keywords: [
+      "bottle", "phone", "laptop",
+      "machine", "tool", "product",
+      "device", "pump"
+    ],
+    parts: [
+      "main body",
+      "components",
+      "surface details",
+      "controls",
+      "design features"
+    ]
+  }
+];
+
+function classifyObject(prompt = "") {
+  const normalized = prompt.toLowerCase();
+
+  for (const category of OBJECT_CATEGORIES) {
+    const matched = category.keywords.some((keyword) =>
+      normalized.includes(keyword)
+    );
+
+    if (matched) {
+      return {
+        category: category.id,
+        confidence: "keyword-match",
+        suggestedParts: [...category.parts]
+      };
+    }
+  }
+
+  return {
+    category: "general-object",
+    confidence: "unknown",
+    suggestedParts: [
+      "main shape",
+      "major components",
+      "surface details"
+    ]
+  };
+}
+
+function analyzePrompt(prompt = "") {
+  const normalized = prompt.toLowerCase();
+
+  const detailLevel =
+    /detailed|realistic|high quality|professional|accurate|complex/
+      .test(normalized)
+      ? "high"
+      : "standard";
+
+  const textureRequired =
+    /texture|textured|color|material|paint|realistic surface/
+      .test(normalized);
+
+  return {
+    provided: Boolean(prompt.trim()),
+    detailLevel,
+    textureRequired,
+    originalPrompt: prompt.trim()
+  };
+}
+
+function createDesignBlueprint(objectAnalysis, promptAnalysis, outputStyle) {
+  return {
+    objectCategory: objectAnalysis.category,
+
+    suggestedParts: objectAnalysis.suggestedParts,
+
+    geometryPlan: {
+      mainShape: "Identify and construct the primary 3D form",
+      components: "Create major parts as separate geometry where supported",
+      proportions: "Preserve reference proportions",
+      topology: "Prefer clean and usable mesh topology"
+    },
+
+    materialPlan: {
+      required: outputStyle === "textured" ||
+        promptAnalysis.textureRequired,
+      suggested: [
+        "Base color",
+        "Surface material",
+        "Roughness",
+        "Metallic properties where appropriate"
+      ]
+    },
+
+    qualityTargets: [
+      "Valid GLB structure",
+      "Visible model geometry",
+      "Reasonable proportions",
+      "Material compatibility",
+      "Texture availability when required"
+    ],
+
+    detailLevel: promptAnalysis.detailLevel
+  };
+}
+
+function classifyRecoveryStrategies() {
   return [
     {
       errorType: "zerogpu-quota",
@@ -25,16 +208,16 @@ function classifyRecoveryStrategies(inputType, outputStyle) {
     },
     {
       errorType: "server-error",
-      action: "switch-engine",
+      action: "evaluate-alternative",
       description:
-        "Try an alternative configured engine."
+        "Check whether another compatible engine can be used."
     },
     {
       errorType: "invalid-output",
       action: "validate-and-retry",
       maxRetries: 1,
       description:
-        "Validate the generated model and retry when appropriate."
+        "Inspect invalid output and retry when appropriate."
     },
     {
       errorType: "all-engines-failed",
@@ -55,6 +238,20 @@ function createEngineInfo(engine) {
   };
 }
 
+function selectBestEngine(engines, outputStyle) {
+  if (outputStyle === "textured") {
+    return (
+      engines.find((engine) => engine.textured) ||
+      engines[0]
+    );
+  }
+
+  return (
+    engines.find((engine) => !engine.textured) ||
+    engines[0]
+  );
+}
+
 export function buildAgentPlan({
   inputType,
   outputStyle = "standard",
@@ -69,7 +266,7 @@ export function buildAgentPlan({
     };
   }
 
-  if (!["standard", "textured"].includes(outputStyle)) {
+  if (!SUPPORTED_OUTPUT_STYLES.includes(outputStyle)) {
     return {
       success: false,
       status: "invalid-output-style",
@@ -105,17 +302,19 @@ export function buildAgentPlan({
     };
   }
 
-  let selectedEngine;
+  const objectAnalysis = classifyObject(prompt);
+  const promptAnalysis = analyzePrompt(prompt);
 
-  if (inputType === "image" && outputStyle === "textured") {
-    selectedEngine =
-      availableEngines.find((engine) => engine.textured) ||
-      availableEngines[0];
-  } else {
-    selectedEngine =
-      availableEngines.find((engine) => !engine.textured) ||
-      availableEngines[0];
-  }
+  const designBlueprint = createDesignBlueprint(
+    objectAnalysis,
+    promptAnalysis,
+    outputStyle
+  );
+
+  const selectedEngine = selectBestEngine(
+    availableEngines,
+    outputStyle
+  );
 
   const alternatives = availableEngines
     .filter((engine) => engine.id !== selectedEngine.id)
@@ -123,23 +322,32 @@ export function buildAgentPlan({
 
   const selected = createEngineInfo(selectedEngine);
 
-  const recoveryStrategies = classifyRecoveryStrategies(
-    inputType,
-    outputStyle
-  );
-
   return {
     success: true,
     status: "planned",
+
     brain: {
       name: "TITAN BRAIN",
-      version: "1.0.0",
-      mode: "autonomous-planning",
-      decisionMade: true
+      version: BRAIN_VERSION,
+      mode: "intelligent-planning",
+      decisionMade: true,
+      capabilities: [
+        "prompt-analysis",
+        "object-classification",
+        "design-blueprint",
+        "engine-selection",
+        "recovery-planning"
+      ]
     },
+
     inputType,
     outputStyle,
-    promptProvided: Boolean(prompt.trim()),
+
+    promptAnalysis,
+
+    objectAnalysis,
+
+    designBlueprint,
 
     selectedEngine: selected,
 
@@ -152,27 +360,37 @@ export function buildAgentPlan({
       stopWhenAllEnginesFail: true
     },
 
-    recoveryStrategies,
+    recoveryStrategies: classifyRecoveryStrategies(),
 
     steps: [
       "Analyze user input",
-      "Validate generation settings",
+      "Understand the requested object",
+      "Classify the object category",
+      "Prepare the 3D design blueprint",
+      "Analyze geometry and material requirements",
       "Inspect configured engines",
       "Select the best matching engine",
       "Prepare alternative engines",
       "Execute generation request",
       "Validate generated 3D output",
-      "Return verified model to the application"
+      "Return the result to the application"
     ],
+
+    research: {
+      enabled: false,
+      status: "planned",
+      note:
+        "Online research integration will be added in a future phase."
+    },
 
     learning: {
       enabled: false,
-      plannedFeature: "Persistent generation history and outcome-based engine scoring",
-      note:
-        "Persistent learning will be added in a later phase."
+      status: "planned",
+      plannedFeature:
+        "Persistent generation history and outcome-based engine scoring"
     },
 
     note:
-      "This is an execution plan only. Automatic fallback and live provider quota detection are not implemented yet."
+      "TITAN BRAIN 2.0 creates an intelligent planning blueprint. Actual generation, fallback execution and model validation are handled by separate backend modules."
   };
 }
