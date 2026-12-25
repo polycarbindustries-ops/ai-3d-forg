@@ -257,6 +257,56 @@ async function createAgentPlan() {
   }
 }
 
+function isQuotaError(message) {
+  const text = String(message || "").toLowerCase();
+
+  return (
+    text.includes("zerogpu") ||
+    text.includes("quota") ||
+    text.includes("runs limit") ||
+    text.includes("exceeded your")
+  );
+}
+
+async function request3DGeneration(endpoint, imageData) {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      image: imageData
+    })
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(`Server returned an invalid response (${response.status}).`);
+  }
+
+  if (!response.ok || !data.success) {
+    throw new Error(
+      data.message ||
+      data.error ||
+      `Generation failed with HTTP ${response.status}.`
+    );
+  }
+
+  const modelUrl = data.modelUrl || data.url || data.glbUrl;
+
+  if (!modelUrl) {
+    throw new Error("The server did not return a model URL.");
+  }
+
+  return {
+    data,
+    modelUrl
+  };
+}
+
 async function generateAgentModel() {
   if (agentState.busy) return;
 
@@ -286,30 +336,44 @@ async function generateAgentModel() {
   try {
     const imageData = await imageToDataURL(agentState.imageFile);
 
-    result.textContent = "Sending request to the selected 3D engine...";
+    const selectedEngine = agentState.plan.selectedEngine;
+    let activeEngine = selectedEngine;
+    let generationResult;
 
-    const endpoint = agentState.plan.selectedEngine.endpoint;
+    result.textContent =
+      `Starting generation with ${selectedEngine.name}...`;
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        image: imageData
-      })
-    });
+    try {
+      generationResult = await request3DGeneration(
+        selectedEngine.endpoint,
+        imageData
+      );
+    } catch (firstError) {
+      console.error("Primary engine failed:", firstError);
 
-    const data = await response.json();
+      const alternatives = Array.isArray(agentState.plan.alternatives)
+        ? agentState.plan.alternatives
+        : [];
 
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || "3D generation failed.");
-    }
+      const backupEngine = alternatives.find((engine) =>
+        engine.endpoint &&
+        engine.endpoint !== selectedEngine.endpoint &&
+        engine.id === "hunyuan3d-2-shape"
+      );
 
-    const modelUrl = data.modelUrl || data.url || data.glbUrl;
+      if (!isQuotaError(firstError.message) || !backupEngine) {
+        throw firstError;
+      }
 
-    if (!modelUrl) {
-      throw new Error("The server did not return a model URL.");
+      result.textContent =
+        "Textured engine quota exhausted. Switching to Standard Hunyuan3D-2...";
+
+      activeEngine = backupEngine;
+
+      generationResult = await request3DGeneration(
+        backupEngine.endpoint,
+        imageData
+      );
     }
 
     const filename = createAgentFilename(agentState.imageFile.name);
@@ -317,23 +381,29 @@ async function generateAgentModel() {
     window.dispatchEvent(
       new CustomEvent("ai3d:agent-model-ready", {
         detail: {
-          modelUrl,
+          modelUrl: generationResult.modelUrl,
           filename,
-          textured: Boolean(data.textured)
+          textured: Boolean(generationResult.data.textured)
         }
       })
     );
 
     result.innerHTML = `
       <strong>3D Model Generated Successfully!</strong>
-      <p>Engine: ${escapeAgentText(agentState.plan.selectedEngine.name)}</p>
+      <p>Engine: ${escapeAgentText(activeEngine.name)}</p>
       <p>Format: GLB</p>
-      <p>Model is ready. Connecting it to the 3D Viewer is the next step.</p>
+      ${
+        activeEngine.id !== selectedEngine.id
+          ? "<p>Automatic fallback: Standard engine used successfully.</p>"
+          : ""
+      }
+      <p>Model is ready and has been sent to the 3D Viewer.</p>
     `;
   } catch (error) {
     console.error("Agent generation error:", error);
+
     result.textContent =
-      error.message || "Could not generate the 3D model. Please try again.";
+      `Generation failed: ${error.message || "Unknown error."}`;
   } finally {
     agentState.busy = false;
     button.disabled = false;
@@ -346,7 +416,8 @@ function imageToDataURL(file) {
     const reader = new FileReader();
 
     reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error("Could not read the selected image."));
+    reader.onerror = () =>
+      reject(new Error("Could not read the selected image."));
 
     reader.readAsDataURL(file);
   });
