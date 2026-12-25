@@ -1,4 +1,3 @@
-
 import { initViewer } from "./viewer/scene.js";
 
 // Live Render Backend
@@ -28,7 +27,7 @@ const genProgressWrap = document.getElementById("genProgressWrap");
 const genProgressFill = document.getElementById("genProgressFill");
 const genProgressText = document.getElementById("genProgressText");
 
-// Image-to-3D elements
+// Image-to-3D elements (White Mesh)
 const imageUpload = document.getElementById("imageUpload");
 const imagePreviewWrap = document.getElementById("imagePreviewWrap");
 const imagePreview = document.getElementById("imagePreview");
@@ -37,6 +36,12 @@ const imageGenerateBtn = document.getElementById("imageGenerateBtn");
 const imageProgressWrap = document.getElementById("imageProgressWrap");
 const imageProgressFill = document.getElementById("imageProgressFill");
 const imageProgressText = document.getElementById("imageProgressText");
+
+// Image-to-3D elements (Textured Model)
+const texturedGenerateBtn = document.getElementById("texturedGenerateBtn");
+const texturedProgressWrap = document.getElementById("texturedProgressWrap");
+const texturedProgressFill = document.getElementById("texturedProgressFill");
+const texturedProgressText = document.getElementById("texturedProgressText");
 
 // State
 let selectedStyle = "Realistic";
@@ -79,15 +84,22 @@ function updateDownloadState(url, filename, objectUrl = false) {
 }
 
 // Safe filename
-function createSafeFilename(name) {
-  return (
+function createSafeFilename(name, suffix = "") {
+  const base =
     name
       .toLowerCase()
       .replace(/\.[^/.]+$/, "")
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
-      .slice(0, 40) || "ai-3d-forge-model"
-  ) + ".glb";
+      .slice(0, 40) || "ai-3d-forge-model";
+
+  return `${base}${suffix}.glb`;
+}
+
+// Enable / disable both Image-to-3D buttons together
+function setImageButtonsDisabled(disabled) {
+  if (imageGenerateBtn) imageGenerateBtn.disabled = disabled;
+  if (texturedGenerateBtn) texturedGenerateBtn.disabled = disabled;
 }
 
 // Mode switching
@@ -300,9 +312,7 @@ imageUpload?.addEventListener("change", () => {
     imagePreviewWrap.classList.add("hidden");
   }
 
-  if (imageGenerateBtn) {
-    imageGenerateBtn.disabled = true;
-  }
+  setImageButtonsDisabled(true);
 
   if (!file) return;
 
@@ -339,9 +349,7 @@ imageUpload?.addEventListener("change", () => {
 
   imagePreviewWrap?.classList.remove("hidden");
 
-  if (imageGenerateBtn) {
-    imageGenerateBtn.disabled = false;
-  }
+  setImageButtonsDisabled(false);
 
   setStatus("IMAGE SELECTED — READY TO GENERATE");
 });
@@ -368,52 +376,57 @@ function imageToDataURL(file) {
   });
 }
 
-// IMAGE-TO-3D GENERATION
-imageGenerateBtn?.addEventListener("click", async () => {
+// Reusable Image-to-3D runner (Shape or Textured)
+async function runImageTo3D({
+  endpoint,
+  label,
+  suffix,
+  progressWrap,
+  progressFill,
+  progressText
+}) {
   if (!selectedImageFile) {
     setStatus("Please select an image first.", true);
     return;
   }
 
-  imageGenerateBtn.disabled = true;
+  setImageButtonsDisabled(true);
 
-  imageProgressWrap?.classList.remove("hidden");
+  progressWrap?.classList.remove("hidden");
 
-  if (imageProgressFill) {
-    imageProgressFill.style.width = "10%";
+  if (progressFill) {
+    progressFill.style.width = "10%";
   }
 
-  if (imageProgressText) {
-    imageProgressText.textContent = "Preparing your image...";
+  if (progressText) {
+    progressText.textContent = "Preparing your image...";
   }
 
-  setStatus("CONNECTING TO HUGGING FACE AI...");
+  setStatus(`CONNECTING TO HUGGING FACE (${label})...`);
 
   try {
-    // Convert selected image into a data URL.
     const imageData = await imageToDataURL(selectedImageFile);
 
-    if (imageProgressFill) {
-      imageProgressFill.style.width = "25%";
+    if (progressFill) {
+      progressFill.style.width = "25%";
     }
 
-    if (imageProgressText) {
-      imageProgressText.textContent = "Sending image to AI server...";
+    if (progressText) {
+      progressText.textContent =
+        label === "TEXTURED"
+          ? "Generating textured 3D model (may take 1-2 min)..."
+          : "Sending image to AI server...";
     }
 
-    // Send image to Render backend.
-    const response = await fetch(
-      `${API_BASE_URL}/api/image-to-3d`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          image: imageData
-        })
-      }
-    );
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        image: imageData
+      })
+    });
 
     const data = await response.json().catch(() => ({}));
 
@@ -431,45 +444,75 @@ imageGenerateBtn?.addEventListener("click", async () => {
       throw new Error("AI server did not return a 3D model URL.");
     }
 
-    if (imageProgressFill) {
-      imageProgressFill.style.width = "80%";
+    if (progressFill) {
+      progressFill.style.width = "80%";
     }
 
-    if (imageProgressText) {
-      imageProgressText.textContent = "Loading generated 3D model...";
+    if (progressText) {
+      progressText.textContent = "Loading generated 3D model...";
     }
 
-    // Load generated model into existing Three.js viewer.
     await viewer.loadModel(modelUrl);
 
     updateDownloadState(
       modelUrl,
-      createSafeFilename(selectedImageFile.name),
+      createSafeFilename(selectedImageFile.name, suffix),
       false
     );
 
-    if (imageProgressFill) {
-      imageProgressFill.style.width = "100%";
+    if (progressFill) {
+      progressFill.style.width = "100%";
     }
 
-    if (imageProgressText) {
-      imageProgressText.textContent = "Image-to-3D generation complete!";
+    if (progressText) {
+      progressText.textContent =
+        label === "TEXTURED"
+          ? "Textured 3D model generation complete!"
+          : "Image-to-3D generation complete!";
     }
 
-    setStatus("IMAGE-TO-3D MODEL GENERATED SUCCESSFULLY");
+    setStatus(
+      label === "TEXTURED"
+        ? "TEXTURED 3D MODEL GENERATED SUCCESSFULLY"
+        : "IMAGE-TO-3D MODEL GENERATED SUCCESSFULLY"
+    );
 
   } catch (error) {
-    console.error("Image-to-3D error:", error);
+    console.error(`${label} Image-to-3D error:`, error);
 
-    if (imageProgressText) {
-      imageProgressText.textContent = error.message;
+    if (progressText) {
+      progressText.textContent = error.message;
     }
 
     setStatus(`IMAGE-TO-3D ERROR: ${error.message}`, true);
 
   } finally {
-    imageGenerateBtn.disabled = !selectedImageFile;
+    setImageButtonsDisabled(!selectedImageFile);
   }
+}
+
+// 1. Existing White-Mesh Shape Generation (Hunyuan3D-2)
+imageGenerateBtn?.addEventListener("click", () => {
+  runImageTo3D({
+    endpoint: "/api/image-to-3d",
+    label: "SHAPE",
+    suffix: "",
+    progressWrap: imageProgressWrap,
+    progressFill: imageProgressFill,
+    progressText: imageProgressText
+  });
+});
+
+// 2. NEW Textured 3D Generation (Hunyuan3D-2.1)
+texturedGenerateBtn?.addEventListener("click", () => {
+  runImageTo3D({
+    endpoint: "/api/image-to-3d-textured",
+    label: "TEXTURED",
+    suffix: "-textured",
+    progressWrap: texturedProgressWrap,
+    progressFill: texturedProgressFill,
+    progressText: texturedProgressText
+  });
 });
 
 // EXISTING GLB / GLTF UPLOAD
