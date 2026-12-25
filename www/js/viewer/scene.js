@@ -1,4 +1,3 @@
-
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -100,9 +99,7 @@ export function initViewer(container) {
 
   // PROFESSIONAL STUDIO ENVIRONMENT
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
-
   const roomEnvironment = new RoomEnvironment();
-
   const environmentTarget = pmremGenerator.fromScene(
     roomEnvironment,
     0.04
@@ -115,21 +112,15 @@ export function initViewer(container) {
   pmremGenerator.dispose();
 
   // STUDIO LIGHTING
-
   const ambientLight = new THREE.HemisphereLight(
     0xffffff,
     0x657080,
-    2
+    2.2
   );
-
   scene.add(ambientLight);
 
-  // Main key light
-  const keyLight = new THREE.DirectionalLight(
-    0xffffff,
-    3
-  );
-
+  // Main key light (Front-Right)
+  const keyLight = new THREE.DirectionalLight(0xffffff, 3);
   keyLight.position.set(5, 8, 6);
   keyLight.castShadow = true;
 
@@ -144,22 +135,14 @@ export function initViewer(container) {
 
   scene.add(keyLight);
 
-  // Soft fill light
-  const fillLight = new THREE.DirectionalLight(
-    0xc5ddff,
-    1.5
-  );
-
-  fillLight.position.set(-6, 3, 5);
+  // Soft fill light (Front-Left)
+  const fillLight = new THREE.DirectionalLight(0xc5ddff, 1.8);
+  fillLight.position.set(-6, 4, 5);
   scene.add(fillLight);
 
-  // Back rim light
-  const rimLight = new THREE.DirectionalLight(
-    0xffffff,
-    2
-  );
-
-  rimLight.position.set(0, 5, -7);
+  // Back rim/fill light (so back side is clearly visible)
+  const rimLight = new THREE.DirectionalLight(0xffffff, 2.2);
+  rimLight.position.set(-2, 5, -7);
   scene.add(rimLight);
 
   // VIEWER GRID
@@ -169,16 +152,11 @@ export function initViewer(container) {
     0x52647a,
     0x293747
   );
-
   gridHelper.position.y = -1.5;
   scene.add(gridHelper);
 
   // ORBIT CONTROLS
-  const controls = new OrbitControls(
-    camera,
-    renderer.domElement
-  );
-
+  const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.enableZoom = true;
@@ -197,9 +175,7 @@ export function initViewer(container) {
     if (isDisposed) return;
 
     animationFrameId = requestAnimationFrame(animate);
-
     controls.update();
-
     renderer.render(scene, camera);
   }
 
@@ -216,7 +192,6 @@ export function initViewer(container) {
 
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-
     renderer.setSize(width, height);
   });
 
@@ -227,12 +202,10 @@ export function initViewer(container) {
     if (isDisposed) return;
 
     const requestId = ++loadRequestId;
-
     safeCallback(callbacks.onStart);
 
     gltfLoader.load(
       url,
-
       (gltf) => {
         if (isDisposed || requestId !== loadRequestId) {
           disposeGltfResources(gltf);
@@ -257,28 +230,22 @@ export function initViewer(container) {
           }
         });
 
-        // MODEL BOUNDING BOX
+        // COMPUTE BOUNDING BOX BEFORE SCALE
         const box = new THREE.Box3().setFromObject(model);
-
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
 
-        // CENTER MODEL
-        model.position.sub(center);
-
-        // SCALE MODEL
-        const maxDimension = Math.max(
-          size.x,
-          size.y,
-          size.z
-        );
+        // SCALE FIRST, THEN CENTER ACCURATELY
+        const maxDimension = Math.max(size.x, size.y, size.z);
+        let scale = 1;
 
         if (maxDimension > 0) {
           const targetSize = 3;
-          const scale = targetSize / maxDimension;
-
+          scale = targetSize / maxDimension;
           model.scale.setScalar(scale);
         }
+
+        model.position.copy(center).multiplyScalar(-scale);
 
         // REMOVE PREVIOUS MODEL
         if (currentModel) {
@@ -295,20 +262,8 @@ export function initViewer(container) {
         scene.add(model);
 
         // RESET CAMERA
-        const scaledSize = size.clone().multiplyScalar(
-          model.scale.x
-        );
-
-        const maxScaledDimension = Math.max(
-          scaledSize.x,
-          scaledSize.y,
-          scaledSize.z
-        );
-
-        const distance = Math.max(
-          maxScaledDimension * 2.2,
-          4
-        );
+        const maxScaledDimension = maxDimension * scale;
+        const distance = Math.max(maxScaledDimension * 2.2, 4);
 
         camera.position.set(
           distance,
@@ -334,11 +289,7 @@ export function initViewer(container) {
 
         if (progress.total > 0) {
           const percent = progress.loaded / progress.total;
-
-          safeCallback(
-            callbacks.onProgress,
-            percent
-          );
+          safeCallback(callbacks.onProgress, percent);
         }
       },
 
@@ -348,7 +299,6 @@ export function initViewer(container) {
         }
 
         console.error("3D model loading failed:", error);
-
         safeCallback(callbacks.onError, error);
       }
     );
@@ -392,7 +342,6 @@ export function initViewer(container) {
     environmentTarget.dispose();
 
     controls.dispose();
-
     renderer.dispose();
 
     if (renderer.domElement.parentNode === container) {
