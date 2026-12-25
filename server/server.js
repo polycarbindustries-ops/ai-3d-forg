@@ -13,10 +13,16 @@ const FRONTEND_ORIGIN =
   "https://polycarbindustries-ops.github.io";
 
 const HF_SPACE = process.env.HF_SPACE || "tencent/Hunyuan3D-2";
+const HF_TEXTURED_SPACE =
+  process.env.HF_TEXTURED_SPACE || "tencent/Hunyuan3D-2.1";
 
 const HF_SPACE_URL =
   process.env.HF_SPACE_URL ||
   `https://${HF_SPACE.toLowerCase().replace(/\//g, "-").replace(/[^a-z0-9-]/g, "-")}.hf.space`;
+
+const HF_TEXTURED_SPACE_URL =
+  process.env.HF_TEXTURED_SPACE_URL ||
+  `https://${HF_TEXTURED_SPACE.toLowerCase().replace(/\//g, "-").replace(/[^a-z0-9-]/g, "-")}.hf.space`;
 
 const MAX_IMAGE_SIZE = 7 * 1024 * 1024;
 const MAX_MODEL_SIZE = 100 * 1024 * 1024;
@@ -69,9 +75,39 @@ async function readBody(req, maxSize = 10 * 1024 * 1024) {
   return JSON.parse(body);
 }
 
-// Gradio FileData can be nested inside value or file.
-function findFileData(node, depth = 0) {
-  if (!node || depth > 7) return null;
+// Parse & validate base64 image from request body
+function parseImageBlob(body) {
+  const imageDataUrl = body?.image;
+
+  if (typeof imageDataUrl !== "string") {
+    return { error: "Please upload a valid image." };
+  }
+
+  const match = imageDataUrl.match(
+    /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
+  );
+
+  if (!match) {
+    return {
+      error: "Only PNG, JPEG and WEBP images are supported."
+    };
+  }
+
+  const mimeType = match[1];
+  const imageBuffer = Buffer.from(match[2], "base64");
+
+  if (!imageBuffer.length || imageBuffer.length > MAX_IMAGE_SIZE) {
+    return { error: "Image must be smaller than 7 MB." };
+  }
+
+  return {
+    blob: new Blob([imageBuffer], { type: mimeType })
+  };
+}
+
+// Collect all Gradio FileData references inside result.data
+function collectAllFileData(node, list = [], depth = 0) {
+  if (!node || depth > 7) return list;
 
   if (typeof node === "string") {
     if (
@@ -81,40 +117,63 @@ function findFileData(node, depth = 0) {
       node.startsWith("/gradio_api/file=") ||
       node.startsWith("/file=")
     ) {
-      return { path: node };
+      list.push({ path: node });
     }
-
-    return null;
+    return list;
   }
 
   if (Array.isArray(node)) {
     for (const item of node) {
-      const found = findFileData(item, depth + 1);
-      if (found) return found;
+      collectAllFileData(item, list, depth + 1);
     }
-
-    return null;
+    return list;
   }
 
-  if (typeof node !== "object") return null;
+  if (typeof node !== "object") return list;
 
   if (node.url || node.path) {
-    return {
+    list.push({
       url: node.url || null,
       path: node.path || null
-    };
+    });
+    return list;
   }
 
   for (const value of Object.values(node)) {
-    const found = findFileData(value, depth + 1);
-    if (found) return found;
+    collectAllFileData(value, list, depth + 1);
   }
 
-  return null;
+  return list;
+}
+
+// Existing single-file finder (for shape-only endpoint)
+function findFileData(node) {
+  const all = collectAllFileData(node);
+  return all.length ? all[0] : null;
+}
+
+// Prefer textured GLB when /generation_all returns multiple files
+function findTexturedFileData(node) {
+  const all = collectAllFileData(node);
+  if (!all.length) return null;
+
+  const glbFiles = all.filter((f) => {
+    const ref = `${f.url || ""} ${f.path || ""}`.toLowerCase();
+    return ref.includes(".glb");
+  });
+
+  const texturedMatch = glbFiles.find((f) => {
+    const ref = `${f.url || ""} ${f.path || ""}`.toLowerCase();
+    return ref.includes("textured") || ref.includes("paint");
+  });
+
+  if (texturedMatch) return texturedMatch;
+  if (glbFiles.length) return glbFiles[glbFiles.length - 1];
+  return all[all.length - 1];
 }
 
 // Convert a Gradio FileData reference into a Space URL.
-function resolveFileUrl(fileData) {
+function resolveFileUrl(fileData, baseSpaceUrl = HF_SPACE_URL) {
   const raw = fileData?.url || fileData?.path;
 
   if (typeof raw !== "string" || !raw) {
@@ -126,15 +185,15 @@ function resolveFileUrl(fileData) {
   }
 
   if (raw.startsWith("/gradio_api/file=")) {
-    return new URL(raw, HF_SPACE_URL).toString();
+    return new URL(raw, baseSpaceUrl).toString();
   }
 
   if (raw.startsWith("/file=")) {
-    return new URL(`/gradio_api${raw}`, HF_SPACE_URL).toString();
+    return new URL(`/gradio_api${raw}`, baseSpaceUrl).toString();
   }
 
   if (raw.startsWith("/tmp/gradio/")) {
-    return `${HF_SPACE_URL}/gradio_api/file=${encodeURIComponent(raw)}`;
+    return `${baseSpaceUrl}/gradio_api/file=${encodeURIComponent(raw)}`;
   }
 
   throw new Error(
@@ -259,6 +318,7 @@ const server = http.createServer(async (req, res) => {
       service: "AI 3D FORGE",
       provider: "Hugging Face",
       space: HF_SPACE,
+      texturedSpace: HF_TEXTURED_SPACE,
       mode: "image-to-3d",
       status: "running"
     });
@@ -316,7 +376,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
-    // Image-to-3D
+    // 1. Existing Image-to-3D Shape Generation (SAFE / UNCHANGED)
     if (
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d"
@@ -329,40 +389,14 @@ const server = http.createServer(async (req, res) => {
       }
 
       const body = await readBody(req);
-      const imageDataUrl = body.image;
+      const parsed = parseImageBlob(body);
 
-      if (typeof imageDataUrl !== "string") {
+      if (parsed.error) {
         return send(res, 400, {
           success: false,
-          error: "Please upload a valid image."
+          error: parsed.error
         });
       }
-
-      const match = imageDataUrl.match(
-        /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
-      );
-
-      if (!match) {
-        return send(res, 400, {
-          success: false,
-          error: "Only PNG, JPEG and WEBP images are supported."
-        });
-      }
-
-      const mimeType = match[1];
-      const imageBuffer = Buffer.from(match[2], "base64");
-
-      if (
-        !imageBuffer.length ||
-        imageBuffer.length > MAX_IMAGE_SIZE
-      ) {
-        return send(res, 400, {
-          success: false,
-          error: "Image must be smaller than 7 MB."
-        });
-      }
-
-      const imageBlob = new Blob([imageBuffer], { type: mimeType });
 
       const client = await Client.connect(HF_SPACE, {
         hf_token: process.env.HF_TOKEN,
@@ -371,7 +405,7 @@ const server = http.createServer(async (req, res) => {
 
       const result = await client.predict("/shape_generation", {
         caption: null,
-        image: imageBlob,
+        image: parsed.blob,
         mv_image_front: null,
         mv_image_back: null,
         mv_image_left: null,
@@ -399,7 +433,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const fileUrl = resolveFileUrl(fileData);
+      const fileUrl = resolveFileUrl(fileData, HF_SPACE_URL);
 
       console.log("Gradio file reference received.");
       console.log("Downloading generated model from Hugging Face...");
@@ -423,6 +457,94 @@ const server = http.createServer(async (req, res) => {
         modelUrl,
         provider: HF_SPACE,
         endpoint: "/shape_generation",
+        textured: false,
+        format: "glb"
+      });
+    }
+
+    // 2. NEW: Image-to-3D Textured Generation (Hunyuan3D-2.1 /generation_all)
+    if (
+      req.method === "POST" &&
+      url.pathname === "/api/image-to-3d-textured"
+    ) {
+      if (!process.env.HF_TOKEN) {
+        return send(res, 500, {
+          success: false,
+          error: "HF_TOKEN is not configured on the server."
+        });
+      }
+
+      const body = await readBody(req);
+      const parsed = parseImageBlob(body);
+
+      if (parsed.error) {
+        return send(res, 400, {
+          success: false,
+          error: parsed.error
+        });
+      }
+
+      const client = await Client.connect(HF_TEXTURED_SPACE, {
+        hf_token: process.env.HF_TOKEN,
+        token: process.env.HF_TOKEN
+      });
+
+      console.log(`Calling ${HF_TEXTURED_SPACE} /generation_all...`);
+
+      const result = await client.predict("/generation_all", {
+        image: parsed.blob,
+        mv_image_front: null,
+        mv_image_back: null,
+        mv_image_left: null,
+        mv_image_right: null,
+        steps: 30,
+        guidance_scale: 5,
+        seed: 1234,
+        octree_resolution: 256,
+        check_box_rembg: true,
+        num_chunks: 8000,
+        randomize_seed: true
+      });
+
+      const fileData = findTexturedFileData(result?.data);
+
+      if (!fileData) {
+        console.error(
+          "Unexpected Textured Gradio response:",
+          JSON.stringify(result?.data).slice(0, 3000)
+        );
+
+        return send(res, 502, {
+          success: false,
+          error: "Hunyuan3D-2.1 did not return a recognizable textured GLB file."
+        });
+      }
+
+      const fileUrl = resolveFileUrl(fileData, HF_TEXTURED_SPACE_URL);
+
+      console.log("Textured GLB reference received:", fileUrl);
+      console.log("Downloading textured model from Hugging Face...");
+
+      const modelBuffer = await downloadModel(fileUrl);
+      const modelId = await saveModel(modelBuffer);
+
+      const protocol =
+        req.headers["x-forwarded-proto"]?.split(",")[0] ||
+        "https";
+
+      const modelUrl =
+        `${protocol}://${req.headers.host}/api/models/${modelId}`;
+
+      console.log(
+        `Textured GLB saved successfully. Size: ${modelBuffer.length} bytes`
+      );
+
+      return send(res, 200, {
+        success: true,
+        modelUrl,
+        provider: HF_TEXTURED_SPACE,
+        endpoint: "/generation_all",
+        textured: true,
         format: "glb"
       });
     }
@@ -454,5 +576,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
-  console.log(`Hugging Face Space: ${HF_SPACE}`);
+  console.log(`Shape Space: ${HF_SPACE}`);
+  console.log(`Textured Space: ${HF_TEXTURED_SPACE}`);
 });
