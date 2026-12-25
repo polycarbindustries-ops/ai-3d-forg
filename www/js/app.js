@@ -1,3 +1,4 @@
+
 import { initViewer } from "./viewer/scene.js";
 
 // Live Render Backend
@@ -96,7 +97,7 @@ function createSafeFilename(name, suffix = "") {
   return `${base}${suffix}.glb`;
 }
 
-// Enable / disable both Image-to-3D buttons together
+// Enable / disable both Image-to-3D buttons
 function setImageButtonsDisabled(disabled) {
   if (imageGenerateBtn) imageGenerateBtn.disabled = disabled;
   if (texturedGenerateBtn) texturedGenerateBtn.disabled = disabled;
@@ -218,6 +219,7 @@ generateBtn?.addEventListener("click", async () => {
   genProgressWrap?.classList.remove("hidden");
 
   if (genProgressFill) genProgressFill.style.width = "15%";
+
   if (genProgressText) {
     genProgressText.textContent = "Connecting to backend...";
   }
@@ -271,6 +273,7 @@ generateBtn?.addEventListener("click", async () => {
       }
 
       setStatus("TEXT-TO-3D MODEL LOADED");
+
     } else if (data.taskId) {
       if (genProgressFill) genProgressFill.style.width = "100%";
 
@@ -279,6 +282,7 @@ generateBtn?.addEventListener("click", async () => {
       }
 
       setStatus("GENERATION TASK STARTED");
+
     } else {
       throw new Error(data.message || "No model URL received.");
     }
@@ -328,7 +332,6 @@ imageUpload?.addEventListener("change", () => {
     return;
   }
 
-  // Backend image buffer limit is approximately 7 MB.
   if (file.size > 7 * 1024 * 1024) {
     setStatus("Image is too large. Maximum size is 7 MB.", true);
     imageUpload.value = "";
@@ -376,7 +379,7 @@ function imageToDataURL(file) {
   });
 }
 
-// Reusable Image-to-3D runner (Shape or Textured)
+// Reusable Image-to-3D runner
 async function runImageTo3D({
   endpoint,
   label,
@@ -385,7 +388,10 @@ async function runImageTo3D({
   progressFill,
   progressText
 }) {
-  if (!selectedImageFile) {
+  // Keep a fixed reference to the selected image for this request.
+  const imageFile = selectedImageFile;
+
+  if (!imageFile) {
     setStatus("Please select an image first.", true);
     return;
   }
@@ -405,7 +411,7 @@ async function runImageTo3D({
   setStatus(`CONNECTING TO HUGGING FACE (${label})...`);
 
   try {
-    const imageData = await imageToDataURL(selectedImageFile);
+    const imageData = await imageToDataURL(imageFile);
 
     if (progressFill) {
       progressFill.style.width = "25%";
@@ -456,7 +462,7 @@ async function runImageTo3D({
 
     updateDownloadState(
       modelUrl,
-      createSafeFilename(selectedImageFile.name, suffix),
+      createSafeFilename(imageFile.name, suffix),
       false
     );
 
@@ -491,7 +497,7 @@ async function runImageTo3D({
   }
 }
 
-// 1. Existing White-Mesh Shape Generation (Hunyuan3D-2)
+// Existing White-Mesh Shape Generation
 imageGenerateBtn?.addEventListener("click", () => {
   runImageTo3D({
     endpoint: "/api/image-to-3d",
@@ -503,7 +509,7 @@ imageGenerateBtn?.addEventListener("click", () => {
   });
 });
 
-// 2. NEW Textured 3D Generation (Hunyuan3D-2.1)
+// Textured 3D Generation
 texturedGenerateBtn?.addEventListener("click", () => {
   runImageTo3D({
     endpoint: "/api/image-to-3d-textured",
@@ -565,7 +571,7 @@ downloadBtn?.addEventListener("click", () => {
   link.remove();
 });
 
-// Cleanup temporary image preview URL.
+// Cleanup temporary URLs
 window.addEventListener("beforeunload", () => {
   if (imagePreviewUrl) {
     URL.revokeObjectURL(imagePreviewUrl);
