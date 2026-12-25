@@ -8,17 +8,131 @@
   <link rel="stylesheet" href="./www/css/main.css" />
 </head>
 <body>
-  <div class="app-container">
-    <header class="app-header">
-      <h1>AI 3D FORGE</h1>
-      <p>AI Powered 3D Creation Studio</p>
+  <div class="app-shell">
+
+    <header class="header">
+      <div class="brand">
+        <h1>AI 3D <span>FORGE</span></h1>
+        <p>AI Powered 3D Creation Studio</p>
+      </div>
+      <span class="badge">Phase 6</span>
     </header>
 
     <main class="main-content">
+
       <section class="hero">
-        <h2>Create Amazing 3D Models</h2>
-        <p>Turn your ideas and images into 3D models.</p>
+        <h2>Create Anything in 3D</h2>
+        <p>Transform your imagination into 3D models.</p>
       </section>
+
+      <section class="mode-actions">
+        <button id="btnTextTo3D" class="mode-btn active" type="button">TEXT TO 3D</button>
+        <button id="btnImageTo3D" class="mode-btn" type="button">IMAGE TO 3D</button>
+        <button id="btnVideoTo3D" class="mode-btn" type="button" disabled>VIDEO TO 3D</button>
+      </section>
+
+      <section id="textTo3DPanel" class="card studio-panel">
+        <div class="panel-header">
+          <h3>Text-to-3D Studio</h3>
+          <span class="chip-info">UI Preview</span>
+        </div>
+
+        <label for="promptInput" class="field-label">Describe your 3D model</label>
+        <textarea id="promptInput" class="prompt-input" rows="3" maxlength="300" placeholder="Example: Create a realistic white lion standing proudly"></textarea>
+
+        <div class="prompt-meta">
+          <span id="charCount">0 / 300</span>
+          <div class="quick-prompts">
+            <button type="button" class="pill-btn" data-prompt="Create a realistic white lion">White Lion</button>
+            <button type="button" class="pill-btn" data-prompt="Low poly medieval castle tower">Castle</button>
+            <button type="button" class="pill-btn" data-prompt="Futuristic neon sports car">Sci-Fi Car</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="field-label">Style</span>
+          <div id="styleSelector" class="option-grid">
+            <button type="button" class="option-btn active" data-style="Realistic">Realistic</button>
+            <button type="button" class="option-btn" data-style="Cartoon">Cartoon</button>
+            <button type="button" class="option-btn" data-style="Low Poly">Low Poly</button>
+            <button type="button" class="option-btn" data-style="Fantasy">Fantasy</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="field-label">Quality</span>
+          <div id="qualitySelector" class="option-grid two-col">
+            <button type="button" class="option-btn active" data-quality="Standard">Standard</button>
+            <button type="button" class="option-btn" data-quality="High">High</button>
+          </div>
+        </div>
+
+        <button id="generateBtn" class="primary-action-btn" type="button">GENERATE 3D MODEL</button>
+
+        <div id="genProgressWrap" class="progress-wrap hidden">
+          <div class="progress-bar"><div id="genProgressFill" class="progress-fill"></div></div>
+          <p id="genProgressText" class="progress-text">Preparing prompt...</p>
+        </div>
+      </section>
+
+      <section id="imageTo3DPanel" class="card studio-panel hidden">
+        <div class="panel-header">
+          <h3>Image-to-3D Studio</h3>
+          <span class="chip-info">Hugging Face</span>
+        </div>
+
+        <p class="field-label">Upload an image to create a 3D model</p>
+
+        <label class="file-upload-label" for="imageUpload">
+          <input type="file" id="imageUpload" accept="image/png,image/jpeg,image/webp" />
+          <span>Select Image</span>
+        </label>
+
+        <div id="imagePreviewWrap" class="image-preview-wrap hidden">
+          <img id="imagePreview" class="image-preview" alt="Selected image preview" />
+          <p id="imageFileName" class="status-text"></p>
+        </div>
+
+        <div class="control-group">
+          <span class="field-label">Generation Settings</span>
+          <p class="status-text">Generate a basic 3D shape or a textured 3D model.</p>
+        </div>
+
+        <button id="imageGenerateBtn" class="primary-action-btn" type="button" disabled>GENERATE 3D FROM IMAGE</button>
+
+        <div id="imageProgressWrap" class="progress-wrap hidden">
+          <div class="progress-bar"><div id="imageProgressFill" class="progress-fill"></div></div>
+          <p id="imageProgressText" class="progress-text">Preparing image...</p>
+        </div>
+
+        <button id="texturedGenerateBtn" class="primary-action-btn" type="button" disabled>GENERATE TEXTURED 3D</button>
+
+        <div id="texturedProgressWrap" class="progress-wrap hidden">
+          <div class="progress-bar"><div id="texturedProgressFill" class="progress-fill"></div></div>
+          <p id="texturedProgressText" class="progress-text">Preparing textured model...</p>
+        </div>
+
+        <p class="status-text">
+          White Mesh uses Hunyuan3D-2.
+          Textured generation uses Hunyuan3D-2.1 when available.
+        </p>
+      </section>
+
+      <section class="card upload-card">
+        <h3>UPLOAD YOUR 3D MODEL</h3>
+        <label class="file-upload-label" for="glbUpload">
+          <input type="file" id="glbUpload" accept=".glb,.gltf" />
+        </label>
+      </section>
+
+      <section class="viewer-section">
+        <div id="viewer" class="viewer-box"></div>
+        <div class="viewer-footer">
+          <p id="status" class="status-text">3D ENGINE READY</p>
+          <button id="downloadBtn" class="download-btn" type="button" disabled>Download GLB</button>
+        </div>
+      </section>
+
     </main>
   </div>
 
