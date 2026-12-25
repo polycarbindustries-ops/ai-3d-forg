@@ -1,3 +1,4 @@
+
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { Client } from "@gradio/client";
@@ -6,13 +7,26 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { buildAgentPlan } from "./agent/masterAgent.js";
+
 const PORT = process.env.PORT || 3000;
 
 const FRONTEND_ORIGIN =
   process.env.FRONTEND_ORIGIN ||
   "https://polycarbindustries-ops.github.io";
 
+const ALLOWED_ORIGINS = new Set([
+  FRONTEND_ORIGIN,
+  "https://localhost",
+  "capacitor://localhost",
+  ...(process.env.EXTRA_ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+]);
+
 const HF_SPACE = process.env.HF_SPACE || "tencent/Hunyuan3D-2";
+
 const HF_TEXTURED_SPACE =
   process.env.HF_TEXTURED_SPACE || "tencent/Hunyuan3D-2.1";
 
@@ -42,7 +56,7 @@ function send(res, status, data) {
 function cors(req, res) {
   const origin = req.headers.origin;
 
-  if (origin === FRONTEND_ORIGIN) {
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
   }
 
@@ -67,15 +81,19 @@ async function readBody(req, maxSize = 10 * 1024 * 1024) {
 
     if (Buffer.byteLength(body) > maxSize) {
       throw new Error(
-        "Image request is too large. Maximum request size is 10 MB."
+        "Request is too large. Maximum request size exceeded."
       );
     }
   }
 
-  return JSON.parse(body);
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error("Invalid JSON request body.");
+  }
 }
 
-// Parse & validate base64 image from request body
+// Parse & validate base64 image
 function parseImageBlob(body) {
   const imageDataUrl = body?.image;
 
@@ -105,7 +123,7 @@ function parseImageBlob(body) {
   };
 }
 
-// Collect all Gradio FileData references inside result.data
+// Collect Gradio file references
 function collectAllFileData(node, list = [], depth = 0) {
   if (!node || depth > 7) return list;
 
@@ -119,6 +137,7 @@ function collectAllFileData(node, list = [], depth = 0) {
     ) {
       list.push({ path: node });
     }
+
     return list;
   }
 
@@ -126,6 +145,7 @@ function collectAllFileData(node, list = [], depth = 0) {
     for (const item of node) {
       collectAllFileData(item, list, depth + 1);
     }
+
     return list;
   }
 
@@ -136,6 +156,7 @@ function collectAllFileData(node, list = [], depth = 0) {
       url: node.url || null,
       path: node.path || null
     });
+
     return list;
   }
 
@@ -146,33 +167,37 @@ function collectAllFileData(node, list = [], depth = 0) {
   return list;
 }
 
-// Existing single-file finder (for shape-only endpoint)
 function findFileData(node) {
   const all = collectAllFileData(node);
   return all.length ? all[0] : null;
 }
 
-// Prefer textured GLB when /generation_all returns multiple files
 function findTexturedFileData(node) {
   const all = collectAllFileData(node);
+
   if (!all.length) return null;
 
-  const glbFiles = all.filter((f) => {
-    const ref = `${f.url || ""} ${f.path || ""}`.toLowerCase();
+  const glbFiles = all.filter((file) => {
+    const ref = `${file.url || ""} ${file.path || ""}`.toLowerCase();
     return ref.includes(".glb");
   });
 
-  const texturedMatch = glbFiles.find((f) => {
-    const ref = `${f.url || ""} ${f.path || ""}`.toLowerCase();
+  const texturedMatch = glbFiles.find((file) => {
+    const ref = `${file.url || ""} ${file.path || ""}`.toLowerCase();
+
     return ref.includes("textured") || ref.includes("paint");
   });
 
   if (texturedMatch) return texturedMatch;
-  if (glbFiles.length) return glbFiles[glbFiles.length - 1];
+
+  if (glbFiles.length) {
+    return glbFiles[glbFiles.length - 1];
+  }
+
   return all[all.length - 1];
 }
 
-// Convert a Gradio FileData reference into a Space URL.
+// Resolve Gradio file URL
 function resolveFileUrl(fileData, baseSpaceUrl = HF_SPACE_URL) {
   const raw = fileData?.url || fileData?.path;
 
@@ -201,7 +226,7 @@ function resolveFileUrl(fileData, baseSpaceUrl = HF_SPACE_URL) {
   );
 }
 
-// Download the generated GLB with a size limit.
+// Download and validate generated GLB
 async function downloadModel(fileUrl) {
   const headers = {};
 
@@ -217,7 +242,7 @@ async function downloadModel(fileUrl) {
 
   if (!response.ok) {
     throw new Error(
-      `Could not download the generated model. Hugging Face returned HTTP ${response.status}.`
+      `Could not download generated model. HTTP ${response.status}.`
     );
   }
 
@@ -246,6 +271,7 @@ async function downloadModel(fileUrl) {
 
     if (totalSize > MAX_MODEL_SIZE) {
       await reader.cancel();
+
       throw new Error("Generated model is larger than 100 MB.");
     }
 
@@ -258,15 +284,13 @@ async function downloadModel(fileUrl) {
     buffer.length < 12 ||
     buffer.toString("ascii", 0, 4) !== "glTF"
   ) {
-    throw new Error(
-      "The downloaded file is not a valid GLB model."
-    );
+    throw new Error("Downloaded file is not a valid GLB model.");
   }
 
   return buffer;
 }
 
-// Save the model temporarily on Render.
+// Save generated model temporarily
 async function saveModel(buffer) {
   const id = randomUUID();
   const filePath = path.join(os.tmpdir(), `${id}.glb`);
@@ -284,7 +308,7 @@ async function saveModel(buffer) {
       try {
         await fsp.unlink(savedPath);
       } catch {
-        // File may already have been removed.
+        // File may already be removed.
       }
     }
   }, MODEL_TTL);
@@ -324,7 +348,7 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  // Serve a generated GLB from Render.
+  // Serve generated GLB
   const modelMatch = url.pathname.match(
     /^\/api\/models\/([a-f0-9-]+)$/i
   );
@@ -347,8 +371,7 @@ const server = http.createServer(async (req, res) => {
         "Content-Type": "model/gltf-binary",
         "Content-Length": stat.size,
         "Content-Disposition": 'inline; filename="model.glb"',
-        "Cache-Control": "no-store",
-        "Access-Control-Allow-Origin": FRONTEND_ORIGIN
+        "Cache-Control": "no-store"
       });
 
       const stream = fs.createReadStream(filePath);
@@ -370,13 +393,57 @@ const server = http.createServer(async (req, res) => {
 
       return send(res, 500, {
         success: false,
-        error: "Could not serve the generated model."
+        error: "Could not serve generated model."
       });
     }
   }
 
   try {
-    // 1. Existing Image-to-3D Shape Generation (SAFE / UNCHANGED)
+    // AI AGENT: Create a generation plan
+    if (
+      req.method === "POST" &&
+      url.pathname === "/api/agent/plan"
+    ) {
+      const body = await readBody(req, 32 * 1024);
+
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return send(res, 400, {
+          success: false,
+          error: "Invalid request body."
+        });
+      }
+
+      const {
+        inputType,
+        outputStyle = "standard",
+        prompt = ""
+      } = body;
+
+      if (
+        typeof prompt !== "string" ||
+        typeof outputStyle !== "string"
+      ) {
+        return send(res, 400, {
+          success: false,
+          error: "Invalid prompt or output style."
+        });
+      }
+
+      const plan = buildAgentPlan({
+        inputType,
+        outputStyle,
+        prompt
+      });
+
+      const statusCode =
+        plan.status === "invalid-input" ? 400 :
+        plan.status === "engine-unavailable" ? 503 :
+        200;
+
+      return send(res, statusCode, plan);
+    }
+
+    // Image-to-3D Shape Generation
     if (
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d"
@@ -462,7 +529,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // 2. NEW: Image-to-3D Textured Generation (Hunyuan3D-2.1 /generation_all)
+    // Image-to-3D Textured Generation
     if (
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d-textured"
@@ -522,7 +589,7 @@ const server = http.createServer(async (req, res) => {
 
       const fileUrl = resolveFileUrl(fileData, HF_TEXTURED_SPACE_URL);
 
-      console.log("Textured GLB reference received:", fileUrl);
+      console.log("Textured GLB reference received.");
       console.log("Downloading textured model from Hugging Face...");
 
       const modelBuffer = await downloadModel(fileUrl);
@@ -549,14 +616,14 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Text-to-3D is currently unavailable.
+    // Text-to-3D currently unavailable
     if (
       req.method === "POST" &&
       url.pathname === "/api/generate"
     ) {
       return send(res, 501, {
         success: false,
-        error: "Text-to-3D is not enabled on this Hugging Face Space. Use Image-to-3D."
+        error: "Text-to-3D is not enabled yet. Use Image-to-3D."
       });
     }
 
@@ -564,12 +631,13 @@ const server = http.createServer(async (req, res) => {
       success: false,
       error: "Route not found."
     });
+
   } catch (error) {
-    console.error("Image-to-3D error:", error.message);
+    console.error("Backend request error:", error.message);
 
     return send(res, 502, {
       success: false,
-      error: error.message || "Hugging Face generation failed."
+      error: error.message || "Backend request failed."
     });
   }
 });
