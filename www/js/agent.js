@@ -89,6 +89,8 @@ function createAgentUI() {
     <div id="agentResult" class="status-text" aria-live="polite">
       Agent ready.
     </div>
+
+    <div id="agentResearchReport" class="status-text" aria-live="polite"></div>
   `;
 
   const main = document.querySelector(".main-content");
@@ -147,6 +149,9 @@ function resetAgentPlan() {
 
   const generateButton = document.getElementById("agentGenerateBtn");
   if (generateButton) generateButton.disabled = true;
+
+  const researchReport = document.getElementById("agentResearchReport");
+  if (researchReport) researchReport.innerHTML = "";
 }
 
 function handleAgentImage(event) {
@@ -183,6 +188,89 @@ function handleAgentImage(event) {
   status.textContent = `Selected: ${file.name}`;
 }
 
+function renderResearchReport(research) {
+  const container = document.getElementById("agentResearchReport");
+
+  if (!container) return;
+
+  if (!research || typeof research !== "object") {
+    container.textContent = "Research data was not returned by the server.";
+    return;
+  }
+
+  const status = escapeAgentText(research.status || "unknown");
+  const query = escapeAgentText(research.query || "Not available");
+  const provider = escapeAgentText(research.provider || "Not specified");
+
+  const sources = Array.isArray(research.sources)
+    ? research.sources.slice(0, 5)
+    : [];
+
+  const summary = escapeAgentText(
+    research.summary || "No research summary available."
+  );
+
+  const sourceHTML = sources.length
+    ? sources.map((source) => {
+        const title = escapeAgentText(source.title || "Untitled source");
+        const snippet = escapeAgentText(source.snippet || "");
+
+        let safeLink = "";
+
+        try {
+          const parsedURL = new URL(source.url);
+
+          if (
+            parsedURL.protocol === "https:" &&
+            parsedURL.hostname === "en.wikipedia.org"
+          ) {
+            safeLink = parsedURL.href;
+          }
+        } catch {
+          safeLink = "";
+        }
+
+        return `
+          <div class="agent-research-source">
+            <p><strong>${title}</strong></p>
+            ${snippet ? `<p>${snippet}</p>` : ""}
+            ${
+              safeLink
+                ? `<p><a href="${escapeAgentText(safeLink)}" target="_blank" rel="noopener noreferrer">Open Wikipedia Source</a></p>`
+                : ""
+            }
+          </div>
+        `;
+      }).join("")
+    : "<p>No sources returned.</p>";
+
+  const errorHTML = research.error
+    ? `<p><strong>Research Error:</strong> ${escapeAgentText(research.error)}</p>`
+    : "";
+
+  container.innerHTML = `
+    <section class="agent-research-panel">
+      <h3>TITAN BRAIN RESEARCH REPORT</h3>
+
+      <p><strong>Research Status:</strong> ${status}</p>
+      <p><strong>Provider:</strong> ${provider}</p>
+      <p><strong>Search Query:</strong> ${query}</p>
+
+      <div class="agent-research-summary">
+        <h4>Research Summary</h4>
+        <p>${summary}</p>
+      </div>
+
+      <div class="agent-research-sources">
+        <h4>Research Sources (${sources.length})</h4>
+        ${sourceHTML}
+      </div>
+
+      ${errorHTML}
+    </section>
+  `;
+}
+
 async function createAgentPlan() {
   if (agentState.busy) return;
 
@@ -200,7 +288,7 @@ async function createAgentPlan() {
   button.textContent = "CREATING PLAN...";
   resetAgentPlan();
 
-  result.textContent = "Connecting to Master Agent...";
+  result.textContent = "Connecting to TITAN BRAIN...";
 
   try {
     const response = await fetch(`${API_BASE_URL}/api/agent/plan`, {
@@ -234,8 +322,11 @@ async function createAgentPlan() {
 
     result.innerHTML = `
       <strong>AI Plan Created Successfully</strong>
+      <p>Brain: ${escapeAgentText(data.brain?.name || "TITAN BRAIN")}</p>
+      <p>Version: ${escapeAgentText(data.brain?.version || "Unknown")}</p>
       <p>Status: ${escapeAgentText(data.status)}</p>
       <p>Input: ${escapeAgentText(data.inputType)}</p>
+      <p>Object Category: ${escapeAgentText(data.objectAnalysis?.category || "Unknown")}</p>
       <p>Selected Engine: ${escapeAgentText(engine?.name || "Unknown")}</p>
       <p>Endpoint: ${escapeAgentText(engine?.endpoint || "Not configured")}</p>
       <p>Output: ${escapeAgentText((engine?.output || []).join(", "))}</p>
@@ -246,6 +337,9 @@ async function createAgentPlan() {
           : "<p>This input type is not ready for generation yet.</p>"
       }
     `;
+
+    renderResearchReport(data.research);
+
   } catch (error) {
     console.error("Agent plan error:", error);
     result.textContent =
