@@ -2,126 +2,56 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const gltfLoader = new GLTFLoader();
 
-const TEXTURE_KEYS = [
-  "map",
-  "normalMap",
-  "roughnessMap",
-  "metalnessMap",
-  "emissiveMap",
-  "aoMap",
-  "alphaMap",
-  "bumpMap",
-  "displacementMap",
-  "lightMap",
-  "envMap",
-  "specularMap",
-  "clearcoatMap",
-  "clearcoatNormalMap",
-  "clearcoatRoughnessMap",
-  "iridescenceMap",
-  "iridescenceThicknessMap",
-  "sheenColorMap",
-  "sheenRoughnessMap",
-  "transmissionMap",
-  "thicknessMap"
-];
+function disposeMaterial(material) {
+  if (!material) return;
 
-function disposeMaterial(material, materials, textures) {
-  if (!material || materials.has(material)) return;
+  const materials = Array.isArray(material)
+    ? material
+    : [material];
 
-  materials.add(material);
+  for (const item of materials) {
+    if (!item) continue;
 
-  for (const key of TEXTURE_KEYS) {
-    const texture = material[key];
+    for (const key of Object.keys(item)) {
+      const value = item[key];
 
-    if (
-      texture &&
-      texture.isTexture &&
-      !textures.has(texture)
-    ) {
-      textures.add(texture);
-      texture.dispose();
-    }
-  }
-
-  if (material.uniforms) {
-    for (const uniform of Object.values(material.uniforms)) {
-      const value = uniform?.value;
-
-      if (value?.isTexture && !textures.has(value)) {
-        textures.add(value);
+      if (value && value.isTexture) {
         value.dispose();
       }
     }
-  }
 
-  material.dispose();
+    item.dispose();
+  }
 }
 
-function disposeObject3D(
-  object,
-  geometries = new Set(),
-  materials = new Set(),
-  textures = new Set()
-) {
+function disposeObject3D(object) {
   if (!object) return;
 
   object.traverse((child) => {
-    if (child.geometry && !geometries.has(child.geometry)) {
-      geometries.add(child.geometry);
+    if (child.geometry) {
       child.geometry.dispose();
     }
 
-    if (Array.isArray(child.material)) {
-      for (const material of child.material) {
-        disposeMaterial(material, materials, textures);
-      }
-    } else {
-      disposeMaterial(child.material, materials, textures);
-    }
-
-    if (child.skeleton && typeof child.skeleton.dispose === "function") {
-      child.skeleton.dispose();
+    if (child.material) {
+      disposeMaterial(child.material);
     }
   });
 }
 
 function disposeGltfResources(gltf) {
-  if (!gltf) return;
-
-  const geometries = new Set();
-  const materials = new Set();
-  const textures = new Set();
-  const scenes = new Set();
-
-  if (gltf.scene) {
-    scenes.add(gltf.scene);
-  }
-
-  if (Array.isArray(gltf.scenes)) {
-    for (const extraScene of gltf.scenes) {
-      if (extraScene) scenes.add(extraScene);
-    }
-  }
-
-  for (const modelScene of scenes) {
-    disposeObject3D(
-      modelScene,
-      geometries,
-      materials,
-      textures
-    );
-  }
+  if (!gltf || !gltf.scene) return;
+  disposeObject3D(gltf.scene);
 }
 
-function safeCallback(callback, value) {
+function safeCallback(callback, ...args) {
   if (typeof callback !== "function") return;
 
   try {
-    callback(value);
+    callback(...args);
   } catch (error) {
     console.error("Viewer callback error:", error);
   }
@@ -129,35 +59,24 @@ function safeCallback(callback, value) {
 
 export function initViewer(container) {
   if (!container) {
-    throw new Error("Viewer container not found.");
+    throw new Error("Viewer container not found");
   }
 
-  let isDisposed = false;
-  let animationFrameId = null;
-  let currentModel = null;
-  let currentGltf = null;
-  let activeLoadId = 0;
-
-  const pendingRequests = new Map();
-
-  const initialWidth = container.clientWidth || 320;
-  const initialHeight = container.clientHeight || 300;
-
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#111d30");
+  scene.background = new THREE.Color(0x101722);
 
   const camera = new THREE.PerspectiveCamera(
     45,
-    initialWidth / initialHeight,
+    container.clientWidth / container.clientHeight || 1,
     0.1,
     1000
   );
 
-  camera.position.set(4, 3, 6);
+  camera.position.set(4, 3, 5);
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
-    alpha: true,
+    alpha: false,
     powerPreference: "high-performance"
   });
 
@@ -165,15 +84,96 @@ export function initViewer(container) {
     Math.min(window.devicePixelRatio || 1, 2)
   );
 
-  renderer.setSize(initialWidth, initialHeight);
+  renderer.setSize(
+    container.clientWidth,
+    container.clientHeight
+  );
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
+  renderer.toneMappingExposure = 1.15;
 
-  container.innerHTML = "";
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
   container.appendChild(renderer.domElement);
 
+  // PROFESSIONAL STUDIO ENVIRONMENT
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+
+  const roomEnvironment = new RoomEnvironment();
+
+  const environmentTarget = pmremGenerator.fromScene(
+    roomEnvironment,
+    0.04
+  );
+
+  scene.environment = environmentTarget.texture;
+  scene.environmentIntensity = 1.4;
+
+  roomEnvironment.dispose();
+  pmremGenerator.dispose();
+
+  // STUDIO LIGHTING
+
+  const ambientLight = new THREE.HemisphereLight(
+    0xffffff,
+    0x657080,
+    2
+  );
+
+  scene.add(ambientLight);
+
+  // Main key light
+  const keyLight = new THREE.DirectionalLight(
+    0xffffff,
+    3
+  );
+
+  keyLight.position.set(5, 8, 6);
+  keyLight.castShadow = true;
+
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 0.5;
+  keyLight.shadow.camera.far = 30;
+  keyLight.shadow.camera.left = -6;
+  keyLight.shadow.camera.right = 6;
+  keyLight.shadow.camera.top = 6;
+  keyLight.shadow.camera.bottom = -6;
+  keyLight.shadow.bias = -0.0001;
+
+  scene.add(keyLight);
+
+  // Soft fill light
+  const fillLight = new THREE.DirectionalLight(
+    0xc5ddff,
+    1.5
+  );
+
+  fillLight.position.set(-6, 3, 5);
+  scene.add(fillLight);
+
+  // Back rim light
+  const rimLight = new THREE.DirectionalLight(
+    0xffffff,
+    2
+  );
+
+  rimLight.position.set(0, 5, -7);
+  scene.add(rimLight);
+
+  // VIEWER GRID
+  const gridHelper = new THREE.GridHelper(
+    10,
+    20,
+    0x52647a,
+    0x293747
+  );
+
+  gridHelper.position.y = -1.5;
+  scene.add(gridHelper);
+
+  // ORBIT CONTROLS
   const controls = new OrbitControls(
     camera,
     renderer.domElement
@@ -183,48 +183,29 @@ export function initViewer(container) {
   controls.dampingFactor = 0.05;
   controls.enableZoom = true;
   controls.enablePan = true;
-  controls.autoRotate = true;
+  controls.autoRotate = false;
   controls.autoRotateSpeed = 1.5;
 
-  controls.target.set(0, 0, 0);
-  controls.update();
+  let currentModel = null;
+  let currentGltf = null;
+  let animationFrameId = null;
+  let isDisposed = false;
+  let loadRequestId = 0;
 
-  const ambientLight = new THREE.HemisphereLight(
-    0xffffff,
-    0x304050,
-    2
-  );
-
-  scene.add(ambientLight);
-
-  const directionalLight = new THREE.DirectionalLight(
-    0xffffff,
-    3
-  );
-
-  directionalLight.position.set(5, 8, 5);
-  scene.add(directionalLight);
-
-  const gridHelper = new THREE.GridHelper(
-    10,
-    20,
-    0x287fc0,
-    0x263b55
-  );
-
-  scene.add(gridHelper);
-
+  // ANIMATION LOOP
   function animate() {
     if (isDisposed) return;
 
     animationFrameId = requestAnimationFrame(animate);
 
     controls.update();
+
     renderer.render(scene, camera);
   }
 
   animate();
 
+  // RESPONSIVE RESIZE
   const resizeObserver = new ResizeObserver(() => {
     if (isDisposed) return;
 
@@ -236,198 +217,152 @@ export function initViewer(container) {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
 
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, 2)
-    );
-
     renderer.setSize(width, height);
   });
 
   resizeObserver.observe(container);
 
-  function rejectRequest(requestId, error) {
-    const request = pendingRequests.get(requestId);
-
-    if (!request) return;
-
-    pendingRequests.delete(requestId);
-
-    safeCallback(request.onError, error);
-    request.reject(error);
-  }
-
-  function cancelOlderRequests(newRequestId) {
-    for (const requestId of pendingRequests.keys()) {
-      if (requestId !== newRequestId) {
-        rejectRequest(
-          requestId,
-          new Error("Model loading cancelled by a newer request.")
-        );
-      }
-    }
-  }
-
+  // LOAD 3D MODEL
   function loadModel(url, callbacks = {}) {
-    return new Promise((resolve, reject) => {
-      if (isDisposed) {
-        reject(new Error("Viewer has been disposed."));
-        return;
-      }
+    if (isDisposed) return;
 
-      if (
-        typeof url !== "string" ||
-        url.trim().length === 0
-      ) {
-        reject(new Error("Invalid model URL."));
-        return;
-      }
+    const requestId = ++loadRequestId;
 
-      const requestId = ++activeLoadId;
+    safeCallback(callbacks.onStart);
 
-      pendingRequests.set(requestId, {
-        resolve,
-        reject,
-        onProgress: callbacks.onProgress,
-        onLoad: callbacks.onLoad,
-        onError: callbacks.onError
-      });
+    gltfLoader.load(
+      url,
 
-      cancelOlderRequests(requestId);
+      (gltf) => {
+        if (isDisposed || requestId !== loadRequestId) {
+          disposeGltfResources(gltf);
+          return;
+        }
 
-      try {
-        gltfLoader.load(
-          url,
+        const model = gltf.scene;
 
-          (gltf) => {
-            if (
-              isDisposed ||
-              requestId !== activeLoadId ||
-              !pendingRequests.has(requestId)
-            ) {
-              disposeGltfResources(gltf);
-              return;
-            }
+        if (!model) {
+          safeCallback(
+            callbacks.onError,
+            new Error("3D model scene not found")
+          );
+          return;
+        }
 
-            try {
-              const model = gltf.scene;
-
-              if (!model) {
-                throw new Error("GLB contains no main scene.");
-              }
-
-              const initialBox = new THREE.Box3().setFromObject(model);
-
-              if (initialBox.isEmpty()) {
-                throw new Error("GLB model contains no visible geometry.");
-              }
-
-              const initialSize = initialBox.getSize(
-                new THREE.Vector3()
-              );
-
-              const maxDimension = Math.max(
-                initialSize.x,
-                initialSize.y,
-                initialSize.z
-              );
-
-              if (!Number.isFinite(maxDimension) || maxDimension <= 0) {
-                throw new Error("Invalid model dimensions.");
-              }
-
-              const scale = 3 / maxDimension;
-
-              model.scale.multiplyScalar(scale);
-              model.updateMatrixWorld(true);
-
-              const scaledBox = new THREE.Box3().setFromObject(model);
-
-              const center = scaledBox.getCenter(
-                new THREE.Vector3()
-              );
-
-              model.position.sub(center);
-              model.updateMatrixWorld(true);
-
-              if (currentModel) {
-                scene.remove(currentModel);
-              }
-
-              if (currentGltf) {
-                disposeGltfResources(currentGltf);
-              }
-
-              scene.add(model);
-
-              currentModel = model;
-              currentGltf = gltf;
-
-              camera.position.set(4, 3, 6);
-              controls.target.set(0, 0, 0);
-              controls.update();
-
-              const request = pendingRequests.get(requestId);
-
-              pendingRequests.delete(requestId);
-
-              safeCallback(request?.onLoad, gltf);
-              resolve(gltf);
-
-            } catch (error) {
-              disposeGltfResources(gltf);
-              rejectRequest(requestId, error);
-            }
-          },
-
-          (progressEvent) => {
-            const request = pendingRequests.get(requestId);
-
-            if (
-              !request ||
-              isDisposed ||
-              requestId !== activeLoadId
-            ) {
-              return;
-            }
-
-            safeCallback(request.onProgress, progressEvent);
-          },
-
-          (error) => {
-            if (!pendingRequests.has(requestId)) return;
-
-            const loadError = error instanceof Error
-              ? error
-              : new Error("GLB loading failed.");
-
-            console.error("GLB loading failed:", loadError);
-
-            rejectRequest(requestId, loadError);
+        // MODEL SHADOW SETTINGS
+        model.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
           }
+        });
+
+        // MODEL BOUNDING BOX
+        const box = new THREE.Box3().setFromObject(model);
+
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+
+        // CENTER MODEL
+        model.position.sub(center);
+
+        // SCALE MODEL
+        const maxDimension = Math.max(
+          size.x,
+          size.y,
+          size.z
         );
 
-      } catch (error) {
-        rejectRequest(requestId, error);
+        if (maxDimension > 0) {
+          const targetSize = 3;
+          const scale = targetSize / maxDimension;
+
+          model.scale.setScalar(scale);
+        }
+
+        // REMOVE PREVIOUS MODEL
+        if (currentModel) {
+          scene.remove(currentModel);
+        }
+
+        if (currentGltf) {
+          disposeGltfResources(currentGltf);
+        }
+
+        currentModel = model;
+        currentGltf = gltf;
+
+        scene.add(model);
+
+        // RESET CAMERA
+        const scaledSize = size.clone().multiplyScalar(
+          model.scale.x
+        );
+
+        const maxScaledDimension = Math.max(
+          scaledSize.x,
+          scaledSize.y,
+          scaledSize.z
+        );
+
+        const distance = Math.max(
+          maxScaledDimension * 2.2,
+          4
+        );
+
+        camera.position.set(
+          distance,
+          distance * 0.65,
+          distance
+        );
+
+        camera.near = 0.01;
+        camera.far = 1000;
+        camera.updateProjectionMatrix();
+
+        controls.target.set(0, 0, 0);
+        controls.update();
+
+        safeCallback(callbacks.onProgress, 1);
+        safeCallback(callbacks.onLoad, gltf);
+      },
+
+      (progress) => {
+        if (isDisposed || requestId !== loadRequestId) {
+          return;
+        }
+
+        if (progress.total > 0) {
+          const percent = progress.loaded / progress.total;
+
+          safeCallback(
+            callbacks.onProgress,
+            percent
+          );
+        }
+      },
+
+      (error) => {
+        if (isDisposed || requestId !== loadRequestId) {
+          return;
+        }
+
+        console.error("3D model loading failed:", error);
+
+        safeCallback(callbacks.onError, error);
       }
-    });
+    );
   }
 
+  // VIEWER DISPOSAL
   function dispose() {
     if (isDisposed) return;
 
     isDisposed = true;
-    activeLoadId++;
-
-    for (const requestId of pendingRequests.keys()) {
-      rejectRequest(
-        requestId,
-        new Error("Viewer disposed during model loading.")
-      );
-    }
+    loadRequestId++;
 
     if (animationFrameId !== null) {
       cancelAnimationFrame(animationFrameId);
-      animationFrameId = null;
     }
 
     resizeObserver.disconnect();
@@ -442,13 +377,22 @@ export function initViewer(container) {
       currentGltf = null;
     }
 
-    disposeObject3D(gridHelper);
+    scene.remove(gridHelper);
+    gridHelper.geometry.dispose();
+
+    if (Array.isArray(gridHelper.material)) {
+      gridHelper.material.forEach((material) => {
+        material.dispose();
+      });
+    } else {
+      gridHelper.material.dispose();
+    }
+
+    scene.environment = null;
+    environmentTarget.dispose();
 
     controls.dispose();
 
-    scene.clear();
-
-    renderer.renderLists.dispose();
     renderer.dispose();
 
     if (renderer.domElement.parentNode === container) {
