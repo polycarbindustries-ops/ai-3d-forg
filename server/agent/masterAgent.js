@@ -4,7 +4,11 @@ import {
   getEnginesForInput
 } from "./engineRegistry.js";
 
-const BRAIN_VERSION = "2.0.0";
+import {
+  researchObject
+} from "./researchAgent.js";
+
+const BRAIN_VERSION = "2.1.0";
 
 const SUPPORTED_INPUTS = ["image", "text", "video"];
 const SUPPORTED_OUTPUT_STYLES = ["standard", "textured"];
@@ -17,15 +21,11 @@ const OBJECT_CATEGORIES = [
     keywords: [
       "car", "vehicle", "truck", "bus",
       "bike", "motorcycle", "scooter",
-      "automobile", "vehicle"
+      "automobile"
     ],
     parts: [
-      "main body",
-      "wheels",
-      "windows",
-      "lights",
-      "doors",
-      "details"
+      "main body", "wheels", "windows",
+      "lights", "doors", "details"
     ]
   },
   {
@@ -35,12 +35,8 @@ const OBJECT_CATEGORIES = [
       "boy", "girl", "character", "robot"
     ],
     parts: [
-      "head",
-      "body",
-      "arms",
-      "legs",
-      "facial details",
-      "clothing"
+      "head", "body", "arms", "legs",
+      "facial details", "clothing"
     ]
   },
   {
@@ -50,12 +46,8 @@ const OBJECT_CATEGORIES = [
       "tiger", "horse", "bird", "elephant"
     ],
     parts: [
-      "head",
-      "body",
-      "legs",
-      "tail",
-      "eyes",
-      "surface details"
+      "head", "body", "legs",
+      "tail", "eyes", "surface details"
     ]
   },
   {
@@ -66,27 +58,19 @@ const OBJECT_CATEGORIES = [
       "architecture"
     ],
     parts: [
-      "main structure",
-      "walls",
-      "roof",
-      "doors",
-      "windows",
-      "architectural details"
+      "main structure", "walls", "roof",
+      "doors", "windows", "architectural details"
     ]
   },
   {
     id: "furniture",
     keywords: [
       "chair", "table", "sofa",
-      "bed", "desk", "cabinet",
-      "furniture"
+      "bed", "desk", "cabinet", "furniture"
     ],
     parts: [
-      "main structure",
-      "support parts",
-      "surface",
-      "joints",
-      "design details"
+      "main structure", "support parts",
+      "surface", "joints", "design details"
     ]
   },
   {
@@ -97,10 +81,8 @@ const OBJECT_CATEGORIES = [
       "device", "pump"
     ],
     parts: [
-      "main body",
-      "components",
-      "surface details",
-      "controls",
+      "main body", "components",
+      "surface details", "controls",
       "design features"
     ]
   }
@@ -155,10 +137,13 @@ function analyzePrompt(prompt = "") {
   };
 }
 
-function createDesignBlueprint(objectAnalysis, promptAnalysis, outputStyle) {
+function createDesignBlueprint(
+  objectAnalysis,
+  promptAnalysis,
+  outputStyle
+) {
   return {
     objectCategory: objectAnalysis.category,
-
     suggestedParts: objectAnalysis.suggestedParts,
 
     geometryPlan: {
@@ -169,8 +154,10 @@ function createDesignBlueprint(objectAnalysis, promptAnalysis, outputStyle) {
     },
 
     materialPlan: {
-      required: outputStyle === "textured" ||
+      required:
+        outputStyle === "textured" ||
         promptAnalysis.textureRequired,
+
       suggested: [
         "Base color",
         "Surface material",
@@ -196,34 +183,29 @@ function classifyRecoveryStrategies() {
     {
       errorType: "zerogpu-quota",
       action: "switch-engine",
-      description:
-        "Try another configured engine when GPU quota is exhausted."
+      description: "Try another configured engine when GPU quota is exhausted."
     },
     {
       errorType: "timeout",
       action: "retry",
       maxRetries: 1,
-      description:
-        "Retry once after a temporary timeout."
+      description: "Retry once after a temporary timeout."
     },
     {
       errorType: "server-error",
       action: "evaluate-alternative",
-      description:
-        "Check whether another compatible engine can be used."
+      description: "Check whether another compatible engine can be used."
     },
     {
       errorType: "invalid-output",
       action: "validate-and-retry",
       maxRetries: 1,
-      description:
-        "Inspect invalid output and retry when appropriate."
+      description: "Inspect invalid output and retry when appropriate."
     },
     {
       errorType: "all-engines-failed",
       action: "stop-safely",
-      description:
-        "Stop generation and report the actual failure."
+      description: "Stop generation and report the actual failure."
     }
   ];
 }
@@ -252,7 +234,7 @@ function selectBestEngine(engines, outputStyle) {
   );
 }
 
-export function buildAgentPlan({
+export async function buildAgentPlan({
   inputType,
   outputStyle = "standard",
   prompt = ""
@@ -322,6 +304,21 @@ export function buildAgentPlan({
 
   const selected = createEngineInfo(selectedEngine);
 
+  // Online Research Agent
+  let research;
+
+  if (prompt.trim()) {
+    research = await researchObject(prompt);
+  } else {
+    research = {
+      status: "skipped",
+      query: "",
+      summary: "",
+      sources: [],
+      note: "A prompt is required for online research."
+    };
+  }
+
   return {
     success: true,
     status: "planned",
@@ -329,14 +326,15 @@ export function buildAgentPlan({
     brain: {
       name: "TITAN BRAIN",
       version: BRAIN_VERSION,
-      mode: "intelligent-planning",
+      mode: "intelligent-planning-with-research",
       decisionMade: true,
       capabilities: [
         "prompt-analysis",
         "object-classification",
         "design-blueprint",
         "engine-selection",
-        "recovery-planning"
+        "recovery-planning",
+        "online-research"
       ]
     },
 
@@ -344,13 +342,10 @@ export function buildAgentPlan({
     outputStyle,
 
     promptAnalysis,
-
     objectAnalysis,
-
     designBlueprint,
 
     selectedEngine: selected,
-
     alternatives,
 
     executionPolicy: {
@@ -362,10 +357,23 @@ export function buildAgentPlan({
 
     recoveryStrategies: classifyRecoveryStrategies(),
 
+    research: {
+      enabled: true,
+      ...research
+    },
+
+    learning: {
+      enabled: false,
+      status: "planned",
+      plannedFeature:
+        "Persistent generation history and outcome-based engine scoring"
+    },
+
     steps: [
       "Analyze user input",
       "Understand the requested object",
       "Classify the object category",
+      "Search online reference information",
       "Prepare the 3D design blueprint",
       "Analyze geometry and material requirements",
       "Inspect configured engines",
@@ -376,21 +384,7 @@ export function buildAgentPlan({
       "Return the result to the application"
     ],
 
-    research: {
-      enabled: false,
-      status: "planned",
-      note:
-        "Online research integration will be added in a future phase."
-    },
-
-    learning: {
-      enabled: false,
-      status: "planned",
-      plannedFeature:
-        "Persistent generation history and outcome-based engine scoring"
-    },
-
     note:
-      "TITAN BRAIN 2.0 creates an intelligent planning blueprint. Actual generation, fallback execution and model validation are handled by separate backend modules."
+      "TITAN BRAIN 2.1 combines rule-based planning with Wikipedia research. Actual generation, fallback execution and model validation are handled by separate backend modules."
   };
 }
