@@ -1,3 +1,4 @@
+
 {
   "name": "ai-3d-forge",
   "version": "1.0.0",
@@ -7,13 +8,18 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "start": "node server/server.js"
+    "start": "node server/server.js",
+    "cap:sync": "cap sync android",
+    "cap:open": "cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
     "@gradio/client": "^1.15.0",
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.1",
     "vite": "^7.0.0"
   }
 }
