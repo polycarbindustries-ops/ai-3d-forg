@@ -388,7 +388,6 @@ async function runImageTo3D({
   progressFill,
   progressText
 }) {
-  // Keep a fixed reference to the selected image for this request.
   const imageFile = selectedImageFile;
 
   if (!imageFile) {
@@ -569,6 +568,38 @@ downloadBtn?.addEventListener("click", () => {
   document.body.appendChild(link);
   link.click();
   link.remove();
+});
+
+// AI AGENT -> EXISTING 3D VIEWER BRIDGE
+window.addEventListener("ai3d:agent-model-ready", async (event) => {
+  const { modelUrl, filename, textured } = event.detail || {};
+
+  if (!modelUrl) {
+    setStatus("AI AGENT ERROR: Model URL missing.", true);
+    return;
+  }
+
+  try {
+    setStatus("AI AGENT: Loading generated 3D model...");
+
+    await viewer.loadModel(modelUrl);
+
+    updateDownloadState(
+      modelUrl,
+      filename || "ai-agent-model.glb",
+      false
+    );
+
+    setStatus(
+      textured
+        ? "AI AGENT: TEXTURED 3D MODEL LOADED"
+        : "AI AGENT: 3D MODEL LOADED"
+    );
+
+  } catch (error) {
+    console.error("AI Agent Viewer error:", error);
+    setStatus(`AI AGENT VIEWER ERROR: ${error.message}`, true);
+  }
 });
 
 // Cleanup temporary URLs
