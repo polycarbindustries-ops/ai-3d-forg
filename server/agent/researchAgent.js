@@ -4,6 +4,7 @@ const WIKIPEDIA_API =
 
 const REQUEST_TIMEOUT_MS = 10000;
 const MAX_RESULTS = 5;
+const MAX_EXTRACT_LENGTH = 1200;
 
 function cleanQuery(value) {
   return String(value || "")
@@ -25,7 +26,7 @@ async function fetchWithTimeout(url) {
       signal: controller.signal,
       headers: {
         Accept: "application/json",
-        "User-Agent": "AI-3D-FORGE/1.0"
+        "User-Agent": "AI-3D-FORGE/2.2"
       }
     });
 
@@ -59,9 +60,15 @@ export async function researchObject(prompt) {
 
     searchUrl.search = new URLSearchParams({
       action: "query",
-      list: "search",
-      srsearch: query,
-      srlimit: String(MAX_RESULTS),
+      generator: "search",
+      gsrsearch: query,
+      gsrnamespace: "0",
+      gsrlimit: String(MAX_RESULTS),
+      prop: "extracts|info",
+      exintro: "1",
+      explaintext: "1",
+      exchars: String(MAX_EXTRACT_LENGTH),
+      inprop: "url",
       format: "json",
       origin: "*"
     }).toString();
@@ -70,34 +77,46 @@ export async function researchObject(prompt) {
       searchUrl.toString()
     );
 
-    const results =
-      searchData?.query?.search || [];
+    const pages = Object.values(
+      searchData?.query?.pages || {}
+    ).sort((a, b) => (a.index || 0) - (b.index || 0));
 
-    const sources = results.map((item) => ({
-      title: item.title,
-      snippet: String(item.snippet || "")
-        .replace(/<[^>]*>/g, ""),
-      url:
-        "https://en.wikipedia.org/wiki/" +
-        encodeURIComponent(
-          item.title.replace(/ /g, "_")
-        )
-    }));
+    const sources = pages.map((page) => {
+      const extract = String(page.extract || "")
+        .trim();
+
+      return {
+        title: page.title || "Untitled source",
+        snippet: extract.slice(0, MAX_EXTRACT_LENGTH),
+        extract,
+        url:
+          page.fullurl ||
+          "https://en.wikipedia.org/wiki/" +
+            encodeURIComponent(
+              String(page.title || "").replace(/ /g, "_")
+            )
+      };
+    });
+
+    const summary = sources.length > 0
+      ? sources
+          .map((source) =>
+            `${source.title}: ${source.extract || "No detailed summary available."}`
+          )
+          .join("\n\n")
+      : "No relevant Wikipedia results found.";
 
     return {
       status: sources.length > 0
         ? "completed"
         : "no-results",
       query,
-      summary: sources.length > 0
-        ? sources
-            .map((item) => item.snippet)
-            .join(" ")
-        : "No relevant Wikipedia results found.",
+      summary,
       sources,
       provider: "Wikipedia",
       researchedAt: new Date().toISOString()
     };
+
   } catch (error) {
     return {
       status: "unavailable",
