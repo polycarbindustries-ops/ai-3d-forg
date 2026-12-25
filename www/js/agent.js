@@ -4,7 +4,9 @@ const API_BASE_URL = "https://ai-3d-forg.onrender.com";
 const agentState = {
   inputType: "image",
   outputStyle: "standard",
-  busy: false
+  busy: false,
+  plan: null,
+  imageFile: null
 };
 
 function createAgentUI() {
@@ -21,7 +23,7 @@ function createAgentUI() {
     </div>
 
     <p class="status-text">
-      Describe what you want to create. The Master Agent will select a configured engine.
+      Describe your 3D creation. The Master Agent will select an engine.
     </p>
 
     <div class="control-group">
@@ -53,12 +55,35 @@ function createAgentUI() {
       </div>
     </div>
 
+    <div class="control-group">
+      <label class="field-label" for="agentImage">
+        Upload Image (PNG, JPG or WEBP)
+      </label>
+      <input
+        type="file"
+        id="agentImage"
+        accept="image/png,image/jpeg,image/webp"
+      />
+      <p id="agentImageStatus" class="status-text">
+        No image selected.
+      </p>
+    </div>
+
     <button
       type="button"
       id="agentPlanBtn"
       class="primary-action-btn"
     >
       CREATE AI PLAN
+    </button>
+
+    <button
+      type="button"
+      id="agentGenerateBtn"
+      class="primary-action-btn"
+      disabled
+    >
+      GENERATE 3D MODEL
     </button>
 
     <div id="agentResult" class="status-text" aria-live="polite">
@@ -85,6 +110,7 @@ function setupAgentEvents() {
   panel.querySelectorAll("[data-agent-type]").forEach((button) => {
     button.addEventListener("click", () => {
       agentState.inputType = button.dataset.agentType;
+      resetAgentPlan();
 
       panel.querySelectorAll("[data-agent-type]").forEach((item) => {
         item.classList.toggle("active", item === button);
@@ -95,6 +121,7 @@ function setupAgentEvents() {
   panel.querySelectorAll("[data-agent-style]").forEach((button) => {
     button.addEventListener("click", () => {
       agentState.outputStyle = button.dataset.agentStyle;
+      resetAgentPlan();
 
       panel.querySelectorAll("[data-agent-style]").forEach((item) => {
         item.classList.toggle("active", item === button);
@@ -103,8 +130,57 @@ function setupAgentEvents() {
   });
 
   document
+    .getElementById("agentImage")
+    ?.addEventListener("change", handleAgentImage);
+
+  document
     .getElementById("agentPlanBtn")
     ?.addEventListener("click", createAgentPlan);
+
+  document
+    .getElementById("agentGenerateBtn")
+    ?.addEventListener("click", generateAgentModel);
+}
+
+function resetAgentPlan() {
+  agentState.plan = null;
+
+  const generateButton = document.getElementById("agentGenerateBtn");
+  if (generateButton) generateButton.disabled = true;
+}
+
+function handleAgentImage(event) {
+  const file = event.target.files?.[0];
+  const status = document.getElementById("agentImageStatus");
+
+  agentState.imageFile = null;
+  resetAgentPlan();
+
+  if (!file) {
+    status.textContent = "No image selected.";
+    return;
+  }
+
+  const allowedTypes = [
+    "image/png",
+    "image/jpeg",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    status.textContent = "Please select a PNG, JPG or WEBP image.";
+    event.target.value = "";
+    return;
+  }
+
+  if (file.size > 7 * 1024 * 1024) {
+    status.textContent = "Image must be 7 MB or smaller.";
+    event.target.value = "";
+    return;
+  }
+
+  agentState.imageFile = file;
+  status.textContent = `Selected: ${file.name}`;
 }
 
 async function createAgentPlan() {
@@ -122,6 +198,8 @@ async function createAgentPlan() {
   agentState.busy = true;
   button.disabled = true;
   button.textContent = "CREATING PLAN...";
+  resetAgentPlan();
+
   result.textContent = "Connecting to Master Agent...";
 
   try {
@@ -145,15 +223,28 @@ async function createAgentPlan() {
       return;
     }
 
+    agentState.plan = data;
+
     const engine = data.selectedEngine;
+    const generateButton = document.getElementById("agentGenerateBtn");
+
+    if (agentState.inputType === "image") {
+      generateButton.disabled = false;
+    }
 
     result.innerHTML = `
       <strong>AI Plan Created Successfully</strong>
       <p>Status: ${escapeAgentText(data.status)}</p>
       <p>Input: ${escapeAgentText(data.inputType)}</p>
       <p>Selected Engine: ${escapeAgentText(engine?.name || "Unknown")}</p>
+      <p>Endpoint: ${escapeAgentText(engine?.endpoint || "Not configured")}</p>
       <p>Output: ${escapeAgentText((engine?.output || []).join(", "))}</p>
-      <p>${escapeAgentText(data.note || "Plan created. Generation has not started.")}</p>
+      <p>${escapeAgentText(data.note || "Plan created.")}</p>
+      ${
+        agentState.inputType === "image"
+          ? "<p>Next: Upload an image and press GENERATE 3D MODEL.</p>"
+          : "<p>This input type is not ready for generation yet.</p>"
+      }
     `;
   } catch (error) {
     console.error("Agent plan error:", error);
@@ -164,6 +255,110 @@ async function createAgentPlan() {
     button.disabled = false;
     button.textContent = "CREATE AI PLAN";
   }
+}
+
+async function generateAgentModel() {
+  if (agentState.busy) return;
+
+  const result = document.getElementById("agentResult");
+  const button = document.getElementById("agentGenerateBtn");
+
+  if (!agentState.plan?.selectedEngine?.endpoint) {
+    result.textContent = "Please create an AI plan first.";
+    return;
+  }
+
+  if (agentState.inputType !== "image") {
+    result.textContent = "Only Image-to-3D generation is currently available.";
+    return;
+  }
+
+  if (!agentState.imageFile) {
+    result.textContent = "Please upload an image first.";
+    return;
+  }
+
+  agentState.busy = true;
+  button.disabled = true;
+  button.textContent = "GENERATING 3D MODEL...";
+  result.textContent = "Preparing your image...";
+
+  try {
+    const imageData = await imageToDataURL(agentState.imageFile);
+
+    result.textContent = "Sending request to the selected 3D engine...";
+
+    const endpoint = agentState.plan.selectedEngine.endpoint;
+
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        image: imageData
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "3D generation failed.");
+    }
+
+    const modelUrl = data.modelUrl || data.url || data.glbUrl;
+
+    if (!modelUrl) {
+      throw new Error("The server did not return a model URL.");
+    }
+
+    const filename = createAgentFilename(agentState.imageFile.name);
+
+    window.dispatchEvent(
+      new CustomEvent("ai3d:agent-model-ready", {
+        detail: {
+          modelUrl,
+          filename,
+          textured: Boolean(data.textured)
+        }
+      })
+    );
+
+    result.innerHTML = `
+      <strong>3D Model Generated Successfully!</strong>
+      <p>Engine: ${escapeAgentText(agentState.plan.selectedEngine.name)}</p>
+      <p>Format: GLB</p>
+      <p>Model is ready. Connecting it to the 3D Viewer is the next step.</p>
+    `;
+  } catch (error) {
+    console.error("Agent generation error:", error);
+    result.textContent =
+      error.message || "Could not generate the 3D model. Please try again.";
+  } finally {
+    agentState.busy = false;
+    button.disabled = false;
+    button.textContent = "GENERATE 3D MODEL";
+  }
+}
+
+function imageToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Could not read the selected image."));
+
+    reader.readAsDataURL(file);
+  });
+}
+
+function createAgentFilename(originalName) {
+  const baseName = String(originalName || "ai-model")
+    .replace(/\.[^/.]+$/, "")
+    .replace(/[^a-z0-9-_]/gi, "-")
+    .slice(0, 60);
+
+  return `${baseName || "ai-model"}.glb`;
 }
 
 function escapeAgentText(value) {
