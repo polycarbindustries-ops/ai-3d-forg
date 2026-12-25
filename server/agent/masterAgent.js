@@ -345,8 +345,10 @@ export async function buildAgentPlan({
         "design-blueprint",
         "engine-selection",
         "recovery-planning",
-        "online-research"
-      ]
+        "online-research",
+"research-informed-planning",
+"detailed-research-summary"
+]
     },
 
     inputType,
