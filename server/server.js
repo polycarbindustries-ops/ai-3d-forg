@@ -603,7 +603,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const plan = buildAgentPlan({
+      const plan = await buildAgentPlan({
         inputType,
         outputStyle,
         prompt
