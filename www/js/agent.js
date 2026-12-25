@@ -18,9 +18,18 @@ function createAgentUI() {
 
   panel.innerHTML = `
     <div class="panel-header">
-      <h3>AI Agent Studio</h3>
-      <span class="chip-info">Master Agent</span>
-    </div>
+  <h3>AI Agent Studio</h3>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <button
+      type="button"
+      id="agentRefreshBtn"
+      style="padding:8px 12px; border-radius:8px; cursor:pointer;"
+    >
+      ↻ REFRESH
+    </button>
+    <span class="chip-info">Master Agent</span>
+  </div>
+</div>
 
     <p class="status-text">
       Describe your 3D creation. The Master Agent will select an engine.
@@ -108,7 +117,11 @@ function createAgentUI() {
 function setupAgentEvents() {
   const panel = document.getElementById("agentPanel");
   if (!panel) return;
-
+  document
+    .getElementById("agentRefreshBtn")
+    ?.addEventListener("click", () => {
+      window.location.reload();
+    });
   panel.querySelectorAll("[data-agent-type]").forEach((button) => {
     button.addEventListener("click", () => {
       agentState.inputType = button.dataset.agentType;
