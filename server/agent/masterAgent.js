@@ -8,7 +8,7 @@ import {
   researchObject
 } from "./researchAgent.js";
 
-const BRAIN_VERSION = "2.1.0";
+const BRAIN_VERSION = "2.2.0";
 
 const SUPPORTED_INPUTS = ["image", "text", "video"];
 const SUPPORTED_OUTPUT_STYLES = ["standard", "textured"];
@@ -318,7 +318,18 @@ export async function buildAgentPlan({
       note: "A prompt is required for online research."
     };
   }
-
+  designBlueprint.researchInsights = {
+    status: research.status,
+    query: research.query,
+    provider: research.provider || "Wikipedia",
+    sourceCount: Array.isArray(research.sources)
+      ? research.sources.length
+      : 0,
+    sourceTitles: Array.isArray(research.sources)
+      ? research.sources.map((source) => source.title)
+      : [],
+    summary: String(research.summary || "").slice(0, 3000)
+  };
   return {
     success: true,
     status: "planned",
