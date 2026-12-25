@@ -93,7 +93,6 @@ async function readBody(req, maxSize = 10 * 1024 * 1024) {
   }
 }
 
-// Parse & validate base64 image
 function parseImageBlob(body) {
   const imageDataUrl = body?.image;
 
@@ -123,7 +122,6 @@ function parseImageBlob(body) {
   };
 }
 
-// Collect Gradio file references
 function collectAllFileData(node, list = [], depth = 0) {
   if (!node || depth > 7) return list;
 
@@ -184,7 +182,6 @@ function findTexturedFileData(node) {
 
   const texturedMatch = glbFiles.find((file) => {
     const ref = `${file.url || ""} ${file.path || ""}`.toLowerCase();
-
     return ref.includes("textured") || ref.includes("paint");
   });
 
@@ -197,7 +194,6 @@ function findTexturedFileData(node) {
   return all[all.length - 1];
 }
 
-// Resolve Gradio file URL
 function resolveFileUrl(fileData, baseSpaceUrl = HF_SPACE_URL) {
   const raw = fileData?.url || fileData?.path;
 
@@ -226,7 +222,6 @@ function resolveFileUrl(fileData, baseSpaceUrl = HF_SPACE_URL) {
   );
 }
 
-// Download and validate generated GLB
 async function downloadModel(fileUrl) {
   const headers = {};
 
@@ -271,7 +266,6 @@ async function downloadModel(fileUrl) {
 
     if (totalSize > MAX_MODEL_SIZE) {
       await reader.cancel();
-
       throw new Error("Generated model is larger than 100 MB.");
     }
 
@@ -290,7 +284,6 @@ async function downloadModel(fileUrl) {
   return buffer;
 }
 
-// Save generated model temporarily
 async function saveModel(buffer) {
   const id = randomUUID();
   const filePath = path.join(os.tmpdir(), `${id}.glb`);
@@ -318,6 +311,186 @@ async function saveModel(buffer) {
   return id;
 }
 
+function buildModelUrl(req, modelId) {
+  const protocol =
+    req.headers["x-forwarded-proto"]?.split(",")[0] ||
+    "https";
+
+  return `${protocol}://${req.headers.host}/api/models/${modelId}`;
+}
+
+// Only quota and rate-limit errors trigger fallback.
+function isQuotaOrSwitchableError(errorMessage = "") {
+  const msg = String(errorMessage).toLowerCase();
+
+  return (
+    msg.includes("zerogpu") ||
+    msg.includes("quota") ||
+    msg.includes("runs limit") ||
+    msg.includes("rate limit") ||
+    msg.includes("too many requests")
+  );
+}
+
+async function generateShapeModel(imageBlob, req) {
+  const client = await Client.connect(HF_SPACE, {
+    hf_token: process.env.HF_TOKEN,
+    token: process.env.HF_TOKEN
+  });
+
+  console.log(`Calling ${HF_SPACE} /shape_generation...`);
+
+  const result = await client.predict("/shape_generation", {
+    caption: null,
+    image: imageBlob,
+    mv_image_front: null,
+    mv_image_back: null,
+    mv_image_left: null,
+    mv_image_right: null,
+    steps: 30,
+    guidance_scale: 5,
+    seed: 1234,
+    octree_resolution: 256,
+    check_box_rembg: true,
+    num_chunks: 8000,
+    randomize_seed: true
+  });
+
+  const fileData = findFileData(result?.data);
+
+  if (!fileData) {
+    throw new Error(
+      "Hugging Face did not return a recognizable GLB file reference."
+    );
+  }
+
+  const fileUrl = resolveFileUrl(fileData, HF_SPACE_URL);
+
+  console.log("Downloading Standard GLB...");
+
+  const modelBuffer = await downloadModel(fileUrl);
+  const modelId = await saveModel(modelBuffer);
+  const modelUrl = buildModelUrl(req, modelId);
+
+  console.log(
+    `Standard GLB saved successfully. Size: ${modelBuffer.length} bytes`
+  );
+
+  return {
+    success: true,
+    modelUrl,
+    provider: HF_SPACE,
+    endpoint: "/shape_generation",
+    textured: false,
+    format: "glb"
+  };
+}
+
+async function generateTexturedModel(imageBlob, req) {
+  const client = await Client.connect(HF_TEXTURED_SPACE, {
+    hf_token: process.env.HF_TOKEN,
+    token: process.env.HF_TOKEN
+  });
+
+  console.log(`Calling ${HF_TEXTURED_SPACE} /generation_all...`);
+
+  const result = await client.predict("/generation_all", {
+    image: imageBlob,
+    mv_image_front: null,
+    mv_image_back: null,
+    mv_image_left: null,
+    mv_image_right: null,
+    steps: 30,
+    guidance_scale: 5,
+    seed: 1234,
+    octree_resolution: 256,
+    check_box_rembg: true,
+    num_chunks: 8000,
+    randomize_seed: true
+  });
+
+  const fileData = findTexturedFileData(result?.data);
+
+  if (!fileData) {
+    throw new Error(
+      "Hunyuan3D-2.1 did not return a recognizable textured GLB file."
+    );
+  }
+
+  const fileUrl = resolveFileUrl(fileData, HF_TEXTURED_SPACE_URL);
+
+  console.log("Downloading textured GLB...");
+
+  const modelBuffer = await downloadModel(fileUrl);
+  const modelId = await saveModel(modelBuffer);
+  const modelUrl = buildModelUrl(req, modelId);
+
+  console.log(
+    `Textured GLB saved successfully. Size: ${modelBuffer.length} bytes`
+  );
+
+  return {
+    success: true,
+    modelUrl,
+    provider: HF_TEXTURED_SPACE,
+    endpoint: "/generation_all",
+    textured: true,
+    format: "glb"
+  };
+}
+
+async function generateWithAutoFallback(
+  imageBlob,
+  req,
+  preferTextured = true
+) {
+  if (!preferTextured) {
+    return generateShapeModel(imageBlob, req);
+  }
+
+  try {
+    return await generateTexturedModel(imageBlob, req);
+  } catch (texturedError) {
+    const errMsg =
+      texturedError?.message || String(texturedError);
+
+    console.warn(
+      `Textured engine (${HF_TEXTURED_SPACE}) failed: ${errMsg}`
+    );
+
+    if (!isQuotaOrSwitchableError(errMsg)) {
+      throw texturedError;
+    }
+
+    console.log(
+      `Auto-Fallback: switching from ${HF_TEXTURED_SPACE} to ${HF_SPACE}...`
+    );
+
+    try {
+      const fallbackResult = await generateShapeModel(
+        imageBlob,
+        req
+      );
+
+      return {
+        ...fallbackResult,
+        fallbackUsed: true,
+        fallbackFrom: HF_TEXTURED_SPACE,
+        fallbackReason: errMsg,
+        message:
+          "Textured quota reached. Standard 3D model generated automatically."
+      };
+    } catch (shapeError) {
+      const shapeMsg =
+        shapeError?.message || String(shapeError);
+
+      throw new Error(
+        `Both engines failed. Textured: ${errMsg} | Standard: ${shapeMsg}`
+      );
+    }
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   cors(req, res);
 
@@ -343,6 +516,7 @@ const server = http.createServer(async (req, res) => {
       provider: "Hugging Face",
       space: HF_SPACE,
       texturedSpace: HF_TEXTURED_SPACE,
+      autoFallback: true,
       mode: "image-to-3d",
       status: "running"
     });
@@ -399,7 +573,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
-    // AI AGENT: Create a generation plan
+    // AI Agent: Create generation plan
     if (
       req.method === "POST" &&
       url.pathname === "/api/agent/plan"
@@ -443,7 +617,40 @@ const server = http.createServer(async (req, res) => {
       return send(res, statusCode, plan);
     }
 
-    // Image-to-3D Shape Generation
+    // Unified Agent Generation Endpoint
+    if (
+      req.method === "POST" &&
+      url.pathname === "/api/agent/generate"
+    ) {
+      if (!process.env.HF_TOKEN) {
+        return send(res, 500, {
+          success: false,
+          error: "HF_TOKEN is not configured on the server."
+        });
+      }
+
+      const body = await readBody(req);
+      const parsed = parseImageBlob(body);
+
+      if (parsed.error) {
+        return send(res, 400, {
+          success: false,
+          error: parsed.error
+        });
+      }
+
+      const preferTextured = body?.outputStyle === "textured";
+
+      const output = await generateWithAutoFallback(
+        parsed.blob,
+        req,
+        preferTextured
+      );
+
+      return send(res, 200, output);
+    }
+
+    // Standard Image-to-3D
     if (
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d"
@@ -465,71 +672,12 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const client = await Client.connect(HF_SPACE, {
-        hf_token: process.env.HF_TOKEN,
-        token: process.env.HF_TOKEN
-      });
+      const output = await generateShapeModel(parsed.blob, req);
 
-      const result = await client.predict("/shape_generation", {
-        caption: null,
-        image: parsed.blob,
-        mv_image_front: null,
-        mv_image_back: null,
-        mv_image_left: null,
-        mv_image_right: null,
-        steps: 30,
-        guidance_scale: 5,
-        seed: 1234,
-        octree_resolution: 256,
-        check_box_rembg: true,
-        num_chunks: 8000,
-        randomize_seed: true
-      });
-
-      const fileData = findFileData(result?.data);
-
-      if (!fileData) {
-        console.error(
-          "Unexpected Gradio response structure:",
-          JSON.stringify(result?.data).slice(0, 3000)
-        );
-
-        return send(res, 502, {
-          success: false,
-          error: "Hugging Face did not return a recognizable GLB file reference."
-        });
-      }
-
-      const fileUrl = resolveFileUrl(fileData, HF_SPACE_URL);
-
-      console.log("Gradio file reference received.");
-      console.log("Downloading generated model from Hugging Face...");
-
-      const modelBuffer = await downloadModel(fileUrl);
-      const modelId = await saveModel(modelBuffer);
-
-      const protocol =
-        req.headers["x-forwarded-proto"]?.split(",")[0] ||
-        "https";
-
-      const modelUrl =
-        `${protocol}://${req.headers.host}/api/models/${modelId}`;
-
-      console.log(
-        `GLB received and saved successfully. Size: ${modelBuffer.length} bytes`
-      );
-
-      return send(res, 200, {
-        success: true,
-        modelUrl,
-        provider: HF_SPACE,
-        endpoint: "/shape_generation",
-        textured: false,
-        format: "glb"
-      });
+      return send(res, 200, output);
     }
 
-    // Image-to-3D Textured Generation
+    // Textured Image-to-3D with Standard Auto-Fallback
     if (
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d-textured"
@@ -551,72 +699,16 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const client = await Client.connect(HF_TEXTURED_SPACE, {
-        hf_token: process.env.HF_TOKEN,
-        token: process.env.HF_TOKEN
-      });
-
-      console.log(`Calling ${HF_TEXTURED_SPACE} /generation_all...`);
-
-      const result = await client.predict("/generation_all", {
-        image: parsed.blob,
-        mv_image_front: null,
-        mv_image_back: null,
-        mv_image_left: null,
-        mv_image_right: null,
-        steps: 30,
-        guidance_scale: 5,
-        seed: 1234,
-        octree_resolution: 256,
-        check_box_rembg: true,
-        num_chunks: 8000,
-        randomize_seed: true
-      });
-
-      const fileData = findTexturedFileData(result?.data);
-
-      if (!fileData) {
-        console.error(
-          "Unexpected Textured Gradio response:",
-          JSON.stringify(result?.data).slice(0, 3000)
-        );
-
-        return send(res, 502, {
-          success: false,
-          error: "Hunyuan3D-2.1 did not return a recognizable textured GLB file."
-        });
-      }
-
-      const fileUrl = resolveFileUrl(fileData, HF_TEXTURED_SPACE_URL);
-
-      console.log("Textured GLB reference received.");
-      console.log("Downloading textured model from Hugging Face...");
-
-      const modelBuffer = await downloadModel(fileUrl);
-      const modelId = await saveModel(modelBuffer);
-
-      const protocol =
-        req.headers["x-forwarded-proto"]?.split(",")[0] ||
-        "https";
-
-      const modelUrl =
-        `${protocol}://${req.headers.host}/api/models/${modelId}`;
-
-      console.log(
-        `Textured GLB saved successfully. Size: ${modelBuffer.length} bytes`
+      const output = await generateWithAutoFallback(
+        parsed.blob,
+        req,
+        true
       );
 
-      return send(res, 200, {
-        success: true,
-        modelUrl,
-        provider: HF_TEXTURED_SPACE,
-        endpoint: "/generation_all",
-        textured: true,
-        format: "glb"
-      });
+      return send(res, 200, output);
     }
 
-    // Text-to-3D currently unavailable
+    // Text-to-3D unavailable
     if (
       req.method === "POST" &&
       url.pathname === "/api/generate"
@@ -635,9 +727,13 @@ const server = http.createServer(async (req, res) => {
   } catch (error) {
     console.error("Backend request error:", error.message);
 
+    const errorMessage =
+      error.message || "Backend request failed.";
+
     return send(res, 502, {
       success: false,
-      error: error.message || "Backend request failed."
+      error: errorMessage,
+      message: errorMessage
     });
   }
 });
@@ -646,4 +742,5 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Shape Space: ${HF_SPACE}`);
   console.log(`Textured Space: ${HF_TEXTURED_SPACE}`);
+  console.log("Auto-Fallback: enabled (Textured -> Standard)");
 });
