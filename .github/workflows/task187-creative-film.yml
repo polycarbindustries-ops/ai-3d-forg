@@ -1,0 +1,16 @@
+name: TITAN Task 187 Creative/Film Foundation
+on:
+  push:
+    branches: [titan-v50/task-187-film-production-breakdown]
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/task187.test.js
+      - run: npm run build
