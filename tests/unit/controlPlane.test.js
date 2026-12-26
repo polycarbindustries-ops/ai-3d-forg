@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createControlPlane } from "../../server/security/controlPlane.js";
+import { createControlPlane, createMemoryGovernanceStore } from "../../server/security/controlPlane.js";
 
 function setup() {
   let now = 1_800_000_000_000;
@@ -93,4 +93,16 @@ test("audit log records grants, denials, revocations and stop events", async () 
   assert.ok(types.includes("authorization.allowed"));
   assert.ok(types.includes("permission.revoked"));
   assert.ok(types.includes("emergency-stop.activated"));
+});
+
+test("Emergency Stop still blocks local work if durable persistence fails", async () => {
+  const base = createMemoryGovernanceStore();
+  const store = { ...base, async setEmergencyStop() { throw new Error("database offline"); } };
+  const control = createControlPlane({
+    ownerSubject: "owner-1",
+    authenticate: async () => ({ authenticated: true, subject: "owner-1" }),
+    store
+  });
+  await assert.rejects(control.emergencyStop({}, "database outage"), /database offline/);
+  assert.equal((await control.authorize({}, scope)).reason, "emergency-stop-active");
 });
