@@ -134,7 +134,7 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
     let monitor = null;
     if (executionCoordinator) {
       monitor = setInterval(() => {
-        executionCoordinator.isCancellationRequested(id).then(cancelled => {
+        executionCoordinator.heartbeat(id).then(alive => alive ? executionCoordinator.isCancellationRequested(id) : true).then(cancelled => {
           if (cancelled && !controller.signal.aborted) controller.abort(new Error("TITAN distributed Emergency Stop activated."));
         }).catch(() => {
           if (!controller.signal.aborted) controller.abort(new Error("TITAN execution coordination unavailable."));
