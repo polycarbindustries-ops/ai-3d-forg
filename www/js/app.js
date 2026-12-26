@@ -1,5 +1,6 @@
 
 import { initViewer } from "./viewer/scene.js";
+import { titanApi } from "./apiClient.js";
 
 // Live Render Backend
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
@@ -227,7 +228,7 @@ generateBtn?.addEventListener("click", async () => {
   setStatus("SENDING TEXT PROMPT...");
 
   try {
-    const response = await fetch(`${API_BASE_URL}/api/generate`, {
+    const response = await titanApi.request("/api/generate", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -423,7 +424,7 @@ async function runImageTo3D({
           : "Sending image to AI server...";
     }
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await titanApi.request(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -457,12 +458,18 @@ async function runImageTo3D({
       progressText.textContent = "Loading generated 3D model...";
     }
 
-    await viewer.loadModel(modelUrl);
+    const protectedModelUrl = await titanApi.loadModelObjectUrl(modelUrl);
+    try {
+      await viewer.loadModel(protectedModelUrl);
+    } catch (error) {
+      URL.revokeObjectURL(protectedModelUrl);
+      throw error;
+    }
 
     updateDownloadState(
-      modelUrl,
+      protectedModelUrl,
       createSafeFilename(imageFile.name, suffix),
-      false
+      true
     );
 
     if (progressFill) {
@@ -582,12 +589,18 @@ window.addEventListener("ai3d:agent-model-ready", async (event) => {
   try {
     setStatus("AI AGENT: Loading generated 3D model...");
 
-    await viewer.loadModel(modelUrl);
+    const protectedModelUrl = await titanApi.loadModelObjectUrl(modelUrl);
+    try {
+      await viewer.loadModel(protectedModelUrl);
+    } catch (error) {
+      URL.revokeObjectURL(protectedModelUrl);
+      throw error;
+    }
 
     updateDownloadState(
-      modelUrl,
+      protectedModelUrl,
       filename || "ai-agent-model.glb",
-      false
+      true
     );
 
     setStatus(
