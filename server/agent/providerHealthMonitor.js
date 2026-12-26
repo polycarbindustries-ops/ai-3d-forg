@@ -26,13 +26,22 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
  const configured=providers.map(p=>({id:safeId(p.id),enabled:p.enabled!==false}));
  if(new Set(configured.map(p=>p.id)).size!==configured.length)throw new TypeError("Provider IDs must be unique.");
  const state=new Map(configured.map(p=>[p.id,{providerId:p.id,status:"unknown",checkedAt:0,latencyMs:null,reason:"not_checked"}]));
- async function persist(record){
+ const checkVersions=new Map(configured.map(p=>[p.id,0]));
+ async function persist(record,version){
   if(!store)return record;
-  try{await store.save({...record});return record;}
-  catch{
+  try{
+   await store.save({...record});
+   return checkVersions.get(record.providerId)===version?record:state.get(record.providerId);
+  }catch{
+   if(checkVersions.get(record.providerId)!==version)return state.get(record.providerId);
    const failed={...record,status:"unavailable",reason:"health_persistence_failed"};
    state.set(record.providerId,failed);return failed;
   }
+ }
+ async function commitCheck(record,version){
+  if(checkVersions.get(record.providerId)!==version)return state.get(record.providerId);
+  state.set(record.providerId,record);
+  return await persist(record,version);
  }
  async function initialize(){
   if(!store)return getStatus();
@@ -46,6 +55,7 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
   if(!provider.enabled)return {...state.get(provider.id),providerId:provider.id,status:"unknown",reason:"provider_disabled"};
   const probe=probes[provider.id];
   if(typeof probe!=="function")return {...state.get(provider.id),providerId:provider.id,status:"unknown",reason:"no_probe_adapter"};
+  const version=checkVersions.get(provider.id)+1;checkVersions.set(provider.id,version);
   const started=clock(),controller=new AbortController();let timer;
   try{
    const result=await Promise.race([
@@ -54,10 +64,10 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
    ]);
    const healthy=result===true||result?.healthy===true;
    const record={providerId:provider.id,status:healthy?"healthy":"degraded",checkedAt:clock(),latencyMs:Math.max(0,clock()-started),reason:healthy?"ok":String(result?.reason||"probe_unhealthy").slice(0,120)};
-   state.set(provider.id,record);return await persist(record);
+   return await commitCheck(record,version);
   }catch(error){
    const record={providerId:provider.id,status:"unavailable",checkedAt:clock(),latencyMs:Math.max(0,clock()-started),reason:String(error?.message||error).slice(0,120)};
-   state.set(provider.id,record);return await persist(record);
+   return await commitCheck(record,version);
   }finally{clearTimeout(timer);}
  }
  async function runChecks({providerIds}={}){
