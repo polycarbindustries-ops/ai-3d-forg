@@ -84,3 +84,25 @@ test("restored healthy state cannot cause a disabled provider probe",async()=>{
  assert.equal(calls,0);
  assert.equal(record.reason,"provider_disabled");
 });
+
+test("marks future persisted health timestamps stale under clock skew",async()=>{
+ const monitor=createProviderHealthMonitor({
+  providers:[{id:"openai"}],
+  store:{loadAll:async()=>[{providerId:"openai",status:"healthy",checkedAt:5000,latencyMs:10,reason:"ok"}],save:async()=>{}},
+  clock:()=>4000
+ });
+ await monitor.initialize();
+ const [status]=monitor.getStatus();
+ assert.equal(status.status,"stale");
+ assert.equal(status.reason,"health_data_clock_skew");
+});
+test("fails closed when the system clock moves behind a previously healthy probe",async()=>{
+ let now=5000;
+ const monitor=createProviderHealthMonitor({providers:[{id:"openai"}],probes:{openai:async()=>true},clock:()=>now});
+ await monitor.runChecks();
+ assert.equal(monitor.getStatus()[0].status,"healthy");
+ now=4000;
+ const [status]=monitor.getStatus();
+ assert.equal(status.status,"stale");
+ assert.equal(status.reason,"health_data_clock_skew");
+});
