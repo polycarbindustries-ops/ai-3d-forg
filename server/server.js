@@ -14,10 +14,12 @@ import { createPostgresGovernanceStore } from "./security/postgresGovernanceStor
 import { createPostgresExecutionCoordinator } from "./security/postgresExecutionCoordinator.js";
 import { createPostgresUsageMeter } from "./security/postgresUsageMeter.js";
 import { createProviderHealthMonitor } from "./agent/providerHealthMonitor.js";
+import { applySecurityHeaders, resolvePublicApiOrigin, safePublicError } from "./security/httpHardening.js";
 import { createProviderProbeAdapters } from "./agent/providerProbeAdapters.js";
 import { createPostgresProviderHealthStore } from "./security/postgresProviderHealthStore.js";
 
 const PORT = process.env.PORT || 3000;
+const PUBLIC_API_ORIGIN = resolvePublicApiOrigin(process.env);
 
 const FRONTEND_ORIGIN =
   process.env.FRONTEND_ORIGIN ||
@@ -112,8 +114,9 @@ function cors(req, res) {
 
   res.setHeader(
     "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
+    "GET, POST, PUT, DELETE, OPTIONS"
   );
+  res.setHeader("Access-Control-Max-Age", "600");
 
   res.setHeader(
     "Access-Control-Allow-Headers",
@@ -124,23 +127,22 @@ function cors(req, res) {
 }
 
 async function readBody(req, maxSize = 10 * 1024 * 1024) {
-  let body = "";
-
+  const declaredLength = req.headers["content-length"];
+  if (declaredLength !== undefined) {
+    if (!/^\\d+$/.test(declaredLength)) throw new Error("Invalid Content-Length.");
+    if (Number(declaredLength) > maxSize) throw new Error("Request body exceeds configured limit.");
+  }
+  const chunks = [];
+  let totalBytes = 0;
   for await (const chunk of req) {
-    body += chunk;
-
-    if (Buffer.byteLength(body) > maxSize) {
-      throw new Error(
-        "Request is too large. Maximum request size exceeded."
-      );
-    }
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buffer.length;
+    if (totalBytes > maxSize) throw new Error("Request body exceeds configured limit.");
+    chunks.push(buffer);
   }
-
-  try {
-    return JSON.parse(body);
-  } catch {
-    throw new Error("Invalid JSON request body.");
-  }
+  if (totalBytes === 0) throw new Error("Request body is required.");
+  try { return JSON.parse(Buffer.concat(chunks, totalBytes).toString("utf8")); }
+  catch { throw new Error("Invalid JSON request body."); }
 }
 
 function parseImageBlob(body) {
@@ -367,12 +369,8 @@ async function saveModel(buffer, signal) {
   return id;
 }
 
-function buildModelUrl(req, modelId) {
-  const protocol =
-    req.headers["x-forwarded-proto"]?.split(",")[0] ||
-    "https";
-
-  return `${protocol}://${req.headers.host}/api/models/${modelId}`;
+function buildModelUrl(_req, modelId) {
+  return `${PUBLIC_API_ORIGIN}/api/models/${modelId}`;
 }
 
 // Only quota and rate-limit errors trigger fallback.
@@ -561,6 +559,7 @@ async function generateWithAutoFallback(
 }
 
 const server = http.createServer(async (req, res) => {
+  applySecurityHeaders(res);
   cors(req, res);
 
   if (req.method === "OPTIONS") {
@@ -579,17 +578,7 @@ const server = http.createServer(async (req, res) => {
     (url.pathname === "/health" ||
       url.pathname === "/api/health")
   ) {
-    return send(res, 200, {
-      success: true,
-      service: "AI 3D FORGE",
-      provider: "Hugging Face",
-      space: HF_SPACE,
-      texturedSpace: HF_TEXTURED_SPACE,
-      autoFallback: true,
-      authenticationConfigured: routeSecurity.isConfigured(),
-      mode: "image-to-3d",
-      status: "running"
-    });
+    return send(res, 200, { success: true, status: "ok" });
   }
 
   // Owner-only security administration endpoints.
@@ -671,7 +660,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   } catch (error) {
-    console.warn("Admin request rejected:", error.message);
+    console.warn("Admin request rejected:", error?.name || "Error");
     return send(res, 400, { success: false, error: "Invalid admin request." });
   }
 
@@ -904,18 +893,15 @@ const server = http.createServer(async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Backend request error:", error.message);
-
-    const errorMessage =
-      error.message || "Backend request failed.";
-
-    return send(res, 502, {
-      success: false,
-      error: errorMessage,
-      message: errorMessage
-    });
+    console.error("Backend request failed:", error?.name || "Error");
+    return send(res, 502, safePublicError());
   }
 });
+
+server.requestTimeout = 5 * 60 * 1000;
+server.headersTimeout = 15 * 1000;
+server.keepAliveTimeout = 5 * 1000;
+server.maxHeadersCount = 100;
 
 if (process.env.NODE_ENV !== "test") {
 server.listen(PORT, "0.0.0.0", () => {
