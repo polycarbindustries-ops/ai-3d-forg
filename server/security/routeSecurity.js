@@ -7,7 +7,7 @@ export const ROUTE_SCOPES = Object.freeze({
   modelDownload: Object.freeze({ action: "model.download", resource: "3d-models", operation: "read" })
 });
 
-export function createRouteSecurity({ env = process.env, clock, revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor } = {}) {
+export function createRouteSecurity({ env = process.env, clock, revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor, rateLimiter } = {}) {
   let runtime = null;
   let control = null;
   let configurationError = null;
@@ -38,9 +38,18 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     return { headers: { authorization: req?.headers?.authorization } };
   }
 
-  async function requireOwner(req) {
+  async function requireOwner(req, routeKey = "admin") {
     if (!runtime || !control) {
       return { allowed: false, statusCode: 503, reason: "authentication-not-configured" };
+    }
+    if (rateLimiter) {
+      const remote = String(req?.socket?.remoteAddress || "unknown").slice(0, 96);
+      try {
+        const edge = await rateLimiter.consume({ key: `ip:${remote}`, maxRequests: 120, windowMs: 60_000 });
+        if (!edge.allowed) return { allowed: false, statusCode: 429, reason: "request-rate-limit-exceeded", retryAfterMs: edge.retryAfterMs };
+      } catch {
+        return { allowed: false, statusCode: 503, reason: "rate-limit-service-unavailable" };
+      }
     }
     const principal = await runtime.authenticate(requestContext(req));
     if (!principal) {
@@ -48,6 +57,15 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     }
     if (principal.subject !== runtime.ownerSubject) {
       return { allowed: false, statusCode: 403, reason: "owner-authority-required" };
+    }
+    if (rateLimiter) {
+      const policy = routeKey === "modelGenerate" ? 8 : routeKey === "agentPlan" ? 30 : routeKey === "modelDownload" ? 120 : 60;
+      try {
+        const result = await rateLimiter.consume({ key: `owner:${principal.subject}:${routeKey}`, maxRequests: policy, windowMs: 60_000 });
+        if (!result.allowed) return { allowed: false, statusCode: 429, reason: "owner-rate-limit-exceeded", retryAfterMs: result.retryAfterMs };
+      } catch {
+        return { allowed: false, statusCode: 503, reason: "rate-limit-service-unavailable" };
+      }
     }
     return { allowed: true, principal, context: requestContext(req) };
   }
