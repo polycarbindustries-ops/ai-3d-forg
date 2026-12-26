@@ -55,7 +55,11 @@ test("revocation store failure returns unavailable and authentication fails clos
   assert.deepEqual(await security.revokeCurrentSession(req(token())), {
     allowed: false, statusCode: 503, reason: "revocation-store-unavailable"
   });
-  assert.equal((await security.requireOwner(req(token()))).allowed, false);
+  // Authentication intentionally maps store lookup failures to a generic 401
+  // so database diagnostics are not disclosed to unauthenticated callers.
+  assert.deepEqual(await security.requireOwner(req(token())), {
+    allowed: false, statusCode: 401, reason: "authentication-required"
+  });
 });
 
 test("durable revocation is rejected in HS256 compatibility mode", () => {
