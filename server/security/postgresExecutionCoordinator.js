@@ -39,8 +39,8 @@ export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID()
   async admit({grantId,now=clock()}={}) {
    if(typeof grantId!=="string"||!grantId) throw new TypeError("grantId is required.");
    return withTransaction(pool,async client=>{
-    await client.query(REAP_STALE,[now,now-leaseTimeoutMs]);
     const latch=await client.query(SELECT_STOP);
+    await client.query(REAP_STALE,[now,now-leaseTimeoutMs]);
     if(latch.rows?.[0]?.stopped) return {allowed:false,reason:"emergency-stop-active"};
     const grant=await client.query(SELECT_GRANT,[grantId,now]);
     if(!grant.rows?.length) return {allowed:false,reason:"permission-no-longer-active"};
@@ -78,8 +78,8 @@ export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID()
   async resetStop() {
    return withTransaction(pool,async client=>{
     const now=clock();
-    await client.query(REAP_STALE,[now,now-leaseTimeoutMs]);
     await client.query(SELECT_STOP);
+    await client.query(REAP_STALE,[now,now-leaseTimeoutMs]);
     const active=await client.query(ACTIVE_COUNT);
     if(Number(active.rows?.[0]?.count||0)>0) return {allowed:false,reason:"active-executions-must-finish"};
     await client.query(RESET_STOP);
