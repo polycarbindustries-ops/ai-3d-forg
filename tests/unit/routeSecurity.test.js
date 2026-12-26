@@ -82,3 +82,9 @@ test("owner-only status and audit access return no data to guests", async () => 
   assert.equal((await security.getOwnerStatus(ownerReq())).allowed, true);
   assert.equal((await security.getOwnerAudit(ownerReq())).allowed, true);
 });
+
+test("durable governance requirement fails closed without an injected persistent store", async () => {
+  const security = createRouteSecurity({ env: { ...ENV, TITAN_REQUIRE_DURABLE_GOVERNANCE: "true" }, clock: () => NOW });
+  assert.equal(security.isConfigured(), false);
+  assert.equal((await security.beginAction(ownerReq(), "agentPlan")).statusCode, 503);
+});
