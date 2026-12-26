@@ -43,6 +43,7 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
   return getStatus();
  }
  async function checkOne(provider){
+  if(!provider.enabled)return {...state.get(provider.id),providerId:provider.id,status:"unknown",reason:"provider_disabled"};
   const probe=probes[provider.id];
   if(typeof probe!=="function")return {...state.get(provider.id),providerId:provider.id,status:"unknown",reason:"no_probe_adapter"};
   const started=clock(),controller=new AbortController();let timer;
@@ -60,7 +61,7 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
   }finally{clearTimeout(timer);}
  }
  async function runChecks({providerIds}={}){
-  const selected=providerIds===undefined?configured:providerIds.map(id=>{const p=configured.find(x=>x.id===safeId(id));if(!p)throw new TypeError("Unknown provider.");return p;});
+  const selected=providerIds===undefined?configured.filter(p=>p.enabled):providerIds.map(id=>{const p=configured.find(x=>x.id===safeId(id));if(!p)throw new TypeError("Unknown provider.");return p;});
   const results=new Array(selected.length);let cursor=0;
   async function worker(){while(true){const index=cursor++;if(index>=selected.length)return;results[index]=await checkOne(selected[index]);}}
   await Promise.all(Array.from({length:Math.min(concurrency,selected.length)},()=>worker()));
