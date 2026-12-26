@@ -1,0 +1,22 @@
+name: TITAN Task 31 Monotonic Provider Health Persistence Tests
+
+on:
+  push:
+    branches:
+      - titan-v50/task-31-monotonic-provider-health-persistence
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  monotonic-provider-health-persistence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
