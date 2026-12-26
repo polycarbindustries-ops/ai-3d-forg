@@ -6,12 +6,14 @@ function fakePool(){
  return {rows,statements,async query(sql,args=[]){
   statements.push(sql);
   if(sql.startsWith("SELECT provider_id,status,checked_at,latency_ms,reason")){
+   if(sql.includes("WHERE provider_id=$1"))return {rows:rows.has(args[0])?[rows.get(args[0])]:[]};
    return {rows:[...rows.values()].sort((a,b)=>a.provider_id.localeCompare(b.provider_id)).slice(0,50)};
   }
   if(sql.startsWith("INSERT INTO titan_provider_health")){
    const current=rows.get(args[0]);
    if(!current||Number(args[2])>=Number(current.checked_at)){
     rows.set(args[0],{provider_id:args[0],status:args[1],checked_at:String(args[2]),latency_ms:args[3]===null?null:String(args[3]),reason:args[4],updated_at:String(args[5])});
+    return {rows:[rows.get(args[0])]};
    }
    return {rows:[]};
   }
@@ -53,4 +55,12 @@ test("uses the actual snake_case PostgreSQL latency column in its upsert",async(
  const insert=pool.statements.find(sql=>sql.startsWith("INSERT INTO titan_provider_health"));
  assert.ok(insert.includes("latency_ms=EXCLUDED.latency_ms"));
  assert.ok(!insert.includes("EXCLUDED.latencyMs"));
+});
+
+test("returns the authoritative newer row when a stale upsert is rejected",async()=>{
+ const pool=fakePool(),store=createPostgresProviderHealthStore({pool});
+ await store.save({providerId:"openai",status:"healthy",checkedAt:5000,latencyMs:9,reason:"latest"});
+ const saved=await store.save({providerId:"openai",status:"unavailable",checkedAt:4000,latencyMs:20,reason:"late"});
+ assert.deepEqual(saved,{providerId:"openai",status:"healthy",checkedAt:5000,latencyMs:9,reason:"latest"});
+ assert.ok(pool.statements.some(sql=>sql.includes("WHERE provider_id=$1")));
 });
