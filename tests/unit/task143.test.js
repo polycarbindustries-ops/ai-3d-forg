@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {normalizeSelection,groupSelection} from "../../www/js/viewer/task143.js";test("143 normalizes group members",()=>{assert.deepEqual(normalizeSelection(["b","a","a","x"],["a","b"]),["a","b"]);assert.throws(()=>groupSelection(["a"],{groupId:"g"}));});
