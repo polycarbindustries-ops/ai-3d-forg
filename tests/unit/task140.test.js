@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {primitiveDescriptor} from "../../www/js/viewer/task140.js";test("140 primitive descriptors are bounded",()=>{assert.equal(primitiveDescriptor("box").type,"box");assert.throws(()=>primitiveDescriptor("unknown"));assert.throws(()=>primitiveDescriptor("box",{dimensions:{x:0,y:1,z:1}}));});
