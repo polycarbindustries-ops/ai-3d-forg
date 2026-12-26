@@ -1,0 +1,26 @@
+name: Task 53 Multi-source Research and Compact UI Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-53-multi-source-research-compact-ui
+    paths:
+      - "server/agent/researchAgent.js"
+      - "server/agent/masterAgent.js"
+      - "www/js/agent.js"
+      - "tests/unit/researchAgent.test.js"
+      - "tests/integration/serverSecurity.test.js"
+      - ".github/workflows/task53-multi-source-research-compact-ui-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  multi-source-research-compact-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
