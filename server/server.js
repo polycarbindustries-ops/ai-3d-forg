@@ -14,6 +14,7 @@ import { createPostgresGovernanceStore } from "./security/postgresGovernanceStor
 import { createPostgresExecutionCoordinator } from "./security/postgresExecutionCoordinator.js";
 import { createPostgresUsageMeter } from "./security/postgresUsageMeter.js";
 import { createProviderHealthMonitor } from "./agent/providerHealthMonitor.js";
+import { createProviderProbeAdapters } from "./agent/providerProbeAdapters.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -67,11 +68,13 @@ if (process.env.TITAN_DATABASE_URL) {
   executionCoordinator = createPostgresExecutionCoordinator({ pool });
   usageMeter = createPostgresUsageMeter({ pool });
 }
+const providerProbeAdapters = createProviderProbeAdapters({ env: process.env });
 const providerHealthMonitor = createProviderHealthMonitor({
   providers: [
     ...(process.env.OPENAI_API_KEY ? [{ id: "openai" }] : []),
     ...(process.env.GEMINI_API_KEY ? [{ id: "gemini" }] : [])
-  ]
+  ],
+  probes: providerProbeAdapters
 });
 
 const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor });
