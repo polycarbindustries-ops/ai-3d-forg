@@ -216,95 +216,57 @@ function handleAgentImage(event) {
 
 function renderResearchReport(research) {
   const container = document.getElementById("agentResearchReport");
-
   if (!container) return;
+  if (!research || typeof research !== "object") { container.innerHTML = ""; return; }
 
-  if (!research || typeof research !== "object") {
-    container.textContent = "Research data was not returned by the server.";
-    return;
-  }
+  const sources = Array.isArray(research.sources) ? research.sources.slice(0, 9) : [];
+  const statusLabel = research.status === "completed" ? "Research available" :
+    research.status === "unavailable" ? "Research temporarily unavailable" : "No matching references";
 
-  const status = escapeAgentText(research.status || "unknown");
-  const query = escapeAgentText(research.query || "Not available");
-  const sources = Array.isArray(research.sources)
-    ? research.sources.slice(0, 5)
-    : [];
+  const sourceHTML = sources.length ? sources.map(source => {
+    const title = escapeAgentText(source.title || "Untitled source");
+    const snippet = escapeAgentText(source.snippet || "");
+    const sourceName = escapeAgentText(source.sourceName || "Research source");
+    const publishedAt = escapeAgentText(source.publishedAt || "");
+    let safeLink = "";
+    try {
+      const parsed = new URL(source.url);
+      const allowedHosts = ["doi.org", "europepmc.org", "arxiv.org"];
+      if (parsed.protocol === "https:" && !parsed.username && !parsed.password &&
+          !parsed.port && allowedHosts.some(host => parsed.hostname === host || parsed.hostname.endsWith("." + host))) {
+        safeLink = parsed.href;
+      }
+    } catch { safeLink = ""; }
 
-  const summary = escapeAgentText(
-    research.summary || "No research summary available."
-  );
+    return \`
+      <article class="agent-research-source">
+        <p><strong>\${title}</strong></p>
+        <p>\${sourceName}\${publishedAt ? " · " + publishedAt : ""}</p>
+        \${snippet ? \`<p>\${snippet}</p>\` : ""}
+        \${safeLink ? \`<p><a href="\${escapeAgentText(safeLink)}" target="_blank" rel="noopener noreferrer">Open original source</a></p>\` : ""}
+      </article>\`;
+  }).join("") : "<p>No publication references were returned.</p>";
 
-  const sourceHTML = sources.length
-    ? sources.map((source) => {
-        const title = escapeAgentText(source.title || "Untitled source");
-        const snippet = escapeAgentText(source.snippet || "");
-
-        let safeLink = "";
-
-        try {
-          const parsedURL = new URL(source.url);
-
-          const host = parsedURL.hostname.toLowerCase();
-          const isPrivateHost =
-            host === "localhost" ||
-            host.endsWith(".localhost") ||
-            host.endsWith(".local") ||
-            host.endsWith(".internal") ||
-            /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ||
-            host.includes(":");
-          if (
-            parsedURL.protocol === "https:" &&
-            !parsedURL.username &&
-            !parsedURL.password &&
-            !parsedURL.port &&
-            !isPrivateHost
-          ) {
-            safeLink = parsedURL.href;
-          }
-        } catch {
-          safeLink = "";
-        }
-
-        return `
-          <div class="agent-research-source">
-            <p><strong>${title}</strong></p>
-            ${snippet ? `<p>${snippet}</p>` : ""}
-            ${
-              safeLink
-                ? `<p><a href="${escapeAgentText(safeLink)}" target="_blank" rel="noopener noreferrer">Open reference</a></p>`
-                : ""
-            }
-          </div>
-        `;
-      }).join("")
-    : "<p>No sources returned.</p>";
-
-  const errorHTML = research.error
-    ? "<p>Some research sources could not be checked. Available verified findings are shown above.</p>"
+  const checks = Array.isArray(research.sourceChecks) ? research.sourceChecks : [];
+  const checksHTML = checks.length
+    ? \`<p>Sources checked: \${checks.map(check => escapeAgentText(check.sourceName)).join(", ")}</p>\`
     : "";
 
-  container.innerHTML = `
-    <section class="agent-research-panel">
-      <h3>TITAN BRAIN RESEARCH REPORT</h3>
-
-      <p><strong>Research Status:</strong> ${status}</p>
-      <p><strong>Search Query:</strong> ${query}</p>
-
-      <div class="agent-research-summary">
-        <h4>Research Summary</h4>
-        <p>${summary}</p>
-      </div>
-
-      <div class="agent-research-sources">
-        <h4>Research Sources (${sources.length})</h4>
-        ${sourceHTML}
-      </div>
-
-      ${errorHTML}
-    </section>
-  `;
+  container.innerHTML = \`
+    <details class="agent-research-disclosure">
+      <summary>
+        <span><strong>Research &amp; Sources</strong> · \${escapeAgentText(statusLabel)}</span>
+        <span class="agent-research-count">\${sources.length} references</span>
+      </summary>
+      <section class="agent-research-panel">
+        <p><strong>Search:</strong> \${escapeAgentText(research.query || "Not available")}</p>
+        <p>\${escapeAgentText(research.summary || "No research summary available.")}</p>
+        \${checksHTML}
+        <div class="agent-research-sources"><h4>Original references</h4>\${sourceHTML}</div>
+        <p class="field-hint">These results help discover relevant publications. Check the original sources before relying on a claim.</p>
+      </section>
+    </details>\`;
 }
-
 async function createAgentPlan() {
   if (agentState.busy) return;
 
