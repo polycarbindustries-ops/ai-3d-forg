@@ -704,4 +704,5 @@ if (process.env.NODE_ENV !== "test") server.listen(PORT, "0.0.0.0", () => {
   console.log(`Textured Space: ${HF_TEXTURED_SPACE}`);
   console.log("Auto-Fallback: enabled (Textured -> Standard)");
 });
-\nexport { server };\n
+
+export { server };
