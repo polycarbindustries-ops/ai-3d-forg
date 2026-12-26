@@ -1,0 +1,5 @@
+// Task 236: Normalize dated price observations and expose gaps without inventing historical prices.
+// Evidence contract only; calculations and predictions must be validated separately.
+const REQUIRED_FIELDS=["instrument","observations","currency","priceBasis","corporateActionStatus","sourceRefs"];const MAX_BYTES=1048576;
+export function validateTask236Input(input){const errors=[];if(!input||typeof input!=="object"||Array.isArray(input))return {ok:false,taskId:236,errors:["input must be an object"]};for(const k of REQUIRED_FIELDS)if(!(k in input))errors.push(`missing required field: ${k}`);let encoded;try{encoded=JSON.stringify(input)}catch{errors.push("input must be JSON serializable")}if(encoded&&Buffer.byteLength(encoded,"utf8")>MAX_BYTES)errors.push("input exceeds 1 MiB");if(input.externalCalls===true||input.paidSpend===true||input.productionWrites===true)errors.push("external calls, paid spend and production writes are disabled");return {ok:errors.length===0,taskId:236,errors,policy:{externalCalls:false,paidSpend:false,productionWrites:false,requiresSourceProvenance:true}}}
+export const TASK_236_REQUIRED_FIELDS=Object.freeze([...REQUIRED_FIELDS]);
