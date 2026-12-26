@@ -31,10 +31,10 @@ async function withTransaction(pool, work) {
  } finally { client.release(); }
 }
 
-export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID(),clock=()=>Date.now(),leaseTimeoutMs=30000}={}) {
+export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID(),clock=()=>Date.now(),leaseTimeoutMs=30000,maxActiveExecutions=8}={}) {
  if(!pool||typeof pool.connect!=="function") throw new TypeError("A PostgreSQL pool with connect() is required.");
  if(typeof instanceId!=="string"||!instanceId.trim()||instanceId.length>160) throw new TypeError("instanceId must be a non-empty value up to 160 characters.");
- if(!Number.isFinite(leaseTimeoutMs)||leaseTimeoutMs<5000) throw new TypeError("leaseTimeoutMs must be at least 5000 milliseconds.");
+ if(!Number.isFinite(leaseTimeoutMs)||leaseTimeoutMs<5000) throw new TypeError("leaseTimeoutMs must be at least 5000 milliseconds.");\n if(!Number.isSafeInteger(maxActiveExecutions)||maxActiveExecutions<1||maxActiveExecutions>1000) throw new TypeError("maxActiveExecutions must be between 1 and 1000.");
  return Object.freeze({
   async admit({grantId,now=clock()}={}) {
    if(typeof grantId!=="string"||!grantId) throw new TypeError("grantId is required.");
