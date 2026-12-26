@@ -1,4 +1,5 @@
 name: Task 55 Market Intelligence Integration Tests
+# Re-run workflow after query-normalization fix.
 on:
   push:
     branches:
