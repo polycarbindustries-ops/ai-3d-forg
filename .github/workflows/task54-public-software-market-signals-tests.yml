@@ -1,0 +1,23 @@
+name: Task 54 Public Software Market Signals Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-54-public-software-market-signals
+    paths:
+      - "server/agent/publicSoftwareSignals.js"
+      - "tests/unit/publicSoftwareSignals.test.js"
+      - ".github/workflows/task54-public-software-market-signals-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  public-software-market-signals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
