@@ -14,7 +14,7 @@ Status: implementation committed to a draft branch; CI result pending.
 - `server/security/publicResponsePolicy.js`: recursively strips internal routing/provider fields from plan responses and projects generation responses to user-needed fields only.
 - `server/security/researchSourceCatalog.js`: records 12 candidate source families across scholarly research, preprints, open-access full text, government/international datasets, standards, product docs, app listings, public feedback, code metadata, patents and public reports.
 - `server/server.js`: applies the public response policy to plan and generation API responses.
-- `www/js/agent.js`: removes provider/engine/endpoint labels; sends generation requests to the backend's unified route; broadens safe HTTPS reference links beyond Wikipedia; avoids rendering raw research errors.
+- `www/js/agent.js`: removes provider/engine/endpoint labels; uses generic research error text; sends generation requests to the backend's unified route; broadens safe HTTPS reference links beyond Wikipedia; avoids rendering raw research errors.
 - Unit tests cover redaction, generation response projection, multi-family catalog coverage and default-deny review state.
 
 ## Research source governance
