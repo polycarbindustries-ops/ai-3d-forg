@@ -13,9 +13,9 @@ test("enqueue validates owner, idempotency, payload, attempts and protected acti
   const queue=createPostgresAutonomousJobQueue({pool,clock:()=>1000});
   await queue.enqueue({ownerKeyHash:owner,idempotencyKey:"task-1",taskType:"research",payload:{action:"draft_code"},maxAttempts:3});
   assert.match(pool.calls[0].sql,/ON CONFLICT \(owner_key_hash, idempotency_key\)/);
-  assert.throws(()=>queue.enqueue({ownerKeyHash:"bad",idempotencyKey:"x",taskType:"research",payload:{}}),/owner hash/);
-  assert.throws(()=>queue.enqueue({ownerKeyHash:owner,idempotencyKey:"x",taskType:"research",payload:{action:"production_deploy"}}),/Protected actions/);
-  assert.throws(()=>queue.enqueue({ownerKeyHash:owner,idempotencyKey:"x",taskType:"research",payload:{x:"a".repeat(70000)}}),/64 KiB/);
+  await assert.rejects(queue.enqueue({ownerKeyHash:"bad",idempotencyKey:"x",taskType:"research",payload:{}}),/owner hash/);
+  await assert.rejects(queue.enqueue({ownerKeyHash:owner,idempotencyKey:"x",taskType:"research",payload:{action:"production_deploy"}}),/Protected actions/);
+  await assert.rejects(queue.enqueue({ownerKeyHash:owner,idempotencyKey:"x",taskType:"research",payload:{x:"a".repeat(70000)}}),/64 KiB/);
 });
 
 test("claim uses atomic SKIP LOCKED leasing and bounded worker identity", async () => {
@@ -24,7 +24,7 @@ test("claim uses atomic SKIP LOCKED leasing and bounded worker identity", async 
   const job=await queue.claimNext({workerId:"worker-a"});
   assert.equal(job.id,"job-1");
   assert.match(pool.calls[0].sql,/FOR UPDATE SKIP LOCKED/);
-  assert.throws(()=>queue.claimNext({workerId:""}),/workerId/);
+  await assert.rejects(queue.claimNext({workerId:""}),/workerId/);
 });
 
 test("heartbeat, completion and failure require the current unexpired worker lease", async () => {
