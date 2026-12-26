@@ -1,0 +1,24 @@
+name: Task 43 Security Architecture Audit Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-43-security-architecture-audit
+    paths:
+      - "server/**"
+      - "docs/TITAN_TASK43_SECURITY_ARCHITECTURE_AUDIT_2026-12-26.md"
+      - "tests/unit/securityArchitectureAudit.test.js"
+      - ".github/workflows/task43-security-architecture-audit-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  security-architecture-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
