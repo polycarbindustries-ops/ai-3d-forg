@@ -347,7 +347,6 @@ async function createAgentPlan() {
 
     agentState.plan = data;
 
-    const engine = null;
     const generateButton = document.getElementById("agentGenerateBtn");
 
     if (generateButton) {
@@ -362,7 +361,6 @@ async function createAgentPlan() {
       <p>Input: ${escapeAgentText(data.inputType)}</p>
       <p>Object Category: ${escapeAgentText(data.objectAnalysis?.category || "Unknown")}</p>
       <p>Generation availability: ${data.generationAvailable ? "Ready" : "Not available yet"}</p>
-      <p>Output: ${escapeAgentText((engine?.output || []).join(", "))}</p>
       <p>${escapeAgentText(data.note || "Plan created.")}</p>
       ${
         agentState.inputType === "image"
