@@ -146,8 +146,10 @@ export function createMultiProviderRouter({
     }));
   }
 
-  async function complete({ messages, capability = "chat", preferredProvider, signal, temperature = 0.2, maxOutputTokens = 1024 } = {}) {
+  async function complete({ messages, capability = "chat", preferredProvider, requestId = randomUUID(), signal, temperature = 0.2, maxOutputTokens = 1024 } = {}) {
     const normalizedMessages = normalizeMessages(messages);
+    requestId = requiredString(requestId, "requestId", 55);
+    if (!/^[a-z0-9][a-z0-9._-]{0,54}$/i.test(requestId)) throw new TypeError("requestId must be a safe idempotency key.");
     if (!usageGuard || typeof usageGuard.reserve !== "function" || typeof usageGuard.settle !== "function" || typeof usageGuard.release !== "function") {
       throw new Error("Paid inference blocked: an approved provider usage budget guard is required.");
     }
@@ -166,7 +168,7 @@ export function createMultiProviderRouter({
     for (let i=0;i<candidates.length;i++) {
       const provider = candidates[i];
       const reservation = await usageGuard.reserve({
-        providerId: provider.id, requestId: randomUUID(), promptChars,
+        providerId: provider.id, requestId: requestId + "." + provider.id, promptChars,
         maxOutputTokens
       });
       if (!reservation || reservation.allowed !== true || !reservation.reservationId) {
