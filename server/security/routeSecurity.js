@@ -7,7 +7,7 @@ export const ROUTE_SCOPES = Object.freeze({
   modelDownload: Object.freeze({ action: "model.download", resource: "3d-models", operation: "read" })
 });
 
-export function createRouteSecurity({ env = process.env, clock, revocationStore, governanceStore } = {}) {
+export function createRouteSecurity({ env = process.env, clock, revocationStore, governanceStore, executionCoordinator } = {}) {
   let runtime = null;
   let control = null;
   let configurationError = null;
@@ -15,6 +15,9 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
   try {
     if (env.TITAN_REQUIRE_DURABLE_GOVERNANCE === "true" && !governanceStore) {
       throw new Error("Durable governance is required but no persistent store was injected.");
+    }
+    if (env.TITAN_REQUIRE_DISTRIBUTED_EXECUTION === "true" && !executionCoordinator) {
+      throw new Error("Distributed execution coordination is required but unavailable.");
     }
     runtime = createRuntimeAuth(env, {
       ...(clock ? { clock } : {}),
@@ -24,7 +27,8 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
       ownerSubject: runtime.ownerSubject,
       authenticate: runtime.authenticate,
       ...(clock ? { clock } : {}),
-      ...(governanceStore ? { store: governanceStore } : {})
+      ...(governanceStore ? { store: governanceStore } : {}),
+      ...(executionCoordinator ? { executionCoordinator } : {})
     });
   } catch (error) {
     configurationError = error instanceof Error ? error.message : "Invalid authentication configuration.";
