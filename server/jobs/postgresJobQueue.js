@@ -80,7 +80,7 @@ export function createPostgresJobQueue({ pool, clock = () => Date.now(), leaseMs
         if (stop.rows?.[0]?.stopped) return null;
         await client.query(
           `UPDATE titan_jobs SET state=CASE WHEN attempts>=max_attempts THEN 'failed' ELSE 'retry_wait' END,
-           lease_owner=NULL,lease_expires_at=NULL,cancel_requested=TRUE,updated_at=$1
+           lease_owner=NULL,lease_expires_at=NULL,updated_at=$1
            WHERE state='running' AND lease_expires_at<$1`, [now]
         );
         const claimed = await client.query(
