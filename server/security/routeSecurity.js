@@ -13,6 +13,9 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
   let configurationError = null;
 
   try {
+    if (env.TITAN_REQUIRE_DURABLE_GOVERNANCE === "true" && !governanceStore) {
+      throw new Error("Durable governance is required but no persistent store was injected.");
+    }
     runtime = createRuntimeAuth(env, {
       ...(clock ? { clock } : {}),
       ...(revocationStore ? { revocationStore } : {})
