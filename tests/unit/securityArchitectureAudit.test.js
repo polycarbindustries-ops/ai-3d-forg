@@ -15,7 +15,12 @@ test("security architecture audit documents existing controls and production blo
   assert.match(routes, /beginAction/);
   assert.match(server, /MAX_IMAGE_SIZE/);
   assert.match(server, /MAX_MODEL_SIZE/);
-  assert.match(server, /redirect: "follow"/);
+  assert.match(server, /downloadProviderFile/);
+  assert.match(server, /validateProviderUrl/);
+  const downloadGuard = await read("../../server/security/providerDownloadGuard.js");
+  assert.match(downloadGuard, /maxRedirects = 3/);
+  assert.match(downloadGuard, /resolvePublicProviderAddress/);
+  assert.doesNotMatch(downloadGuard, /redirect: "follow"/);
   assert.match(auth, /TITAN_AUTH_MODE \|\| "HS256"/);
   assert.match(audit, /Provider-returned URL and redirect trust boundary/);
   assert.match(audit, /Plugin execution boundary is not implemented/);
