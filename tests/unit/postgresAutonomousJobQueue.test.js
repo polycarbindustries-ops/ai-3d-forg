@@ -35,7 +35,7 @@ test("heartbeat, completion and failure require the current unexpired worker lea
   assert.equal((await queue.fail({jobId:"job-1",workerId:"worker-a",errorCode:"provider.timeout"})).id,"job-1");
   assert.match(pool.calls[1].sql,/lease_expires_at>\$4/);
   assert.match(pool.calls[2].sql,/lease_expires_at>\$3/);
-  assert.match(pool.calls[3].sql,/attempts >= max_attempts/);
+  assert.match(pool.calls[2].sql,/attempts >= max_attempts/);
 });
 
 test("returns null when no queue row can be claimed or lease owner no longer matches", async () => {
