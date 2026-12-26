@@ -124,3 +124,11 @@ test("blocks provider calls when owner budget denies reservation",async()=>{
  await assert.rejects(router.complete({messages}),/No eligible provider has an enabled budget/);
  assert.equal(calls,0);
 });
+
+test("reports provider suspension when actual usage exceeds the hard cap",async()=>{
+ const guard={reserve:async()=>({allowed:true,reservationId:"overage-test"}),settle:async()=>({settled:true,overBudget:true,suspended:true}),release:async()=>true};
+ const router=createMultiProviderRouter({usageGuard:guard,providers:[openai],fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:"done"}}]})})});
+ const result=await router.complete({messages});
+ assert.equal(result.success,true);
+ assert.equal(result.providerSuspended,true);
+});
