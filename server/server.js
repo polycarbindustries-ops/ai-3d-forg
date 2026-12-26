@@ -18,6 +18,7 @@ import { applySecurityHeaders, resolvePublicApiOrigin, safePublicError } from ".
 import { createProviderProbeAdapters } from "./agent/providerProbeAdapters.js";
 import { createPostgresProviderHealthStore } from "./security/postgresProviderHealthStore.js";
 import { downloadProviderFile, validateProviderUrl } from "./security/providerDownloadGuard.js";
+import { createPostgresRateLimiter } from "./security/postgresRateLimiter.js";
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_API_ORIGIN = resolvePublicApiOrigin(process.env);
@@ -58,7 +59,7 @@ let revocationStore = null;
 let governanceStore = null;
 let executionCoordinator = null;
 let usageMeter = null;
-let providerHealthStore = null;
+let providerHealthStore = null;\nlet rateLimiter = null;
 if (process.env.TITAN_DATABASE_URL) {
   const { Pool } = await import("pg");
   const pool = new Pool({
@@ -72,7 +73,7 @@ if (process.env.TITAN_DATABASE_URL) {
   governanceStore = createPostgresGovernanceStore({ pool });
   executionCoordinator = createPostgresExecutionCoordinator({ pool });
   usageMeter = createPostgresUsageMeter({ pool });
-  providerHealthStore = createPostgresProviderHealthStore({ pool });
+  providerHealthStore = createPostgresProviderHealthStore({ pool });\n  if (typeof process.env.TITAN_RATE_LIMIT_KEY_SECRET === "string" && process.env.TITAN_RATE_LIMIT_KEY_SECRET.length >= 16) {\n    rateLimiter = createPostgresRateLimiter({ pool, keySecret: process.env.TITAN_RATE_LIMIT_KEY_SECRET });\n  }
 }
 const providerProbeAdapters = createProviderProbeAdapters({ env: process.env });
 const providerHealthMonitor = createProviderHealthMonitor({
@@ -91,7 +92,7 @@ if (providerHealthStore) {
   }
 }
 
-const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor });
+const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor, rateLimiter });
 
 function assertNotAborted(signal) {
   if (signal?.aborted) throw new Error("Generation cancelled by TITAN Emergency Stop.");
