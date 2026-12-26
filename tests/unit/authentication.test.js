@@ -83,7 +83,7 @@ test("rejects invalid issuer, audience, expiry, not-before and excessive lifetim
   const cases = [
     { ...validClaims(), iss: "wrong" },
     { ...validClaims(), aud: "wrong" },
-    { ...validClaims(), exp: 1_800_000_001 },
+    { ...validClaims(), exp: 1_799_999_900 },
     { ...validClaims(), nbf: 1_800_000_100 },
     { ...validClaims(), exp: 1_800_001_000 }
   ];
