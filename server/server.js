@@ -8,6 +8,10 @@ import os from "node:os";
 import path from "node:path";
 
 import { buildAgentPlan } from "./agent/masterAgent.js";
+import { parseImageBlob, isQuotaOrSwitchableError, isValidGlbBuffer } from "./lib/validation.js";
+import { createMockProvider } from "./testing/mockProvider.js";
+
+const MOCK_PROVIDER_ENABLED = process.env.NODE_ENV === "test" && process.env.AI_PROVIDER === "mock";
 
 const PORT = process.env.PORT || 3000;
 
@@ -91,35 +95,6 @@ async function readBody(req, maxSize = 10 * 1024 * 1024) {
   } catch {
     throw new Error("Invalid JSON request body.");
   }
-}
-
-function parseImageBlob(body) {
-  const imageDataUrl = body?.image;
-
-  if (typeof imageDataUrl !== "string") {
-    return { error: "Please upload a valid image." };
-  }
-
-  const match = imageDataUrl.match(
-    /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
-  );
-
-  if (!match) {
-    return {
-      error: "Only PNG, JPEG and WEBP images are supported."
-    };
-  }
-
-  const mimeType = match[1];
-  const imageBuffer = Buffer.from(match[2], "base64");
-
-  if (!imageBuffer.length || imageBuffer.length > MAX_IMAGE_SIZE) {
-    return { error: "Image must be smaller than 7 MB." };
-  }
-
-  return {
-    blob: new Blob([imageBuffer], { type: mimeType })
-  };
 }
 
 function collectAllFileData(node, list = [], depth = 0) {
@@ -320,18 +295,6 @@ function buildModelUrl(req, modelId) {
 }
 
 // Only quota and rate-limit errors trigger fallback.
-function isQuotaOrSwitchableError(errorMessage = "") {
-  const msg = String(errorMessage).toLowerCase();
-
-  return (
-    msg.includes("zerogpu") ||
-    msg.includes("quota") ||
-    msg.includes("runs limit") ||
-    msg.includes("rate limit") ||
-    msg.includes("too many requests")
-  );
-}
-
 async function generateShapeModel(imageBlob, req) {
   const client = await Client.connect(HF_SPACE, {
     hf_token: process.env.HF_TOKEN,
@@ -622,7 +585,7 @@ const server = http.createServer(async (req, res) => {
       req.method === "POST" &&
       url.pathname === "/api/agent/generate"
     ) {
-      if (!process.env.HF_TOKEN) {
+      if (!MOCK_PROVIDER_ENABLED && !process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
           error: "HF_TOKEN is not configured on the server."
@@ -672,7 +635,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const output = await generateShapeModel(parsed.blob, req);
+      const output = MOCK_PROVIDER_ENABLED ? await generateMockModel(req, false) : await generateShapeModel(parsed.blob, req);
 
       return send(res, 200, output);
     }
@@ -738,9 +701,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, "0.0.0.0", () => {
+if (process.env.NODE_ENV !== "test") server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Shape Space: ${HF_SPACE}`);
   console.log(`Textured Space: ${HF_TEXTURED_SPACE}`);
   console.log("Auto-Fallback: enabled (Textured -> Standard)");
 });
+\nexport { server };\n
