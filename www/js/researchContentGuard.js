@@ -1,10 +1,10 @@
 const DEFAULT_MAX_BYTES = 1024 * 1024;
 const MAX_ALLOWED_BYTES = 5 * 1024 * 1024;
 const INJECTION_PATTERNS = [
-  /\\b(ignore|disregard|override)\\s+(all\\s+)?(previous|prior|above)\\s+instructions\\b/i,
-  /\\b(reveal|print|expose)\\s+(the\\s+)?(system|developer|hidden)\\s+prompt\\b/i,
-  /\\b(send|upload|exfiltrate)\\s+(all\\s+)?(secrets|credentials|tokens|private\\s+data)\\b/i,
-  /\\b(run|execute)\\s+(this\\s+)?(shell|terminal|javascript|python)\\s+(command|code)\\b/i
+  /\b(ignore|disregard|override)\s+(all\s+)?(previous|prior|above)\s+instructions\b/i,
+  /\b(reveal|print|expose)\s+(the\s+)?(system|developer|hidden)\s+prompt\b/i,
+  /\b(send|upload|exfiltrate)\s+(all\s+)?(secrets|credentials|tokens|private\s+data)\b/i,
+  /\b(run|execute)\s+(this\s+)?(shell|terminal|javascript|python)\s+(command|code)\b/i
 ];
 
 function reject(reason, details = {}) {
@@ -20,8 +20,8 @@ export function inspectResearchText(input, options = {}) {
   const bytes = new TextEncoder().encode(input);
   if (bytes.length === 0) return reject("empty_content");
   if (bytes.length > maxBytes) return reject("content_too_large", { byteLength: bytes.length, maxBytes });
-  if (input.includes("\\0")) return reject("null_byte_prohibited");
-  const normalized = input.normalize("NFKC").replace(/\\r\\n?/g, "\\n");
+  if (input.includes("\0")) return reject("null_byte_prohibited");
+  const normalized = input.normalize("NFKC").replace(/\r\n?/g, "\n");
   const controlChars = [...normalized].filter(char => {
     const code = char.codePointAt(0);
     return (code < 32 && code !== 9 && code !== 10) || code === 127;
