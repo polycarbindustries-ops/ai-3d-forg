@@ -145,3 +145,20 @@ test("a late older probe cannot overwrite a newer in-memory health result",async
  assert.equal(monitor.getStatus()[0].status,"healthy");
  assert.equal(monitor.getStatus()[0].reason,"ok");
 });
+
+test("reconciles in-memory health with a newer authoritative persisted record",async()=>{
+ const authoritative={providerId:"openai",status:"healthy",checkedAt:9000,latencyMs:8,reason:"newer_other_instance"};
+ const monitor=createProviderHealthMonitor({
+  providers:[{id:"openai"}],
+  probes:{openai:async()=>({healthy:false,reason:"older_local_result"})},
+  store:{loadAll:async()=>[],save:async()=>({...authoritative})},
+  clock:()=>8000
+ });
+ await monitor.initialize();
+ const [result]=await monitor.runChecks();
+ assert.deepEqual(result,authoritative);
+ const [status]=monitor.getStatus();
+ assert.equal(status.status,"stale");
+ assert.equal(status.reason,"health_data_clock_skew");
+ assert.equal(status.checkedAt,0);
+});
