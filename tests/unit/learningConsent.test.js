@@ -49,7 +49,7 @@ test("creates narrow, expiring consent with deduplicated scopes", () => {
 });
 
 test("rejects broad, unknown, empty, or already-expired consent", () => {
-  assert.throws(() => createLearningConsent({}, now), /Consent details/);
+  assert.throws(() => createLearningConsent({}, now), /Consent ID/);
   assert.throws(() => createLearningConsent({
     consentId: "c", subjectId: "s", purpose: "anything",
     scopes: ["all_device_data"], sourceTypes: ["all_devices"],
