@@ -10,6 +10,7 @@ function fakePool({budget=true,maxRequests=5,maxTokens=10000,maxCost=100000,usag
    state.budget={provider_id:args[0],enabled:args[1],max_requests:args[2],max_tokens:args[3],max_cost_micro_usd:args[4],input_rate_micro_usd_per_million:args[5],output_rate_micro_usd_per_million:args[6]};return {rows:[state.budget]};
   }
   if(sql.includes("SELECT * FROM titan_provider_budgets"))return {rows:state.budget?[state.budget]:[]};
+  if(sql.includes("SELECT reservation_id,status FROM titan_provider_usage")){const x=state.usage.find(x=>x.provider_id===args[0]&&x.request_id===args[1]);return {rows:x?[{reservation_id:x.reservation_id,status:x.status}]:[]};}
   if(sql.includes("SELECT provider_id FROM titan_provider_usage")){const x=state.usage.find(x=>x.reservation_id===args[0]);return {rows:x?[{provider_id:x.provider_id}]:[]};}
   if(sql.includes("SELECT * FROM titan_provider_usage"))return {rows:state.usage.filter(x=>x.reservation_id===args[0])};
   if(sql.includes("SUM(input_tokens+output_tokens)")){
@@ -31,6 +32,13 @@ function fakePool({budget=true,maxRequests=5,maxTokens=10000,maxCost=100000,usag
  return {state,connect:async()=>client,query};
 }
 
+test("duplicate request IDs cannot create a second provider reservation",async()=>{
+ const pool=fakePool();const meter=createPostgresUsageMeter({pool});
+ const first=await meter.reserve({providerId:"openai",requestId:"stable-job-01",promptChars:50,maxOutputTokens:50});
+ const second=await meter.reserve({providerId:"openai",requestId:"stable-job-01",promptChars:50,maxOutputTokens:50});
+ assert.equal(first.allowed,true);assert.equal(second.allowed,false);assert.equal(second.reason,"duplicate_request_id");
+ assert.equal(pool.state.usage.length,1);
+});
 test("blocks providers without an enabled owner budget",async()=>{
  const meter=createPostgresUsageMeter({pool:fakePool({budget:false})});
  assert.deepEqual(await meter.reserve({providerId:"openai",promptChars:100,maxOutputTokens:100}),{allowed:false,reason:"provider_budget_disabled"});
