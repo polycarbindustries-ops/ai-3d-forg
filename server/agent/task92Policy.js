@@ -1,0 +1,1 @@
+const REQUIRED=["unitTests","integrationTests","build","securityReview","licenseReview"]; export function evaluateQualityGates(evidence = {}) { const missing=REQUIRED.filter(k=>evidence[k]!==true); return {ok:missing.length===0,missing,passed:REQUIRED.length-missing.length,total:REQUIRED.length}; }
