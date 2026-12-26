@@ -1,5 +1,5 @@
 const INTERNAL_FIELDS = new Set([
-  "selectedengine", "alternatives", "engine", "provider", "providerid",
+  "selectedengine", "alternatives", "availableengines", "engine", "provider", "providerid",
   "providername", "endpoint", "modelid", "modelname", "space",
   "apibaseurl", "apikey", "token", "fallbackfrom", "fallbackreason"
 ]);
@@ -34,6 +34,10 @@ export function toPublicAgentPlan(plan) {
   );
   const safe = scrubInternal(plan);
   safe.generationAvailable = generationAvailable;
+  safe.note = "The plan combines prompt analysis, design planning and available research evidence. Generation is handled securely by TITAN.";
+  if (isRecord(safe.research) && safe.research.error) {
+    safe.research.error = "Some research sources could not be checked.";
+  }
   if (safe.status === "engine-unavailable") safe.status = "planned";
   return safe;
 }
