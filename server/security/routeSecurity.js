@@ -156,6 +156,8 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     emergencyStop,
     resetEmergencyStop,
     getOwnerStatus,
+    getProviderUsage,
+    setProviderBudget,
     getOwnerAudit
   });
 }
