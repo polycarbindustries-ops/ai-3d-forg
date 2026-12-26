@@ -89,6 +89,40 @@ if (panel) {
     }
   });
 
+  document.getElementById("titanProviderSaveBtn")?.addEventListener("click", async () => {
+    try {
+      const id = document.getElementById("titanProviderId").value.trim();
+      const enabled = document.getElementById("titanProviderEnabled").checked;
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(id)) throw new Error("Enter a valid provider ID.");
+      if (enabled && !window.confirm("Enable paid usage under these daily hard caps? This is an explicit spending authorization.")) return;
+      const body = {
+        enabled,
+        maxRequests: Number(document.getElementById("titanProviderRequests").value),
+        maxTokens: Number(document.getElementById("titanProviderTokens").value),
+        maxCostMicroUsd: Number(document.getElementById("titanProviderCost").value),
+        inputRateMicroUsdPerMillion: Number(document.getElementById("titanProviderInputRate").value),
+        outputRateMicroUsdPerMillion: Number(document.getElementById("titanProviderOutputRate").value)
+      };
+      const response = await titanApi.request("/api/admin/providers/" + encodeURIComponent(id) + "/budget", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Provider policy update failed.");
+      status("Provider policy saved. No inference was started.");
+    } catch (error) { status(error.message, true); }
+  });
+
+  document.getElementById("titanProviderUsageBtn")?.addEventListener("click", async () => {
+    try {
+      const id = document.getElementById("titanProviderId").value.trim();
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(id)) throw new Error("Enter a valid provider ID.");
+      const response = await titanApi.request("/api/admin/providers/" + encodeURIComponent(id) + "/usage");
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Usage lookup failed.");
+      document.getElementById("titanProviderUsage").textContent = JSON.stringify(data.usage, null, 2);
+    } catch (error) { status(error.message, true); }
+  });
+
   document.getElementById("titanEmergencyStopBtn")?.addEventListener("click", async () => {
     if (!window.confirm("Activate TITAN Emergency Stop? New protected work will be blocked.")) return;
     try {
