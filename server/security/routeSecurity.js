@@ -7,7 +7,7 @@ export const ROUTE_SCOPES = Object.freeze({
   modelDownload: Object.freeze({ action: "model.download", resource: "3d-models", operation: "read" })
 });
 
-export function createRouteSecurity({ env = process.env, clock, revocationStore, governanceStore, executionCoordinator, usageMeter } = {}) {
+export function createRouteSecurity({ env = process.env, clock, revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor } = {}) {
   let runtime = null;
   let control = null;
   let configurationError = null;
@@ -147,6 +147,27 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     catch { return { allowed: false, statusCode: 503, reason: "provider-usage-unavailable" }; }
   }
 
+
+  async function getProviderHealth(req) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    if (!providerHealthMonitor || typeof providerHealthMonitor.getStatus !== "function") return { allowed: false, statusCode: 503, reason: "provider-health-monitor-not-configured" };
+    try { return { allowed: true, statusCode: 200, providers: providerHealthMonitor.getStatus() }; }
+    catch { return { allowed: false, statusCode: 503, reason: "provider-health-unavailable" }; }
+  }
+
+  async function checkProviderHealth(req, providerIds) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    if (!providerHealthMonitor || typeof providerHealthMonitor.runChecks !== "function") return { allowed: false, statusCode: 503, reason: "provider-health-monitor-not-configured" };
+    if (providerIds !== undefined && (!Array.isArray(providerIds) || providerIds.length > 20 || providerIds.some(id => typeof id !== "string" || id.length > 64))) return { allowed: false, statusCode: 400, reason: "provider-health-selection-invalid" };
+    try {
+      const results = await providerHealthMonitor.runChecks(providerIds === undefined ? {} : { providerIds });
+      await control.auditOwnerAction(owner.context, "provider-health.checked", { providerIds: results.map(item => item.providerId), count: results.length });
+      return { allowed: true, statusCode: 200, providers: results };
+    } catch { return { allowed: false, statusCode: 400, reason: "provider-health-check-invalid-or-unavailable" }; }
+  }
+
   async function getOwnerAudit(req) {
     const owner = await requireOwner(req);
     if (!owner.allowed) return owner;
@@ -165,6 +186,8 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     resetEmergencyStop,
     getOwnerStatus,
     getProviderUsage,
+    getProviderHealth,
+    checkProviderHealth,
     getStaleProviderReservations,
     setProviderBudget,
     getOwnerAudit
