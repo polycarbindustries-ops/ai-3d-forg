@@ -1,0 +1,26 @@
+name: Task 56 Autonomous Runner and Research History Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-56-autonomous-runner-and-research-history
+    paths:
+      - "server/security/autonomousRunnerPolicy.js"
+      - "server/security/postgresMarketResearchStore.js"
+      - "server/security/migrations/010_titan_market_research.sql"
+      - "tests/unit/autonomousRunnerPolicy.test.js"
+      - "tests/unit/postgresMarketResearchStore.test.js"
+      - ".github/workflows/task56-autonomous-runner-and-research-history-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  task56:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
