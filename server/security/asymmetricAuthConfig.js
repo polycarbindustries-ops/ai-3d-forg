@@ -1,27 +1,6 @@
 import { createPrivateKey, createPublicKey } from "node:crypto";
-function pemValue(value) { return typeof value === "string" ? value.replace(/\\n/g, "\n").trim() : ""; }
-function common(env) {
-  const ownerSubject=env.TITAN_OWNER_SUBJECT?.trim(), issuer=env.TITAN_AUTH_ISSUER?.trim(), audience=env.TITAN_AUTH_AUDIENCE?.trim(), keyId=env.TITAN_AUTH_KEY_ID?.trim();
-  const missing=[["TITAN_OWNER_SUBJECT",ownerSubject],["TITAN_AUTH_ISSUER",issuer],["TITAN_AUTH_AUDIENCE",audience],["TITAN_AUTH_KEY_ID",keyId]].filter(([,v])=>!v).map(([k])=>k);
-  if(missing.length) throw new Error(`Asymmetric authentication disabled: missing configuration: ${missing.join(", ")}.`);
-  if(ownerSubject==="*"||ownerSubject.length>200) throw new Error("TITAN_OWNER_SUBJECT must be exact.");
-  if(issuer.length>500||audience.length>500||keyId.length>128) throw new Error("Authentication metadata is too long.");
-  const maxTokenLifetimeSeconds=Number(env.TITAN_AUTH_MAX_LIFETIME_SECONDS||900);
-  if(!Number.isInteger(maxTokenLifetimeSeconds)||maxTokenLifetimeSeconds<60||maxTokenLifetimeSeconds>900) throw new Error("TITAN_AUTH_MAX_LIFETIME_SECONDS must be 60–900.");
-  return {ownerSubject,issuer,audience,keyId,maxTokenLifetimeSeconds,clockSkewSeconds:30};
-}
-export function loadAsymmetricVerifierConfig(env=process.env) {
-  const base=common(env), pem=pemValue(env.TITAN_AUTH_PUBLIC_KEY_PEM);
-  if(!pem) throw new Error("Missing TITAN_AUTH_PUBLIC_KEY_PEM.");
-  if(!pem.includes("-----BEGIN PUBLIC KEY-----") || pem.includes("PRIVATE KEY")) throw new Error("TITAN_AUTH_PUBLIC_KEY_PEM must contain public-key PEM only; never place a private key in the API environment.");
-  let publicKey; try{publicKey=createPublicKey(pem);}catch{throw new Error("Invalid TITAN_AUTH_PUBLIC_KEY_PEM.");}
-  if(publicKey.asymmetricKeyType!=="rsa"||(publicKey.asymmetricKeyDetails?.modulusLength??0)<2048) throw new Error("Public key must be RSA 2048 bits or stronger.");
-  return Object.freeze({...base,publicKey});
-}
-export function loadAsymmetricIssuerConfig(env=process.env) {
-  const base=common(env), pem=pemValue(env.TITAN_AUTH_PRIVATE_KEY_PEM);
-  if(!pem) throw new Error("Missing TITAN_AUTH_PRIVATE_KEY_PEM.");
-  let privateKey; try{privateKey=createPrivateKey(pem);}catch{throw new Error("Invalid TITAN_AUTH_PRIVATE_KEY_PEM.");}
-  if(privateKey.asymmetricKeyType!=="rsa"||(privateKey.asymmetricKeyDetails?.modulusLength??0)<2048) throw new Error("Private key must be RSA 2048 bits or stronger.");
-  return Object.freeze({...base,privateKey});
-}
+function pemValue(value){return typeof value==="string"?value.replace(/\\n/g,"\n").trim():"";}
+function parsePublicKey(pem){const value=pemValue(pem);if(!value.includes("-----BEGIN PUBLIC KEY-----")||value.includes("PRIVATE KEY"))throw Error("Public key entries must contain public-key PEM only.");let key;try{key=createPublicKey(value);}catch{throw Error("Invalid public key PEM.");}if(key.asymmetricKeyType!=="rsa"||(key.asymmetricKeyDetails?.modulusLength??0)<2048)throw Error("Public keys must be RSA 2048 bits or stronger.");return key;}
+function common(env){const ownerSubject=env.TITAN_OWNER_SUBJECT?.trim(),issuer=env.TITAN_AUTH_ISSUER?.trim(),audience=env.TITAN_AUTH_AUDIENCE?.trim(),keyId=env.TITAN_AUTH_KEY_ID?.trim();const missing=[["TITAN_OWNER_SUBJECT",ownerSubject],["TITAN_AUTH_ISSUER",issuer],["TITAN_AUTH_AUDIENCE",audience],["TITAN_AUTH_KEY_ID",keyId]].filter(([,v])=>!v).map(([k])=>k);if(missing.length)throw Error(`Asymmetric authentication disabled: missing configuration: ${missing.join(", ")}.`);if(ownerSubject==="*"||ownerSubject.length>200)throw Error("TITAN_OWNER_SUBJECT must be exact.");if(issuer.length>500||audience.length>500||keyId.length>128)throw Error("Authentication metadata is too long.");const maxTokenLifetimeSeconds=Number(env.TITAN_AUTH_MAX_LIFETIME_SECONDS||900);if(!Number.isInteger(maxTokenLifetimeSeconds)||maxTokenLifetimeSeconds<60||maxTokenLifetimeSeconds>900)throw Error("TITAN_AUTH_MAX_LIFETIME_SECONDS must be 60–900.");return {ownerSubject,issuer,audience,keyId,maxTokenLifetimeSeconds,clockSkewSeconds:30};}
+export function loadAsymmetricVerifierConfig(env=process.env){const base=common(env);let publicKeys={};if(env.TITAN_AUTH_PUBLIC_KEYS_JSON){let parsed;try{parsed=JSON.parse(env.TITAN_AUTH_PUBLIC_KEYS_JSON);}catch{throw Error("TITAN_AUTH_PUBLIC_KEYS_JSON must be valid JSON.");}if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)||Object.keys(parsed).length<1||Object.keys(parsed).length>10)throw Error("Public key ring must contain 1–10 key IDs.");for(const [kid,pem] of Object.entries(parsed)){if(!/^[A-Za-z0-9._-]{1,128}$/.test(kid))throw Error("Invalid public key ID.");publicKeys[kid]=parsePublicKey(pem);}}else{if(!env.TITAN_AUTH_PUBLIC_KEY_PEM)throw Error("Missing TITAN_AUTH_PUBLIC_KEY_PEM or TITAN_AUTH_PUBLIC_KEYS_JSON.");publicKeys[base.keyId]=parsePublicKey(env.TITAN_AUTH_PUBLIC_KEY_PEM);}return Object.freeze({...base,publicKeys:Object.freeze(publicKeys),publicKey:publicKeys[base.keyId]||Object.values(publicKeys)[0]});}
+export function loadAsymmetricIssuerConfig(env=process.env){const base=common(env),pem=pemValue(env.TITAN_AUTH_PRIVATE_KEY_PEM);if(!pem)throw Error("Missing TITAN_AUTH_PRIVATE_KEY_PEM.");let privateKey;try{privateKey=createPrivateKey(pem);}catch{throw Error("Invalid TITAN_AUTH_PRIVATE_KEY_PEM.");}if(privateKey.asymmetricKeyType!=="rsa"||(privateKey.asymmetricKeyDetails?.modulusLength??0)<2048)throw Error("Private key must be RSA 2048 bits or stronger.");return Object.freeze({...base,privateKey});}
