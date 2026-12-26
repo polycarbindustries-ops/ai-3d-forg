@@ -196,7 +196,7 @@ export function createMultiProviderRouter({
     const candidates = configured.filter(p => p.enabled && p.capabilities.includes(capability) && health.get(p.id).openUntil <= clock() && healthAllows(p.id, providerHealth))
       .sort((a,b) => a.priority-b.priority || a.id.localeCompare(b.id));
     if (preferredProvider) candidates.sort((a,b) => (a.id===preferredProvider?-1:0)-(b.id===preferredProvider?-1:0));
-    if (!candidates.length) throw new Error("No provider passed enabled, capability, circuit-breaker and health policy checks for capability: " + capability);
+    if (!candidates.length) throw new Error(providerHealthPolicy === "require-healthy" ? "No provider passed enabled, capability, circuit-breaker and health policy checks for capability: " + capability : "No healthy configured provider supports capability: " + capability);
     const errors = [];
     let budgetAllowed = false;
     const promptChars = normalizedMessages.reduce((sum, message) => sum + message.content.length, 0);
