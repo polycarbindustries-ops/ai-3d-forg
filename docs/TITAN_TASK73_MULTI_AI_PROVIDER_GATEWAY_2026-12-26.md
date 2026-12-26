@@ -23,3 +23,17 @@ A consumer chat subscription and API access are separate unless the provider exp
 
 ## Activation gate
 Before enabling: confirm exact plan entitlements and provider terms, establish a verified zero-cost quota or included credits, store keys in approved server-side secret storage, set a strict call quota, and obtain owner approval. Never paste API keys into chat or commit them to Git.
+
+## Account-specific zero-spend assessment (2026-12-26)
+The user reports Claude Free and a Gemini Advanced consumer subscription.
+- Claude Free provides consumer-app access, but Anthropic's current API pricing documentation says the Claude API has no free tier or self-serve trial. Therefore Claude API must remain disabled for this zero-spend project.
+- The label Gemini Advanced does not, by itself, establish a usable developer API quota or included API credits. Do not infer API access from a consumer-app subscription. No verified zero-cost developer quota has been supplied, so Gemini API must also remain disabled.
+- No credentials were requested, stored, or used. No live provider calls were made.
+- The user can independently use their existing consumer AI apps and bring back non-sensitive outputs for review; this is manual collaboration, not an automated connection.
+- Do not enable either adapter until a permitted, age-appropriate, official access route and a verifiable zero-cost quota are confirmed. No paid billing, card setup, credits purchase, or spend is authorized.
+
+## CI verification
+- Task-specific gateway tests: passed.
+- Full repository test suite: passed.
+- Production build: passed.
+- GitHub Actions run: 51966723970 (success).
