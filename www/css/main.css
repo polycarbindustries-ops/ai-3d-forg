@@ -337,3 +337,48 @@ body {
   border-color: var(--border);
   cursor: not-allowed;
 }
+
+
+/* TITAN Task 08 — Owner Security Panel */
+.security-panel input,
+.security-panel select {
+  width: 100%;
+  background: var(--bg-input);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 4px 0 12px;
+  font: inherit;
+}
+.security-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.security-panel button {
+  background: #173354;
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.security-panel button:disabled { opacity: .55; cursor: not-allowed; }
+.security-panel .danger-action { background: #7f1d1d; border-color: #b91c1c; }
+.security-panel h4 { margin: 16px 0 8px; }
+.security-output {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  color: var(--text-muted);
+  font: 0.78rem/1.5 ui-monospace, SFMono-Regular, monospace;
+}
+#titanSessionStatus[data-state="error"] { color: var(--danger); }
