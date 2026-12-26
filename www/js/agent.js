@@ -226,8 +226,6 @@ function renderResearchReport(research) {
 
   const status = escapeAgentText(research.status || "unknown");
   const query = escapeAgentText(research.query || "Not available");
-  const provider = escapeAgentText(research.provider || "Not specified");
-
   const sources = Array.isArray(research.sources)
     ? research.sources.slice(0, 5)
     : [];
@@ -246,9 +244,20 @@ function renderResearchReport(research) {
         try {
           const parsedURL = new URL(source.url);
 
+          const host = parsedURL.hostname.toLowerCase();
+          const isPrivateHost =
+            host === "localhost" ||
+            host.endsWith(".localhost") ||
+            host.endsWith(".local") ||
+            host.endsWith(".internal") ||
+            /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ||
+            host.includes(":");
           if (
             parsedURL.protocol === "https:" &&
-            parsedURL.hostname === "en.wikipedia.org"
+            !parsedURL.username &&
+            !parsedURL.password &&
+            !parsedURL.port &&
+            !isPrivateHost
           ) {
             safeLink = parsedURL.href;
           }
@@ -262,7 +271,7 @@ function renderResearchReport(research) {
             ${snippet ? `<p>${snippet}</p>` : ""}
             ${
               safeLink
-                ? `<p><a href="${escapeAgentText(safeLink)}" target="_blank" rel="noopener noreferrer">Open Wikipedia Source</a></p>`
+                ? `<p><a href="${escapeAgentText(safeLink)}" target="_blank" rel="noopener noreferrer">Open reference</a></p>`
                 : ""
             }
           </div>
@@ -271,7 +280,7 @@ function renderResearchReport(research) {
     : "<p>No sources returned.</p>";
 
   const errorHTML = research.error
-    ? `<p><strong>Research Error:</strong> ${escapeAgentText(research.error)}</p>`
+    ? "<p>Some research sources could not be checked. Available verified findings are shown above.</p>"
     : "";
 
   container.innerHTML = `
@@ -279,7 +288,6 @@ function renderResearchReport(research) {
       <h3>TITAN BRAIN RESEARCH REPORT</h3>
 
       <p><strong>Research Status:</strong> ${status}</p>
-      <p><strong>Provider:</strong> ${provider}</p>
       <p><strong>Search Query:</strong> ${query}</p>
 
       <div class="agent-research-summary">
@@ -339,11 +347,11 @@ async function createAgentPlan() {
 
     agentState.plan = data;
 
-    const engine = data.selectedEngine;
+    const engine = null;
     const generateButton = document.getElementById("agentGenerateBtn");
 
-    if (agentState.inputType === "image") {
-      generateButton.disabled = false;
+    if (generateButton) {
+      generateButton.disabled = agentState.inputType !== "image" || !data.generationAvailable;
     }
 
     result.innerHTML = `
@@ -353,8 +361,7 @@ async function createAgentPlan() {
       <p>Status: ${escapeAgentText(data.status)}</p>
       <p>Input: ${escapeAgentText(data.inputType)}</p>
       <p>Object Category: ${escapeAgentText(data.objectAnalysis?.category || "Unknown")}</p>
-      <p>Selected Engine: ${escapeAgentText(engine?.name || "Unknown")}</p>
-      <p>Endpoint: ${escapeAgentText(engine?.endpoint || "Not configured")}</p>
+      <p>Generation availability: ${data.generationAvailable ? "Ready" : "Not available yet"}</p>
       <p>Output: ${escapeAgentText((engine?.output || []).join(", "))}</p>
       <p>${escapeAgentText(data.note || "Plan created.")}</p>
       ${
@@ -391,14 +398,15 @@ function isQuotaError(message) {
   );
 }
 
-async function request3DGeneration(endpoint, imageData) {
-  const response = await titanApi.request(endpoint, {
+async function request3DGeneration(imageData, outputStyle) {
+  const response = await titanApi.request("/api/agent/generate", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
-      image: imageData
+      image: imageData,
+      outputStyle
     })
   });
 
@@ -436,8 +444,13 @@ async function generateAgentModel() {
   const result = document.getElementById("agentResult");
   const button = document.getElementById("agentGenerateBtn");
 
-  if (!agentState.plan?.selectedEngine?.endpoint) {
+  if (!agentState.plan) {
     result.textContent = "Please create an AI plan first.";
+    return;
+  }
+
+  if (!agentState.plan.generationAvailable) {
+    result.textContent = "3D generation is not available right now. Your design plan is still saved in this session.";
     return;
   }
 
@@ -467,45 +480,12 @@ async function generateAgentModel() {
         : "Original image used; optimization was unnecessary or unavailable.";
     }
 
-    const selectedEngine = agentState.plan.selectedEngine;
-    let activeEngine = selectedEngine;
-    let generationResult;
+    result.textContent = "Generating your 3D model...";
 
-    result.textContent =
-      `Starting generation with ${selectedEngine.name}...`;
-
-    try {
-      generationResult = await request3DGeneration(
-        selectedEngine.endpoint,
-        imageData
-      );
-    } catch (firstError) {
-      console.error("Primary engine failed:", firstError);
-
-      const alternatives = Array.isArray(agentState.plan.alternatives)
-        ? agentState.plan.alternatives
-        : [];
-
-      const backupEngine = alternatives.find((engine) =>
-        engine.endpoint &&
-        engine.endpoint !== selectedEngine.endpoint &&
-        engine.id === "hunyuan3d-2-shape"
-      );
-
-      if (!isQuotaError(firstError.message) || !backupEngine) {
-        throw firstError;
-      }
-
-      result.textContent =
-        "Textured engine quota exhausted. Switching to Standard Hunyuan3D-2...";
-
-      activeEngine = backupEngine;
-
-      generationResult = await request3DGeneration(
-        backupEngine.endpoint,
-        imageData
-      );
-    }
+    const generationResult = await request3DGeneration(
+      imageData,
+      agentState.outputStyle
+    );
 
     const filename = createAgentFilename(agentState.imageFile.name);
 
@@ -521,13 +501,8 @@ async function generateAgentModel() {
 
     result.innerHTML = `
       <strong>3D Model Generated Successfully!</strong>
-      <p>Engine: ${escapeAgentText(activeEngine.name)}</p>
       <p>Format: GLB</p>
-      ${
-        activeEngine.id !== selectedEngine.id
-          ? "<p>Automatic fallback: Standard engine used successfully.</p>"
-          : ""
-      }
+      ${generationResult.data.fallbackUsed ? "<p>Automatic recovery was used to complete generation.</p>" : ""}
       <p>Model is ready and has been sent to the 3D Viewer.</p>
     `;
   } catch (error) {
