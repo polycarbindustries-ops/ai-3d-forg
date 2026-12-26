@@ -8,7 +8,11 @@ import { createRs256JwtAuthenticator } from "./rs256JwtAuthenticator.js";
  * HS256 remains available only as an explicit compatibility path.
  */
 export function createRuntimeAuth(env = process.env, options = {}) {
-  if (env.TITAN_AUTH_MODE === "RS256") {
+  const mode = env.TITAN_AUTH_MODE || "HS256";
+  if (mode !== "RS256" && mode !== "HS256") {
+    throw new Error("TITAN_AUTH_MODE must be RS256 or HS256.");
+  }
+  if (mode === "RS256") {
     const config = loadAsymmetricVerifierConfig(env);
     return Object.freeze({
       ownerSubject: config.ownerSubject,
