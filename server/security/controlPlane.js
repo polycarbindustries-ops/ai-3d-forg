@@ -43,7 +43,7 @@ export function assertGovernanceStore(store) {
 }
 
 export function createControlPlane({ ownerSubject, authenticate, clock = () => Date.now(),
-  maxGrantMs = DEFAULT_MAX_GRANT_MS, store = createMemoryGovernanceStore() } = {}) {
+  maxGrantMs = DEFAULT_MAX_GRANT_MS, store = createMemoryGovernanceStore(), executionCoordinator = null } = {}) {
   const configuredOwner = requireText(ownerSubject, "ownerSubject");
   if (typeof authenticate !== "function") throw new TypeError("A trusted authenticate(context) adapter is required.");
   if (!Number.isFinite(maxGrantMs) || maxGrantMs <= 0) throw new TypeError("maxGrantMs must be positive.");
@@ -118,15 +118,36 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
   async function beginAction(context, request) {
     const decision = await authorize(context, request);
     if (!decision.allowed) return decision;
-    // Re-read the durable latch immediately before registering local work.
-    if ((await store.getEmergencyStop()).stopped) return { allowed: false, reason: "emergency-stop-active" };
-    const id = randomUUID(), controller = new AbortController();
+    let id;
+    if (executionCoordinator) {
+      const admission = await executionCoordinator.admit({ grantId: decision.grantId, now: clock() });
+      if (!admission.allowed) return admission;
+      id = admission.executionId;
+    } else {
+      if ((await store.getEmergencyStop()).stopped) return { allowed: false, reason: "emergency-stop-active" };
+      id = randomUUID();
+    }
+    const controller = new AbortController();
     active.set(id, controller);
     await appendAudit("execution.started", { executionId: id, grantId: decision.grantId });
     let finished = false;
+    let monitor = null;
+    if (executionCoordinator) {
+      monitor = setInterval(() => {
+        executionCoordinator.isCancellationRequested(id).then(cancelled => {
+          if (cancelled && !controller.signal.aborted) controller.abort(new Error("TITAN distributed Emergency Stop activated."));
+        }).catch(() => {
+          if (!controller.signal.aborted) controller.abort(new Error("TITAN execution coordination unavailable."));
+        });
+      }, 1500);
+      monitor.unref?.();
+    }
     return { allowed: true, executionId: id, signal: controller.signal, finish() {
       if (finished) return;
-      finished = true; active.delete(id);
+      finished = true;
+      if (monitor) clearInterval(monitor);
+      active.delete(id);
+      if (executionCoordinator) void executionCoordinator.finish(id, controller.signal.aborted ? "cancelled" : "finished").catch(() => {});
       void appendAudit("execution.finished", { executionId: id });
     }};
   }
@@ -141,7 +162,8 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
       controller.abort(new Error("TITAN emergency stop activated."));
       abortRequests++; abortedIds.push(executionId);
     }
-    await store.setEmergencyStop({ stopped: true, reason: stopReason, stoppedAt });
+    if (executionCoordinator) await executionCoordinator.activateStop(stopReason, stoppedAt);
+    else await store.setEmergencyStop({ stopped: true, reason: stopReason, stoppedAt });
     for (const executionId of abortedIds) await appendAudit("execution.abort-requested", { executionId });
     await appendAudit("emergency-stop.activated", { by: owner.subject, reason: stopReason });
     return { allowed: true, stopped: true, abortRequests };
@@ -155,7 +177,12 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
     }
     if (active.size > 0) return { allowed: false, reason: "active-executions-must-finish-before-reset" };
     const previous = await store.getEmergencyStop();
-    await store.setEmergencyStop({ stopped: false, reason: null, stoppedAt: null });
+    if (executionCoordinator) {
+      const reset = await executionCoordinator.resetStop();
+      if (!reset.allowed) return reset;
+    } else {
+      await store.setEmergencyStop({ stopped: false, reason: null, stoppedAt: null });
+    }
     await appendAudit("emergency-stop.reset", { by: owner.subject, previousReason: previous.reason });
     localEmergencyStopped = false;
     return { allowed: true, stopped: false };
