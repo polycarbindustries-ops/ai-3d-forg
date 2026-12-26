@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 process.env.NODE_ENV = "test";
 process.env.AI_PROVIDER = "mock";
 
-const { default: server } = await import("../../server/server.js");
+const { server } = await import("../../server/server.js");
 let baseUrl;
 
 before(async () => {
