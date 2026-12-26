@@ -1,0 +1,1 @@
+export function validateSandbox(input = {}) { const config={network:"none",filesystem:"temporary-only",privileges:"unprivileged",secrets:false,...input}; const ok=config.network==="none"&&config.filesystem==="temporary-only"&&config.privileges==="unprivileged"&&config.secrets===false; return {ok,config,reason:ok?null:"sandbox-boundary-violation"}; }
