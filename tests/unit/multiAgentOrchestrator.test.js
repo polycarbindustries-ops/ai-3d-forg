@@ -6,7 +6,7 @@ test("runs dependency graph in order and passes dependency outputs", async () =>
   const calls = [];
   const engine = createMultiAgentOrchestrator({ executeAgent: async ({role,inputs}) => {
     calls.push(role);
-    return role === "research" ? {facts: 3} : {checked: inputs.research.facts};
+    return role === "research" ? {facts: 3} : {checked: inputs.r.facts};
   }});
   const result = await engine.run({tasks:[
     {id:"r",role:"research",task:"Collect facts"},
