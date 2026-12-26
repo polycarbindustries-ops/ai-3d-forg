@@ -1,0 +1,22 @@
+name: TITAN Task 33 PostgreSQL Provider Health Upsert Tests
+
+on:
+  push:
+    branches:
+      - titan-v50/task-33-postgres-health-upsert-column-fix
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-provider-health-upsert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
