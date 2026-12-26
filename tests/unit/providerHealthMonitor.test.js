@@ -56,3 +56,31 @@ test("rejects invalid persisted snapshot collections",async()=>{
  const monitor=createProviderHealthMonitor({providers:[{id:"openai"}],store:{loadAll:async()=>({}),save:async()=>{}}});
  await assert.rejects(monitor.initialize(),/snapshot is invalid/);
 });
+
+test("does not probe disabled providers during default or explicit checks",async()=>{
+ let calls=0;
+ const monitor=createProviderHealthMonitor({
+  providers:[{id:"openai",enabled:false},{id:"gemini",enabled:true}],
+  probes:{openai:async()=>{calls++;return true;},gemini:async()=>{calls++;return true;}}
+ });
+ const defaults=await monitor.runChecks();
+ assert.deepEqual(defaults.map(x=>x.providerId),["gemini"]);
+ assert.equal(calls,1);
+ const [disabled]=await monitor.runChecks({providerIds:["openai"]});
+ assert.equal(disabled.status,"unknown");
+ assert.equal(disabled.reason,"provider_disabled");
+ assert.equal(calls,1);
+ assert.equal(monitor.getStatus()[0].enabled,false);
+});
+test("restored healthy state cannot cause a disabled provider probe",async()=>{
+ let calls=0;
+ const monitor=createProviderHealthMonitor({
+  providers:[{id:"openai",enabled:false}],
+  probes:{openai:async()=>{calls++;return true;}},
+  store:{loadAll:async()=>[{providerId:"openai",status:"healthy",checkedAt:Date.now(),latencyMs:5,reason:"ok"}],save:async()=>{}}
+ });
+ await monitor.initialize();
+ const [record]=await monitor.runChecks({providerIds:["openai"]});
+ assert.equal(calls,0);
+ assert.equal(record.reason,"provider_disabled");
+});
