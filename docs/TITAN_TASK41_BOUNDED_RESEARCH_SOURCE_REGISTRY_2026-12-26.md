@@ -14,7 +14,7 @@ Branch: `titan-v50/task-41-bounded-research-source-registry`
 This is a source registry and policy layer, not a web crawler or downloader. It does not fetch pages, execute page scripts, resolve DNS, inspect devices, or train models. Before any future fetcher is connected, server-side code must enforce DNS/IP checks after resolution, redirect revalidation, response-size and content-type limits, per-domain rate limits, robots/terms/license review, malware scanning, privacy review, and prompt-injection isolation. The current in-memory registry is not durable across restarts.
 
 ## Verification
-CI status: pending at implementation time. Do not mark complete until the Task 41 workflow passes tests and production build.
+CI status: rerun pending after correcting escaped IPv4/IPv6 regular expressions found by the first test run. Do not mark complete until the Task 41 workflow passes tests and production build.
 
 ## Governance
 No secrets, paid services, private user data, production changes, merges, or deployments were used. Changes remain on a separate draft branch for owner review.
