@@ -28,7 +28,9 @@ Provide safe, manually triggered readiness probes for configured OpenAI and Gemi
 ## Validation
 - Tests use Node's local mock fetch/Response only.
 - CI workflow runs `npm install --no-audit --no-fund`, `npm test`, and `npm run build`.
-- Final CI status and counts must be recorded after GitHub Actions completes.
+- GitHub Actions run #1 (`51934597430`) and final docs-head run #2 (`51934615847`) both succeeded.
+- Final docs-head CI: 127/127 tests passed, 0 failed; Vite 7.3.8 production build passed.
+- Build emitted the existing large-chunk advisory and Node punycode deprecation warning; no test/build failure.
 
 ## Limitations / follow-up
 - Provider API schema changes may require adapter updates.
