@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";import {createWorker,runWorkerTask} from "../../server/runner/boundedWorkerEngine.js";
+test("runs only registered allowlisted draft handler",async()=>{const w=createWorker({handlers:{draft_code:async()=>({ok:true})}});assert.equal((await runWorkerTask(w,{id:"x",action:"draft_code"})).state,"completed")});
+test("blocks unsupported actions and missing handlers",async()=>{const w=createWorker();assert.equal((await runWorkerTask(w,{id:"x",action:"production_deploy"})).state,"blocked")});
+test("honors emergency stop and cancellation",async()=>{const w=createWorker({emergencyStop:()=>true,handlers:{draft_code:()=>1}});assert.equal((await runWorkerTask(w,{id:"x",action:"draft_code"})).reason,"emergency-stop-active")});
+test("bounds worker limits",()=>assert.throws(()=>createWorker({maxTasks:1000})));
