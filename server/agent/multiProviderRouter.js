@@ -193,11 +193,12 @@ export function createMultiProviderRouter({
         const inputTokens = Number(result.usage?.prompt_tokens ?? result.usage?.promptTokenCount ?? Math.ceil(promptChars / 3));
         const outputTokens = Number(result.usage?.completion_tokens ?? result.usage?.candidatesTokenCount ?? maxOutputTokens);
         const settled = await usageGuard.settle({ reservationId: reservation.reservationId, inputTokens, outputTokens });
-        if (settled !== true) throw new Error("Usage settlement failed; reservation remains held to prevent unmetered inference.");
+        if (!(settled === true || settled?.settled === true)) throw new Error("Usage settlement failed; reservation remains held to prevent unmetered inference.");
         health.set(provider.id, { failures: 0, openUntil: 0 });
         return Object.freeze({
           success: true, provider: provider.id, model: result.model,
           text: result.text, usage: result.usage,
+          providerSuspended: settled?.suspended === true,
           attempts: i + 1, fallbackUsed: i > 0
         });
       } catch (error) {
