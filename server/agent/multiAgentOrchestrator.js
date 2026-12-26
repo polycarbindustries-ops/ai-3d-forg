@@ -128,6 +128,7 @@ export function createMultiAgentOrchestrator({
             const taskController = new AbortController();
             const abortTask = () => taskController.abort(controller.signal.reason || new Error("Orchestration cancelled."));
             controller.signal.addEventListener("abort", abortTask, { once: true });
+            if (controller.signal.aborted) abortTask();
             let timeout;
             try {
               const work = Promise.resolve().then(() => executeAgent({
@@ -162,7 +163,10 @@ export function createMultiAgentOrchestrator({
             if (item.state === "succeeded") results.set(item.task.id, item.output);
             if (item.state === "failed" || item.state === "blocked") failure ||= item;
           }
-          if (failure) controller.abort(new Error("Agent orchestration stopped after a task failure or approval block."));
+          if (failure) {
+            for (const task of pending.values()) states.set(task.id, "blocked");
+            pending.clear();
+          }
         }
         if (controller.signal.aborted) {
           for (const [id, state] of states) if (state === "pending" || state === "running") states.set(id, "cancelled");
