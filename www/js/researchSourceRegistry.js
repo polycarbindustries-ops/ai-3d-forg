@@ -7,9 +7,9 @@ function reject(reason) {
 }
 
 function isPrivateOrLocalHost(host) {
-  const value = host.toLowerCase().replace(/^\\[|\\]$/g, "");
+  const value = host.toLowerCase().replace(/^\[|\]$/g, "");
   if (value === "localhost" || value.endsWith(".localhost") || value.endsWith(".local") || value.endsWith(".internal")) return true;
-  if (/^(\\d{1,3}\\.){3}\\d{1,3}$/.test(value)) {
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(value)) {
     const parts = value.split(".").map(Number);
     if (parts.some(part => part > 255)) return true;
     return parts[0] === 10 || parts[0] === 127 || parts[0] === 0 ||
