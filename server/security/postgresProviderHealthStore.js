@@ -17,7 +17,7 @@ export function createPostgresProviderHealthStore({pool}={}){
   },
   async save(input){
    const record=normalize(input);
-   await pool.query("INSERT INTO titan_provider_health(provider_id,status,checked_at,latency_ms,reason,updated_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(provider_id) DO UPDATE SET status=EXCLUDED.status,checked_at=EXCLUDED.checked_at,latency_ms=EXCLUDED.latencyMs,reason=EXCLUDED.reason,updated_at=EXCLUDED.updated_at WHERE EXCLUDED.checked_at >= titan_provider_health.checked_at",[record.providerId,record.status,record.checkedAt,record.latencyMs,record.reason,Date.now()]);
+   await pool.query("INSERT INTO titan_provider_health(provider_id,status,checked_at,latency_ms,reason,updated_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(provider_id) DO UPDATE SET status=EXCLUDED.status,checked_at=EXCLUDED.checked_at,latency_ms=EXCLUDED.latency_ms,reason=EXCLUDED.reason,updated_at=EXCLUDED.updated_at WHERE EXCLUDED.checked_at >= titan_provider_health.checked_at",[record.providerId,record.status,record.checkedAt,record.latencyMs,record.reason,Date.now()]);
    return {...record};
   }
  });
