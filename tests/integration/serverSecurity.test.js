@@ -53,7 +53,10 @@ test("HTTP routes enforce owner authentication, scoped permissions and Emergency
 
   const health = await fetch(base + "/health");
   assert.equal(health.status, 200);
-  assert.equal((await health.json()).authenticationConfigured, true);
+  assert.deepEqual(await health.json(), { success: true, status: "ok" });
+  assert.equal(health.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(health.headers.get("x-frame-options"), "DENY");
+  assert.equal(health.headers.get("content-security-policy"), "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
 
   const noAuth = await post("/api/agent/plan", { "content-type": "application/json" }, { inputType: "image" });
   assert.equal(noAuth.status, 401);
