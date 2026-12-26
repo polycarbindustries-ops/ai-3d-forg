@@ -1,0 +1,1 @@
+export function transformGizmoPolicy({mode="translate",space="world",size=1,allowedModes=["translate","rotate","scale"]}={}){if(!allowedModes.includes(mode)||!["world","local"].includes(space)||!Number.isFinite(size)||size<=0||size>5)throw new TypeError("invalid transform gizmo");return {mode,space,size,enabled:true};}
