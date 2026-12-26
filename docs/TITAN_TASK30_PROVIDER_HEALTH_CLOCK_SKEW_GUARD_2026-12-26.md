@@ -9,9 +9,10 @@ Fail closed when a provider health timestamp is in the future relative to the mo
 
 ## Changes
 - `server/agent/providerHealthMonitor.js`
-  - Detects a future `checkedAt` timestamp.
-  - Reports that health record as `stale`, with reason `health_data_clock_skew`.
-  - This applies both to restored snapshots and when the system clock moves backwards after a successful probe.
+  - Detects a future `checkedAt` timestamp and immediately invalidates the cached healthy state.
+  - Reports the record as `stale`, with reason `health_data_clock_skew`.
+  - The invalidated record remains stale even after wall-clock time catches up; a new successful probe is required to restore healthy status.
+  - This applies to restored snapshots and when the system clock moves backwards after a successful probe.
 - `tests/unit/providerHealthMonitor.test.js`
   - Covers future persisted timestamps and backwards clock movement.
 - Added isolated GitHub Actions workflow `.github/workflows/task30-provider-health-clock-skew-guard-tests.yml`.
@@ -22,4 +23,4 @@ Fail closed when a provider health timestamp is in the future relative to the mo
 - Strict health gating continues to require the exact status `healthy`; `stale` is excluded.
 
 ## Verification
-Pending final-head GitHub Actions tests and build. Task is not complete until CI succeeds.
+Final-head GitHub Actions verification pending after the permanent-invalidation refinement. Task is not complete until the latest branch commit passes tests and build.
