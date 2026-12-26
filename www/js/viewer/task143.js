@@ -1,0 +1,2 @@
+export function normalizeSelection(ids,availableIds){if(!Array.isArray(ids)||!Array.isArray(availableIds))throw new TypeError("selection arrays required");const allowed=new Set(availableIds);return [...new Set(ids.filter(id=>typeof id==="string"&&allowed.has(id)))].sort();}
+export function groupSelection(ids,{groupId}={}){const members=normalizeSelection(ids,ids);if(members.length<2||typeof groupId!=="string"||!groupId.trim())throw new TypeError("group requires id and at least two members");return {id:groupId.trim(),members};}
