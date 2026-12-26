@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";import {validateBarterContract,assessBarterExecution} from "../../server/agent/barterExchangeContract.js";
+const c=()=>({contractId:"barter-demo-01",providerA:"A",providerB:"B",offer:["summarization"],request:["documentation"],expiresAt:Date.now()+60000,maxTasks:2,moneyExchange:false,ownerAApproved:true,ownerBApproved:true,termsReviewed:true,licenseReviewed:true,requestedPermissions:[]});
+test("valid barter needs two owners and finite scope",()=>assert.equal(validateBarterContract(c()).valid,true));
+test("blocks payment, unsafe permissions and missing approvals",()=>{let x=c();x.moneyExchange=true;x.ownerBApproved=false;x.requestedPermissions=["credential_access"];assert.equal(validateBarterContract(x).valid,false)});
+test("per-task approval and partner enablement remain required",()=>assert.equal(assessBarterExecution(c()).allowed,false));
