@@ -1,0 +1,24 @@
+name: Task 68 Knowledge Memory Governance
+on:
+  push:
+    branches:
+      - titan-v50/task-68-knowledge-memory-governance
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/knowledgeMemoryGovernance.test.js
+      - run: npm test
+      - run: npm run build
