@@ -121,7 +121,7 @@ export async function researchObject(prompt, options = {}) {
   const limitedSources = sources.slice(0, adapters.length * MAX_RESULTS_PER_SOURCE);
   const successfulChecks = sourceChecks.filter(check => check.status !== "unavailable").length;
   const summary = limitedSources.length
-    ? \`Found \${limitedSources.length} publication records across \${sourceChecks.filter(check => check.resultCount > 0).length} research sources. These are discovery results and metadata, not a fully verified synthesis of the underlying papers.\`
+    ? "Found " + limitedSources.length + " publication records across " + sourceChecks.filter(check => check.resultCount > 0).length + " research sources. These are discovery results and metadata, not a fully verified synthesis of the underlying papers."
     : "No matching publication metadata was found in the available research sources.";
 
   return {
