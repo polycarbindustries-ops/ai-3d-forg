@@ -49,6 +49,7 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
   if (!Number.isFinite(maxGrantMs) || maxGrantMs <= 0) throw new TypeError("maxGrantMs must be positive.");
   assertGovernanceStore(store);
   const active = new Map();
+  let localEmergencyStopped = false;
 
   async function appendAudit(type, details = {}) {
     await store.appendAudit({ id: randomUUID(), at: clock(), type, ...details });
@@ -94,7 +95,7 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
   }
   async function authorize(context, request = {}) {
     const stop = await store.getEmergencyStop();
-    if (stop.stopped) {
+    if (localEmergencyStopped || stop.stopped) {
       await appendAudit("authorization.denied", { reason: "emergency-stop-active" });
       return { allowed: false, reason: "emergency-stop-active" };
     }
@@ -133,12 +134,13 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
     const owner = await requireOwner(context, "emergency-stop.activate");
     if (!owner) return { allowed: false, reason: "owner-authentication-required" };
     const stopReason = String(reason).slice(0, 240), stoppedAt = clock();
-    await store.setEmergencyStop({ stopped: true, reason: stopReason, stoppedAt });
+    localEmergencyStopped = true;
     let abortRequests = 0;
     for (const [executionId, controller] of active) if (!controller.signal.aborted) {
       controller.abort(new Error("TITAN emergency stop activated."));
       abortRequests++; await appendAudit("execution.abort-requested", { executionId });
     }
+    await store.setEmergencyStop({ stopped: true, reason: stopReason, stoppedAt });
     await appendAudit("emergency-stop.activated", { by: owner.subject, reason: stopReason });
     return { allowed: true, stopped: true, abortRequests };
   }
@@ -153,11 +155,12 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
     const previous = await store.getEmergencyStop();
     await store.setEmergencyStop({ stopped: false, reason: null, stoppedAt: null });
     await appendAudit("emergency-stop.reset", { by: owner.subject, previousReason: previous.reason });
+    localEmergencyStopped = false;
     return { allowed: true, stopped: false };
   }
   async function getStatus() {
     const stop = await store.getEmergencyStop();
-    return Object.freeze({ emergencyStopped: stop.stopped, stopReason: stop.reason, stoppedAt: stop.stoppedAt,
+    return Object.freeze({ emergencyStopped: localEmergencyStopped || stop.stopped, stopReason: stop.reason, stoppedAt: stop.stoppedAt,
       activeExecutions: active.size, permissionCount: await store.countGrants() });
   }
   return Object.freeze({ grantPermission, revokePermission, authorize, beginAction, emergencyStop,
