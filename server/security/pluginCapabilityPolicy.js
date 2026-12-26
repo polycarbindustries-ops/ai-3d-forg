@@ -94,7 +94,7 @@ export function validatePluginManifest(input) {
   return Object.freeze({
     schemaVersion: 1, pluginId, version, name, description,
     publisher: Object.freeze(publisher),
-    source: Object.freeze({ url: sourceUrl.toString(), commit: (() => { const commit = boundedText(input.source.commit, 7, "source.commit"); if (!/^[a-f0-9]{7,64}$/i.test(commit)) throw new TypeError("Source commit must be a hexadecimal Git revision."); return commit; })() }),
+    source: Object.freeze({ url: sourceUrl.toString(), commit: (() => { const commit = boundedText(input.source.commit, 64, "source.commit"); if (!/^[a-f0-9]{7,64}$/i.test(commit)) throw new TypeError("Source commit must be a hexadecimal Git revision."); return commit; })() }),
     license, contentSha256, signature: Object.freeze(signature),
     dependencies: Object.freeze(dependencies),
     requestedCapabilities: Object.freeze(requestedCapabilities),
