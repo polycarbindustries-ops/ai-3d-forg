@@ -1,7 +1,7 @@
 name: TITAN Tasks 275-294 Universal Knowledge Discovery
 on:
   push:
-    branches: [titan-v50/task-275-294-universal-knowledge-discovery]
+    branches: [titan-v50/validation/tasks-275-294]
   pull_request:
     branches: [titan-v50/integration/tasks-174-194]
 jobs:
