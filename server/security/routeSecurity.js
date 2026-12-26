@@ -4,7 +4,8 @@ import { createControlPlane } from "./controlPlane.js";
 export const ROUTE_SCOPES = Object.freeze({
   agentPlan: Object.freeze({ action: "agent.plan", resource: "agent", operation: "execute" }),
   modelGenerate: Object.freeze({ action: "model.generate", resource: "3d-models", operation: "create" }),
-  modelDownload: Object.freeze({ action: "model.download", resource: "3d-models", operation: "read" })
+  modelDownload: Object.freeze({ action: "model.download", resource: "3d-models", operation: "read" }),
+  marketResearch: Object.freeze({ action: "market.research", resource: "market-intelligence", operation: "execute" })
 });
 
 export function createRouteSecurity({ env = process.env, clock, revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor, rateLimiter } = {}) {
