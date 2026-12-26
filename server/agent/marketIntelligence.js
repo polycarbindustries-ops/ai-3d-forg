@@ -2,12 +2,12 @@ import { searchPublicSoftwareSignals } from "./publicSoftwareSignals.js";
 
 function cleanQuery(value) {
   if (typeof value !== "string") return "";
-  return value.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 100);
+  return value.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim();
 }
 
 export async function buildMarketIntelligenceReport(queryInput, { signalSearch = searchPublicSoftwareSignals } = {}) {
   const query = cleanQuery(queryInput);
-  if (query.length < 2) return { status: "invalid-query", query, error: "Query must be 2–100 characters." };
+  if (query.length < 2 || query.length > 100) return { status: "invalid-query", query, error: "Query must be 2–100 characters." };
   const signals = await signalSearch(query);
   const records = signals.sources.flatMap(source => source.records.map(record => ({ ...record, sourceName: source.sourceName })));
   const github = signals.sources.find(source => source.sourceName === "GitHub");
