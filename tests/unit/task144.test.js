@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {snapValue,snapVector} from "../../www/js/viewer/task144.js";test("144 snaps 3D vectors",()=>{assert.equal(snapValue(1.26,.5),1.5);assert.deepEqual(snapVector([.2,1.2,2.8]),[0,1,3]);assert.throws(()=>snapValue(1,0));});
