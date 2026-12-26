@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {materialEditorState,updateMaterialDraft} from "../../www/js/viewer/task148.js";test("148 tracks draft changes and validates values",()=>{assert.equal(updateMaterialDraft(materialEditorState("m"),"roughness",.4).canSave,true);assert.throws(()=>updateMaterialDraft(materialEditorState("m"),"opacity",2));});
