@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - titan-v50/task-10-asymmetric-auth
+  workflow_dispatch:
 
 permissions:
   contents: read
