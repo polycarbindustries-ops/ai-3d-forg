@@ -14,26 +14,66 @@ jobs:
       max-parallel: 20
       matrix:
         include:
-          - task: 114\n            branch: titan-v50/task-114-ai-chat-conversation-state\n            test: tests/unit/task114Policy.test.js
-          - task: 115\n            branch: titan-v50/task-115-message-composer-validation\n            test: tests/unit/task115Policy.test.js
-          - task: 116\n            branch: titan-v50/task-116-streaming-response-reducer\n            test: tests/unit/task116Policy.test.js
-          - task: 117\n            branch: titan-v50/task-117-conversation-persistence-boundary\n            test: tests/unit/task117Policy.test.js
-          - task: 118\n            branch: titan-v50/task-118-project-context-isolation\n            test: tests/unit/task118Policy.test.js
-          - task: 119\n            branch: titan-v50/task-119-workspace-project-registry\n            test: tests/unit/task119Policy.test.js
-          - task: 120\n            branch: titan-v50/task-120-file-upload-intake-validation\n            test: tests/unit/task120Policy.test.js
-          - task: 121\n            branch: titan-v50/task-121-file-type-allowlist\n            test: tests/unit/task121Policy.test.js
-          - task: 122\n            branch: titan-v50/task-122-attachment-metadata-contract\n            test: tests/unit/task122Policy.test.js
-          - task: 123\n            branch: titan-v50/task-123-safe-preview-policy\n            test: tests/unit/task123Policy.test.js
-          - task: 124\n            branch: titan-v50/task-124-three-d-scene-document-schema\n            test: tests/unit/task124Policy.test.js
-          - task: 125\n            branch: titan-v50/task-125-scene-graph-validator\n            test: tests/unit/task125Policy.test.js
-          - task: 126\n            branch: titan-v50/task-126-asset-import-validation\n            test: tests/unit/task126Policy.test.js
-          - task: 127\n            branch: titan-v50/task-127-asset-provenance-license-metadata\n            test: tests/unit/task127Policy.test.js
-          - task: 128\n            branch: titan-v50/task-128-three-d-autosave-revision-policy\n            test: tests/unit/task128Policy.test.js
-          - task: 129\n            branch: titan-v50/task-129-undo-redo-history-reducer\n            test: tests/unit/task129Policy.test.js
-          - task: 130\n            branch: titan-v50/task-130-collaboration-presence-privacy\n            test: tests/unit/task130Policy.test.js
-          - task: 131\n            branch: titan-v50/task-131-export-job-policy\n            test: tests/unit/task131Policy.test.js
-          - task: 132\n            branch: titan-v50/task-132-mobile-offline-sync-conflict-policy\n            test: tests/unit/task132Policy.test.js
-          - task: 133\n            branch: titan-v50/task-133-accessibility-interaction-policy\n            test: tests/unit/task133Policy.test.js
+          - task: 114
+            branch: titan-v50/task-114-ai-chat-conversation-state
+            test: tests/unit/task114Policy.test.js
+          - task: 115
+            branch: titan-v50/task-115-message-composer-validation
+            test: tests/unit/task115Policy.test.js
+          - task: 116
+            branch: titan-v50/task-116-streaming-response-reducer
+            test: tests/unit/task116Policy.test.js
+          - task: 117
+            branch: titan-v50/task-117-conversation-persistence-boundary
+            test: tests/unit/task117Policy.test.js
+          - task: 118
+            branch: titan-v50/task-118-project-context-isolation
+            test: tests/unit/task118Policy.test.js
+          - task: 119
+            branch: titan-v50/task-119-workspace-project-registry
+            test: tests/unit/task119Policy.test.js
+          - task: 120
+            branch: titan-v50/task-120-file-upload-intake-validation
+            test: tests/unit/task120Policy.test.js
+          - task: 121
+            branch: titan-v50/task-121-file-type-allowlist
+            test: tests/unit/task121Policy.test.js
+          - task: 122
+            branch: titan-v50/task-122-attachment-metadata-contract
+            test: tests/unit/task122Policy.test.js
+          - task: 123
+            branch: titan-v50/task-123-safe-preview-policy
+            test: tests/unit/task123Policy.test.js
+          - task: 124
+            branch: titan-v50/task-124-three-d-scene-document-schema
+            test: tests/unit/task124Policy.test.js
+          - task: 125
+            branch: titan-v50/task-125-scene-graph-validator
+            test: tests/unit/task125Policy.test.js
+          - task: 126
+            branch: titan-v50/task-126-asset-import-validation
+            test: tests/unit/task126Policy.test.js
+          - task: 127
+            branch: titan-v50/task-127-asset-provenance-license-metadata
+            test: tests/unit/task127Policy.test.js
+          - task: 128
+            branch: titan-v50/task-128-three-d-autosave-revision-policy
+            test: tests/unit/task128Policy.test.js
+          - task: 129
+            branch: titan-v50/task-129-undo-redo-history-reducer
+            test: tests/unit/task129Policy.test.js
+          - task: 130
+            branch: titan-v50/task-130-collaboration-presence-privacy
+            test: tests/unit/task130Policy.test.js
+          - task: 131
+            branch: titan-v50/task-131-export-job-policy
+            test: tests/unit/task131Policy.test.js
+          - task: 132
+            branch: titan-v50/task-132-mobile-offline-sync-conflict-policy
+            test: tests/unit/task132Policy.test.js
+          - task: 133
+            branch: titan-v50/task-133-accessibility-interaction-policy
+            test: tests/unit/task133Policy.test.js
     steps:
       - uses: actions/checkout@v4
         with:
