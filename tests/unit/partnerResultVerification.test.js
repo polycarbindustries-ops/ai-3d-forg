@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {createHash} from "node:crypto";import {verifyPartnerResult,updatePartnerReputation} from "../../server/agent/partnerResultVerification.js";
+test("accepts only matching hash, checks and human review",()=>{const content="verified";const hash=createHash("sha256").update(content).digest("hex");assert.equal(verifyPartnerResult({expectedHash:hash,content,requiredChecks:["scope"],checkResults:{scope:true},reviewerApproved:true}).accepted,true)});
+test("rejects mismatched result and missing human review",()=>assert.equal(verifyPartnerResult({expectedHash:"a".repeat(64),content:"bad"}).accepted,false));
+test("reputation gains require verified success and remain bounded",()=>{assert.equal(updatePartnerReputation(50,{outcome:"success",verified:true}),52);assert.throws(()=>updatePartnerReputation(50,{outcome:"success"}))});
