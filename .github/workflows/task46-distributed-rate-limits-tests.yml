@@ -1,0 +1,24 @@
+name: Task 46 Distributed Rate Limits Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-46-distributed-rate-limits
+    paths:
+      - "server/**"
+      - "tests/unit/**"
+      - "tests/integration/**"
+      - ".github/workflows/task46-distributed-rate-limits-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  distributed-rate-limits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
