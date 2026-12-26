@@ -24,7 +24,7 @@ test("routes to preferred capable provider and never exposes credentials in prov
 
 test("falls back to next provider after retryable failure",async()=>{
  let calls=0;
- const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],fetchImpl:async(url)=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,fallbackAllowlist:[{from:"openai",to:"gemini",capability:"chat"}],providers:[openai,gemini],fetchImpl:async(url)=>{
   calls++;
   if(String(url).includes("api.example.test")) return {ok:false,status:503};
   return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"Gemini response"}]}}]})};
@@ -47,7 +47,7 @@ test("filters by capability and rejects when no provider supports it",async()=>{
 
 test("opens circuit after repeated transient failures and skips provider during cooldown",async()=>{
  let now=1000,calls=0;
- const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],clock:()=>now,failureThreshold:1,cooldownMs:1000,fetchImpl:async(url)=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,fallbackAllowlist:[{from:"openai",to:"gemini",capability:"chat"}],providers:[openai,gemini],clock:()=>now,failureThreshold:1,cooldownMs:1000,fetchImpl:async(url)=>{
   calls++;
   if(String(url).includes("api.example.test")) return {ok:false,status:503};
   return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"ok"}]}}]})};
@@ -92,7 +92,7 @@ test("rejects insecure endpoints and malformed provider config",()=>{
 });
 
 test("falls back after a provider timeout",async()=>{
- const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],timeoutMs:100,fetchImpl:async(url,opts)=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,fallbackAllowlist:[{from:"openai",to:"gemini",capability:"chat"}],providers:[openai,gemini],timeoutMs:100,fetchImpl:async(url,opts)=>{
   if(String(url).includes("api.example.test")) return new Promise((resolve,reject)=>{
    opts.signal.addEventListener("abort",()=>reject(opts.signal.reason),{once:true});
   });
@@ -148,4 +148,17 @@ test("duplicate request rejection prevents provider fallback",async()=>{
  const router=createMultiProviderRouter({usageGuard:guard,providers:[openai,gemini],fetchImpl:async()=>{calls++;return {ok:true,json:async()=>({choices:[{message:{content:"should not run"}}]})};}});
  await assert.rejects(router.complete({messages,requestId:"same-request"}),/fallback is blocked/);
  assert.equal(calls,0);
+});
+
+test("does not fail over without an explicit transition allowlist",async()=>{
+ let calls=0;
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],fetchImpl:async(url)=>{
+  calls++;if(String(url).includes("api.example.test"))return {ok:false,status:503};
+  return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"must not be called"}]}}]})};
+ }});
+ await assert.rejects(router.complete({messages}),/All eligible/);
+ assert.equal(calls,1);
+});
+test("rejects fallback rules referencing unknown providers",()=>{
+ assert.throws(()=>createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai],fallbackAllowlist:[{from:"openai",to:"unknown",capability:"chat"}]}),/configured providers/);
 });
