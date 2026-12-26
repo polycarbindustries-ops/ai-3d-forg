@@ -3,8 +3,6 @@ on:
   push:
     branches:
       - titan-v50/task-74-20-task-batch-orchestrator
-    paths:
-      - ".github/workflows/task114-133-product-foundations.yml"
   workflow_dispatch:
 jobs:
   isolated-task-tests:
