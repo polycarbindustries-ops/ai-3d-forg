@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {pbrControls} from "../../www/js/viewer/task149.js";test("149 bounds PBR controls",()=>{assert.equal(pbrControls({metalness:.8}).metalness,.8);assert.throws(()=>pbrControls({ior:3}));});
