@@ -129,6 +129,7 @@ export function createMultiProviderRouter({
   timeoutMs = DEFAULT_TIMEOUT_MS,
   failureThreshold = 2,
   cooldownMs = 30000,
+  fallbackAllowlist = [],
   usageGuard
 } = {}) {
   if (typeof fetchImpl !== "function") throw new TypeError("fetch implementation is required.");
@@ -136,6 +137,17 @@ export function createMultiProviderRouter({
   if (!Number.isSafeInteger(failureThreshold) || failureThreshold < 1 || failureThreshold > 10) throw new RangeError("failureThreshold must be between 1 and 10.");
   if (!Number.isSafeInteger(cooldownMs) || cooldownMs < 1000 || cooldownMs > 300000) throw new RangeError("cooldownMs must be between 1s and 5m.");
   const configured = normalizeProviders(providers);
+  if (!Array.isArray(fallbackAllowlist) || fallbackAllowlist.length > 100) throw new TypeError("fallbackAllowlist must be a bounded array.");
+  const configuredIds = new Set(configured.map(p => p.id));
+  const fallbackTransitions = new Set(fallbackAllowlist.map(rule => {
+    const from = requiredString(rule?.from, "Fallback source", 64);
+    const to = requiredString(rule?.to, "Fallback target", 64);
+    const capability = requiredString(rule?.capability, "Fallback capability", 40);
+    if (!configuredIds.has(from) || !configuredIds.has(to) || from === to || !/^[a-z0-9._-]{1,40}$/i.test(capability)) {
+      throw new TypeError("Fallback rules must reference distinct configured providers and a valid capability.");
+    }
+    return from + "->" + to + ":" + capability;
+  }));
   const health = new Map(configured.map(p => [p.id, { failures: 0, openUntil: 0 }]));
 
   function listProviders() {
@@ -167,6 +179,13 @@ export function createMultiProviderRouter({
     const promptChars = normalizedMessages.reduce((sum, message) => sum + message.content.length, 0);
     for (let i=0;i<candidates.length;i++) {
       const provider = candidates[i];
+      if (i > 0) {
+        const previous = candidates[i - 1];
+        if (!fallbackTransitions.has(previous.id + "->" + provider.id + ":" + capability)) {
+          errors.push({ provider: provider.id, message: "Explicit provider fallback policy denied this transition." });
+          break;
+        }
+      }
       const reservation = await usageGuard.reserve({
         providerId: provider.id, requestId: requestId + "." + provider.id, promptChars,
         maxOutputTokens
