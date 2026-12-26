@@ -49,15 +49,19 @@ test("route security revokes the authenticated current session through injected 
 test("revocation store failure returns unavailable and authentication fails closed", async () => {
   const store = {
     async revoke() { throw new Error("database offline"); },
-    async isRevoked() { throw new Error("database offline"); }
+    async isRevoked() { return false; }
   };
   const security = createRouteSecurity({ env, clock: () => now + 1000, revocationStore: store });
   assert.deepEqual(await security.revokeCurrentSession(req(token())), {
     allowed: false, statusCode: 503, reason: "revocation-store-unavailable"
   });
-  // Authentication intentionally maps store lookup failures to a generic 401
-  // so database diagnostics are not disclosed to unauthenticated callers.
-  assert.deepEqual(await security.requireOwner(req(token())), {
+  const lookupFailure = createRouteSecurity({
+    env,
+    clock: () => now + 1000,
+    revocationStore: { async revoke() {}, async isRevoked() { throw new Error("database offline"); } }
+  });
+  // Authentication maps lookup failures to a generic 401 without exposing DB diagnostics.
+  assert.deepEqual(await lookupFailure.requireOwner(req(token())), {
     allowed: false, statusCode: 401, reason: "authentication-required"
   });
 });
