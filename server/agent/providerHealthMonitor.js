@@ -22,7 +22,7 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
   try{
    const result=await Promise.race([
     Promise.resolve().then(()=>probe({signal:controller.signal})),
-    new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort(new Error("Provider health probe timed out."));reject(new Error("probe_timeout"));},timeoutMs);})
+    new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort(new Error("Provider health probe timed out."));reject(new Error("Provider health probe timed out."));},timeoutMs);})
    ]);
    const healthy=result===true||result?.healthy===true;
    const record={providerId:provider.id,status:healthy?"healthy":"degraded",checkedAt:clock(),latencyMs:Math.max(0,clock()-started),reason:healthy?"ok":String(result?.reason||"probe_unhealthy").slice(0,120)};
