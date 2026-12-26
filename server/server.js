@@ -291,11 +291,16 @@ async function downloadModel(fileUrl, signal) {
   return buffer;
 }
 
-async function saveModel(buffer) {
+async function saveModel(buffer, signal) {
+  assertNotAborted(signal);
   const id = randomUUID();
   const filePath = path.join(os.tmpdir(), `${id}.glb`);
 
   await fsp.writeFile(filePath, buffer);
+  if (signal?.aborted) {
+    try { await fsp.unlink(filePath); } catch {}
+    throw new Error("Generation cancelled by TITAN Emergency Stop.");
+  }
 
   modelFiles.set(id, filePath);
 
@@ -340,11 +345,13 @@ function isQuotaOrSwitchableError(errorMessage = "") {
 }
 
 async function generateShapeModel(imageBlob, req, signal) {
+  assertNotAborted(signal);
   const client = await Client.connect(HF_SPACE, {
     hf_token: process.env.HF_TOKEN,
     token: process.env.HF_TOKEN
   });
 
+  assertNotAborted(signal);
   console.log(`Calling ${HF_SPACE} /shape_generation...`);
 
   const result = await client.predict("/shape_generation", {
@@ -378,7 +385,7 @@ async function generateShapeModel(imageBlob, req, signal) {
 
   const modelBuffer = await downloadModel(fileUrl, signal);
   assertNotAborted(signal);
-  const modelId = await saveModel(modelBuffer);
+  const modelId = await saveModel(modelBuffer, signal);
   const modelUrl = buildModelUrl(req, modelId);
 
   console.log(
@@ -396,11 +403,13 @@ async function generateShapeModel(imageBlob, req, signal) {
 }
 
 async function generateTexturedModel(imageBlob, req, signal) {
+  assertNotAborted(signal);
   const client = await Client.connect(HF_TEXTURED_SPACE, {
     hf_token: process.env.HF_TOKEN,
     token: process.env.HF_TOKEN
   });
 
+  assertNotAborted(signal);
   console.log(`Calling ${HF_TEXTURED_SPACE} /generation_all...`);
 
   const result = await client.predict("/generation_all", {
@@ -433,7 +442,7 @@ async function generateTexturedModel(imageBlob, req, signal) {
 
   const modelBuffer = await downloadModel(fileUrl, signal);
   assertNotAborted(signal);
-  const modelId = await saveModel(modelBuffer);
+  const modelId = await saveModel(modelBuffer, signal);
   const modelUrl = buildModelUrl(req, modelId);
 
   console.log(
