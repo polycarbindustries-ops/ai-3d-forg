@@ -20,5 +20,6 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/postgresAutonomousJobQueue.test.js
       - run: npm test
       - run: npm run build
