@@ -8,6 +8,14 @@ if (panel) {
   const audit = document.getElementById("titanAuditLog");
   const grantScope = document.getElementById("titanGrantScope");
   const grantMinutes = document.getElementById("titanGrantMinutes");
+  const providerId = document.getElementById("titanProviderId");
+  const providerEnabled = document.getElementById("titanProviderEnabled");
+  const providerRequests = document.getElementById("titanProviderRequests");
+  const providerTokens = document.getElementById("titanProviderTokens");
+  const providerCost = document.getElementById("titanProviderCost");
+  const providerInputRate = document.getElementById("titanProviderInputRate");
+  const providerOutputRate = document.getElementById("titanProviderOutputRate");
+  const providerUsage = document.getElementById("titanProviderUsage");
 
   function status(message, error = false) {
     sessionStatus.textContent = message;
