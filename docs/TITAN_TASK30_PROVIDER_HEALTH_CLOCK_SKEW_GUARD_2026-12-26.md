@@ -23,4 +23,4 @@ Fail closed when a provider health timestamp is in the future relative to the mo
 - Strict health gating continues to require the exact status `healthy`; `stale` is excluded.
 
 ## Verification
-Final-head GitHub Actions verification pending after the permanent-invalidation refinement. Task is not complete until the latest branch commit passes tests and build.
+Final branch-head GitHub Actions run `51937990234` succeeded: 144/144 tests passed, 0 failed, and `npm run build` completed successfully. The run included the permanent-invalidation refinement and the Task 30 documentation commit.
