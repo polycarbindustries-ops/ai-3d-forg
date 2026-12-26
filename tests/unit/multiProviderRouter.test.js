@@ -141,3 +141,11 @@ test("passes a stable provider-scoped idempotency key to usage reservation",asyn
  assert.equal(seen.requestId,"job-123.openai");
  await assert.rejects(router.complete({messages,requestId:"bad key"}),/safe idempotency key/);
 });
+
+test("duplicate request rejection prevents provider fallback",async()=>{
+ let calls=0;
+ const guard={reserve:async()=>({allowed:false,reason:"duplicate_request_id"}),settle:async()=>true,release:async()=>true};
+ const router=createMultiProviderRouter({usageGuard:guard,providers:[openai,gemini],fetchImpl:async()=>{calls++;return {ok:true,json:async()=>({choices:[{message:{content:"should not run"}}]})};}});
+ await assert.rejects(router.complete({messages,requestId:"same-request"}),/fallback is blocked/);
+ assert.equal(calls,0);
+});
