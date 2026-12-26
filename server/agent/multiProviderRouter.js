@@ -51,14 +51,15 @@ function normalizeProviders(providers) {
 function normalizeMessages(messages) {
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > 40) throw new TypeError("messages must contain 1 to 40 entries.");
   let total = 0;
-  return messages.map((message) => {
+  const normalized = messages.map((message) => {
     const role = message?.role;
     if (!["system", "user", "assistant"].includes(role)) throw new TypeError("Unsupported chat message role.");
     const content = requiredString(message.content, "Message content", MAX_PROMPT_CHARS);
     total += content.length;
     return { role, content };
-  }).filter((message) => message.role !== "system" || message.content);
+  });
   if (total > MAX_PROMPT_CHARS) throw new RangeError("Combined prompt exceeds 20000 characters.");
+  return normalized;
 }
 
 function retryable(error) {
