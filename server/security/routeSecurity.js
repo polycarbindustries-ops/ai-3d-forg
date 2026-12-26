@@ -7,20 +7,22 @@ export const ROUTE_SCOPES = Object.freeze({
   modelDownload: Object.freeze({ action: "model.download", resource: "3d-models", operation: "read" })
 });
 
-export function createRouteSecurity({ env = process.env, clock } = {}) {
+export function createRouteSecurity({ env = process.env, clock, revocationStore } = {}) {
   let runtime = null;
   let control = null;
   let configurationError = null;
 
   try {
-    runtime = createRuntimeAuth(env, clock ? { clock } : {});
+    runtime = createRuntimeAuth(env, {
+      ...(clock ? { clock } : {}),
+      ...(revocationStore ? { revocationStore } : {})
+    });
     control = createControlPlane({
       ownerSubject: runtime.ownerSubject,
       authenticate: runtime.authenticate,
       ...(clock ? { clock } : {})
     });
   } catch (error) {
-    // Do not log or return configuration values; the error contains names only.
     configurationError = error instanceof Error ? error.message : "Invalid authentication configuration.";
   }
 
@@ -45,10 +47,8 @@ export function createRouteSecurity({ env = process.env, clock } = {}) {
   async function beginAction(req, routeKey) {
     const owner = await requireOwner(req);
     if (!owner.allowed) return owner;
-
     const scope = ROUTE_SCOPES[routeKey];
     if (!scope) return { allowed: false, statusCode: 404, reason: "unknown-protected-route" };
-
     const execution = await control.beginAction(owner.context, scope);
     if (!execution.allowed) {
       const statusCode =
@@ -57,6 +57,23 @@ export function createRouteSecurity({ env = process.env, clock } = {}) {
       return { ...execution, statusCode };
     }
     return execution;
+  }
+
+  async function revokeCurrentSession(req) {
+    if (!runtime || !control) {
+      return { allowed: false, statusCode: 503, reason: "authentication-not-configured" };
+    }
+    if (!runtime.revocationEnabled || !revocationStore) {
+      return { allowed: false, statusCode: 503, reason: "durable-revocation-not-configured" };
+    }
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    try {
+      await revocationStore.revoke(owner.principal.tokenId, owner.principal.expiresAt);
+      return { allowed: true, statusCode: 200 };
+    } catch {
+      return { allowed: false, statusCode: 503, reason: "revocation-store-unavailable" };
+    }
   }
 
   async function grantPermission(req, routeKey, ttlMs) {
@@ -92,7 +109,7 @@ export function createRouteSecurity({ env = process.env, clock } = {}) {
   async function getOwnerStatus(req) {
     const owner = await requireOwner(req);
     if (!owner.allowed) return owner;
-    return { allowed: true, statusCode: 200, status: control.getStatus() };
+    return { allowed: true, statusCode: 200, status: control.getStatus(), revocationEnabled: runtime.revocationEnabled };
   }
 
   async function getOwnerAudit(req) {
@@ -106,6 +123,7 @@ export function createRouteSecurity({ env = process.env, clock } = {}) {
     configurationError: () => configurationError,
     requireOwner,
     beginAction,
+    revokeCurrentSession,
     grantPermission,
     revokePermission,
     emergencyStop,
