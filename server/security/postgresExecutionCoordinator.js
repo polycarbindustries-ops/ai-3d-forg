@@ -16,6 +16,7 @@ const FINISH = `UPDATE titan_execution_leases SET state=$2,finished_at=$3
 WHERE id=$1 AND state='active'`;
 const ACTIVE_COUNT = `SELECT COUNT(*)::int AS count FROM titan_execution_leases WHERE state='active'`;
 const RESET_STOP = `UPDATE titan_emergency_state SET stopped=FALSE,reason=NULL,stopped_at=NULL WHERE id=1`;
+const REAP_STALE = "UPDATE titan_execution_leases SET state='failed',finished_at=$1,cancel_requested=TRUE WHERE state='active' AND heartbeat_at<$2";
 
 async function withTransaction(pool, work) {
  const client=await pool.connect();
@@ -30,13 +31,15 @@ async function withTransaction(pool, work) {
  } finally { client.release(); }
 }
 
-export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID(),clock=()=>Date.now()}={}) {
+export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID(),clock=()=>Date.now(),leaseTimeoutMs=30000}={}) {
  if(!pool||typeof pool.connect!=="function") throw new TypeError("A PostgreSQL pool with connect() is required.");
  if(typeof instanceId!=="string"||!instanceId.trim()||instanceId.length>160) throw new TypeError("instanceId must be a non-empty value up to 160 characters.");
+ if(!Number.isFinite(leaseTimeoutMs)||leaseTimeoutMs<5000) throw new TypeError("leaseTimeoutMs must be at least 5000 milliseconds.");
  return Object.freeze({
   async admit({grantId,now=clock()}={}) {
    if(typeof grantId!=="string"||!grantId) throw new TypeError("grantId is required.");
    return withTransaction(pool,async client=>{
+    await client.query(REAP_STALE,[now,now-leaseTimeoutMs]);
     const latch=await client.query(SELECT_STOP);
     if(latch.rows?.[0]?.stopped) return {allowed:false,reason:"emergency-stop-active"};
     const grant=await client.query(SELECT_GRANT,[grantId,now]);
@@ -54,6 +57,10 @@ export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID()
     return {stopped:true,cancellationRequests:result.rowCount||0};
    });
   },
+  async reapStale(at=clock()) {
+   const result=await pool.query(REAP_STALE,[at,at-leaseTimeoutMs]);
+   return result.rowCount||0;
+  },
   async isCancellationRequested(executionId) {
    const result=await pool.query(CHECK_CANCEL,[executionId]);
    const row=result.rows?.[0];
@@ -70,6 +77,8 @@ export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID()
   },
   async resetStop() {
    return withTransaction(pool,async client=>{
+    const now=clock();
+    await client.query(REAP_STALE,[now,now-leaseTimeoutMs]);
     await client.query(SELECT_STOP);
     const active=await client.query(ACTIVE_COUNT);
     if(Number(active.rows?.[0]?.count||0)>0) return {allowed:false,reason:"active-executions-must-finish"};
