@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {transformGizmoPolicy} from "../../www/js/viewer/task139.js";test("139 gizmo supports known modes only",()=>{assert.equal(transformGizmoPolicy().mode,"translate");assert.equal(transformGizmoPolicy({mode:"rotate"}).mode,"rotate");assert.throws(()=>transformGizmoPolicy({mode:"teleport"}));});
