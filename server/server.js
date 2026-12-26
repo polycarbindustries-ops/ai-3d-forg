@@ -399,11 +399,25 @@ async function generateTexturedModel(imageBlob, req) {
   };
 }
 
+async function generateMockModel(req, textured = false) {
+  const mockResult = await createMockProvider().generate({ textured });
+  const modelId = await saveModel(mockResult.buffer);
+  return {
+    success: true,
+    modelUrl: buildModelUrl(req, modelId),
+    provider: mockResult.provider,
+    endpoint: mockResult.endpoint,
+    textured: mockResult.textured,
+    format: mockResult.format
+  };
+}
+
 async function generateWithAutoFallback(
   imageBlob,
   req,
   preferTextured = true
 ) {
+  if (MOCK_PROVIDER_ENABLED) return generateMockModel(req, preferTextured);
   if (!preferTextured) {
     return generateShapeModel(imageBlob, req);
   }
