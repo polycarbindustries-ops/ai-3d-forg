@@ -131,10 +131,13 @@ export function createMultiAgentOrchestrator({
             if (controller.signal.aborted) abortTask();
             let timeout;
             try {
-              const work = Promise.resolve().then(() => executeAgent({
+              const work = Promise.resolve().then(() => {
+                if (taskController.signal.aborted) throw taskController.signal.reason || new Error("Task cancelled.");
+                return executeAgent({
                 role: task.role, task: task.task, inputs, context,
                 signal: taskController.signal, taskId: task.id
-              }));
+              });
+              });
               const timed = new Promise((_, reject) => {
                 timeout = setTimeout(() => {
                   taskController.abort(new Error("Agent task timed out."));
