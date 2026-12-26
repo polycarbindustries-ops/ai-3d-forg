@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {uvMetadata} from "../../www/js/viewer/task151.js";test("151 validates UV mapping",()=>{assert.equal(uvMetadata().channel,0);assert.deepEqual(uvMetadata({repeat:[2,3]}).repeat,[2,3]);assert.throws(()=>uvMetadata({channel:9}));});
