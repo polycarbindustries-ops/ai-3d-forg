@@ -1,0 +1,2 @@
+export function gridHelperOptions({size=10,divisions=20,majorColor=0x52647a,minorColor=0x293747}={}){if(!Number.isFinite(size)||size<=0||size>10000||!Number.isInteger(divisions)||divisions<1||divisions>1000||![majorColor,minorColor].every(v=>Number.isInteger(v)&&v>=0&&v<=0xffffff))throw new TypeError("invalid grid options");return {size,divisions,majorColor,minorColor};}
+export function axisHelperOptions(size=5){if(!Number.isFinite(size)||size<=0||size>10000)throw new TypeError("invalid axis size");return {size,axes:["x","y","z"]};}
