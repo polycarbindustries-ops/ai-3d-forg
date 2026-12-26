@@ -56,6 +56,7 @@
         <select id="titanGrantScope">
           <option value="agentPlan">AI Agent planning</option>
           <option value="modelGenerate">3D model generation</option>
+          <option value="marketResearch">Market intelligence research</option>
         </select>
         <label class="field-label" for="titanGrantMinutes">Duration (minutes, maximum 1440)</label>
         <input id="titanGrantMinutes" type="number" min="1" max="1440" value="15" />
@@ -86,6 +87,16 @@
         <pre id="titanProviderUsage" class="security-output">No usage loaded.</pre>
         <h4>Recent audit events</h4>
         <pre id="titanAuditLog" class="security-output">Sign in and refresh to view events.</pre>
+      </section>
+
+      <section id="marketIntelligencePanel" class="card studio-panel" aria-labelledby="marketIntelligenceTitle">
+        <div class="panel-header"><h3 id="marketIntelligenceTitle">Market Intelligence</h3><span class="chip-info">Public signals</span></div>
+        <p class="field-hint">Research runs only when you submit a query. Uses public metadata from official platform APIs; no private analytics or app-store scraping.</p>
+        <label class="field-label" for="marketIntelligenceQuery">Software, app or product category</label>
+        <input id="marketIntelligenceQuery" type="text" maxlength="100" placeholder="Example: 3D model editor" />
+        <button id="marketIntelligenceSearchBtn" class="primary-action-btn" type="button">RESEARCH PUBLIC MARKET SIGNALS</button>
+        <p id="marketIntelligenceStatus" class="status-text" role="status" aria-live="polite">Sign in as owner and grant temporary Market Intelligence permission to begin.</p>
+        <div id="marketIntelligenceReport" class="security-output" aria-live="polite">No research performed.</div>
       </section>
 
       <section id="textTo3DPanel" class="card studio-panel" aria-labelledby="textStudioTitle">
@@ -203,6 +214,7 @@
   </div>
 
   <script type="module" src="./www/js/security-panel.js"></script>
+  <script type="module" src="./www/js/market-intelligence.js"></script>
   <script type="module" src="./www/js/app.js"></script>
   <script type="module" src="./www/js/agent.js"></script>
 </body>
