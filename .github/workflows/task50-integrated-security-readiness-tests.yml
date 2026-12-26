@@ -1,0 +1,24 @@
+name: Task 50 Integrated Security Readiness Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-50-integrated-security-readiness
+    paths:
+      - "server/security/**"
+      - "tests/unit/**"
+      - "tests/integration/**"
+      - ".github/workflows/task50-integrated-security-readiness-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  integrated-security-readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
