@@ -1,3 +1,5 @@
+import net from "node:net";
+
 const ID = /^[a-z0-9][a-z0-9._-]{2,63}$/;
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -54,7 +56,7 @@ export function validatePluginManifest(input) {
   if (!plainObject(input.source)) throw new TypeError("Source provenance is required.");
   let sourceUrl;
   try { sourceUrl = new URL(boundedText(input.source.url, 2048, "source.url")); } catch { throw new TypeError("Source URL is invalid."); }
-  if (sourceUrl.protocol !== "https:" || sourceUrl.username || sourceUrl.password || sourceUrl.port) throw new TypeError("Plugin source must be HTTPS without credentials or nonstandard ports.");
+  if (sourceUrl.protocol !== "https:" || sourceUrl.username || sourceUrl.password || sourceUrl.port || net.isIP(sourceUrl.hostname) || sourceUrl.hostname === "localhost" || sourceUrl.hostname.endsWith(".localhost") || sourceUrl.hostname.endsWith(".local")) throw new TypeError("Plugin source must be a public HTTPS hostname without credentials or nonstandard ports.");
   const license = boundedText(input.license, 80, "license");
   const contentSha256 = boundedText(input.contentSha256, 64, "contentSha256");
   if (!SHA256.test(contentSha256)) throw new TypeError("A SHA-256 content digest is required.");
@@ -92,7 +94,7 @@ export function validatePluginManifest(input) {
   return Object.freeze({
     schemaVersion: 1, pluginId, version, name, description,
     publisher: Object.freeze(publisher),
-    source: Object.freeze({ url: sourceUrl.toString(), commit: boundedText(input.source.commit, 7, "source.commit") }),
+    source: Object.freeze({ url: sourceUrl.toString(), commit: (() => { const commit = boundedText(input.source.commit, 7, "source.commit"); if (!/^[a-f0-9]{7,64}$/i.test(commit)) throw new TypeError("Source commit must be a hexadecimal Git revision."); return commit; })() }),
     license, contentSha256, signature: Object.freeze(signature),
     dependencies: Object.freeze(dependencies),
     requestedCapabilities: Object.freeze(requestedCapabilities),
