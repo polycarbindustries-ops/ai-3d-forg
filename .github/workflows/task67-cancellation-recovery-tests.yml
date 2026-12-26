@@ -1,0 +1,23 @@
+name: Task 67 Cancellation Recovery
+on:
+  push:
+    branches:
+      - titan-v50/task-67-cancellation-recovery
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/cancellationRecovery.test.js
+      - run: npm test
+      - run: npm run build
