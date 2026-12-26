@@ -70,14 +70,18 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
  function getStatus(){
   const now=clock();
   return configured.map(provider=>{
-   const current=state.get(provider.id);
+   let current=state.get(provider.id);
    const clockSkew=Number.isSafeInteger(current.checkedAt)&&current.checkedAt>now;
-   const stale=!current.checkedAt||clockSkew||now-current.checkedAt>staleAfterMs;
+   if(clockSkew){
+    current={...current,status:"unknown",checkedAt:0,reason:"health_data_clock_skew"};
+    state.set(provider.id,current);
+   }
+   const stale=!current.checkedAt||now-current.checkedAt>staleAfterMs;
    return {
     providerId:provider.id,enabled:provider.enabled,
     status:stale?"stale":current.status,checkedAt:current.checkedAt,
     latencyMs:current.latencyMs,
-    reason:clockSkew?"health_data_clock_skew":stale?"health_data_stale":current.reason
+    reason:current.reason==="health_data_clock_skew"?"health_data_clock_skew":stale?"health_data_stale":current.reason
    };
   });
  }
