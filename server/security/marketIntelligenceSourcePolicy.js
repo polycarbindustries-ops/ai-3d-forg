@@ -63,9 +63,10 @@ export function authorizeMarketSourceRequest(source, request, now = Date.now()) 
     if (!object(consent) || consent.sourceId !== source.sourceId || consent.revoked === true || consent.purpose !== "market_research" || !Number.isSafeInteger(consent.expiresAt) || consent.expiresAt <= now) return Object.freeze({ allowed: false, reason: "valid-purpose-specific-consent-required" });
   }
   if (request.category !== source.category) return Object.freeze({ allowed: false, reason: "source-category-mismatch" });
+  if (!Number.isSafeInteger(request.requestsInCurrentHour) || request.requestsInCurrentHour < 0 || request.requestsInCurrentHour >= source.quotas.requestsPerHour) return Object.freeze({ allowed: false, reason: "request-quota-exceeded" });
   if (!Number.isSafeInteger(request.recordCount) || request.recordCount < 1 || request.recordCount > source.quotas.maxRecords) return Object.freeze({ allowed: false, reason: "record-quota-exceeded" });
   if (!Number.isSafeInteger(request.responseBytes) || request.responseBytes < 0 || request.responseBytes > source.quotas.maxBytes) return Object.freeze({ allowed: false, reason: "byte-quota-exceeded" });
-  return Object.freeze({ allowed: true, humanReviewRequired: true, trainingEligible: false, sourceId: source.sourceId, license: source.license });
+  return Object.freeze({ allowed: true, fetchEnabled: false, humanReviewRequired: true, trainingEligible: false, sourceId: source.sourceId, license: source.license });
 }
 
 export function createMarketSourceProvenance(source, { retrievedAt, requestId, content } = {}) {
