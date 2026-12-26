@@ -1,0 +1,1 @@
+export function selectObject(current,id,{toggle=false}={}){if(id!==null&&(typeof id!=="string"||!id.trim()))throw new TypeError("invalid selection id");const set=new Set(current||[]);if(id===null)return [];if(toggle&&set.has(id))set.delete(id);else{if(!toggle)set.clear();set.add(id);}return [...set];}
