@@ -1,0 +1,1 @@
+export function summarizeRuns(runs = []) { if(!Array.isArray(runs)) return {total:0,passed:0,failed:0,passRate:0}; const total=runs.length,passed=runs.filter(r=>r?.status==="passed").length,failed=runs.filter(r=>r?.status==="failed").length; return {total,passed,failed,passRate:total?passed/total:0}; }
