@@ -1,0 +1,25 @@
+name: Task 78 Policy Tests
+on:
+  push:
+    branches: ["titan-v50/task-78-assessment-rubric-engine"]
+  pull_request:
+    branches: ["titan-v50/task-78-assessment-rubric-engine"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: task78-policy-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/task78Policy.test.js
+      - run: npm test
+      - run: npm run build
