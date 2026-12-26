@@ -12,7 +12,7 @@ test("Image-to-3D studio exposes accessible compute profiles and feedback", () =
   assert.match(html, /value="balanced"/);
   assert.match(html, /value="lightweight"/);
   assert.match(html, /value="original"/);
-  assert.match(html, /id="imageOptimizationStatus" role="status" aria-live="polite"/);
+  assert.match(html, /id="imageOptimizationStatus"[^>]*role="status"[^>]*aria-live="polite"/);
 });
 
 test("both image generation paths use the shared local optimizer", () => {
