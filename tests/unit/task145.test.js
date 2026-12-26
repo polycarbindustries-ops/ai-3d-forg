@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {gridHelperOptions,axisHelperOptions} from "../../www/js/viewer/task145.js";test("145 validates grid and axes",()=>{assert.equal(gridHelperOptions().divisions,20);assert.deepEqual(axisHelperOptions().axes,["x","y","z"]);assert.throws(()=>gridHelperOptions({divisions:0}));});
