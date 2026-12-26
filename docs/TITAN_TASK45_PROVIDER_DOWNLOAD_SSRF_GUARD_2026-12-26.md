@@ -26,4 +26,4 @@ Harden server-side model downloads returned by the Hugging Face/Gradio generatio
 - No secrets, paid services, production environment changes, merges, or deployments were used.
 
 ## Verification
-Pending GitHub Actions run for this branch. Record the final run ID and result after CI completes.
+Final GitHub Actions run: `51949319366` — success. All unit/integration tests passed and `npm run build` succeeded.
