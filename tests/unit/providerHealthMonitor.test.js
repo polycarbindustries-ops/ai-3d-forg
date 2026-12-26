@@ -106,3 +106,18 @@ test("fails closed when the system clock moves behind a previously healthy probe
  assert.equal(status.status,"stale");
  assert.equal(status.reason,"health_data_clock_skew");
 });
+
+test("future-dated healthy snapshots do not become healthy when the clock catches up",async()=>{
+ let now=4000;
+ const monitor=createProviderHealthMonitor({
+  providers:[{id:"openai"}],
+  store:{loadAll:async()=>[{providerId:"openai",status:"healthy",checkedAt:5000,latencyMs:10,reason:"ok"}],save:async()=>{}},
+  clock:()=>now
+ });
+ await monitor.initialize();
+ assert.equal(monitor.getStatus()[0].status,"stale");
+ now=5000;
+ const [status]=monitor.getStatus();
+ assert.equal(status.status,"stale");
+ assert.equal(status.reason,"health_data_clock_skew");
+});
