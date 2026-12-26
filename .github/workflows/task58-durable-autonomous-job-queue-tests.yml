@@ -1,0 +1,24 @@
+name: Task 58 Durable Autonomous Job Queue Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-58-durable-autonomous-job-queue
+    paths:
+      - "server/security/postgresAutonomousJobQueue.js"
+      - "server/security/migrations/011_titan_autonomous_jobs.sql"
+      - "tests/unit/postgresAutonomousJobQueue.test.js"
+      - ".github/workflows/task58-durable-autonomous-job-queue-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  task58:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
