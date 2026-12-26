@@ -30,8 +30,15 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
  async function persist(record,version){
   if(!store)return record;
   try{
-   await store.save({...record});
-   return checkVersions.get(record.providerId)===version?record:state.get(record.providerId);
+   const saved=await store.save({...record});
+   if(checkVersions.get(record.providerId)!==version)return state.get(record.providerId);
+   if(saved&&typeof saved==="object"){
+    const persisted=normalizeStoredRecord(saved,new Set(configured.map(provider=>provider.id)));
+    if(!persisted||persisted.providerId!==record.providerId)throw new Error("Persisted provider health result is invalid.");
+    state.set(record.providerId,persisted);
+    return persisted;
+   }
+   return record;
   }catch{
    if(checkVersions.get(record.providerId)!==version)return state.get(record.providerId);
    const failed={...record,status:"unavailable",reason:"health_persistence_failed"};
