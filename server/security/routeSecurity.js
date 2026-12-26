@@ -131,6 +131,14 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     } catch { return { allowed: false, statusCode: 400, reason: "provider-budget-invalid-or-database-unavailable" }; }
   }
 
+  async function getStaleProviderReservations(req, providerId, olderThanMs) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    if (!usageMeter) return { allowed: false, statusCode: 503, reason: "provider-usage-database-not-configured" };
+    try { return { allowed: true, statusCode: 200, reservations: await usageMeter.getStaleReservations(providerId, olderThanMs) }; }
+    catch { return { allowed: false, statusCode: 400, reason: "stale-reservation-query-invalid-or-unavailable" }; }
+  }
+
   async function getProviderUsage(req, providerId) {
     const owner = await requireOwner(req);
     if (!owner.allowed) return owner;
