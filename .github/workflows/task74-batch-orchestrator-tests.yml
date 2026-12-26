@@ -1,4 +1,4 @@
-name: Task 74 Batch Orchestrator Tests
+name: TITAN 20-Task Parallel Validation
 on:
   push:
     branches: ["titan-v50/task-74-20-task-batch-orchestrator"]
@@ -7,20 +7,99 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 concurrency:
-  group: task74-batch-orchestrator-${{ github.ref }}
+  group: titan-20-task-validation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  task-matrix:
+    name: "Task ${{ matrix.task }} validation"
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - task: 74
+            branch: "titan-v50/task-74-20-task-batch-orchestrator"
+            test: "tests/unit/taskBatchOrchestrator.test.js"
+          - task: 75
+            branch: "titan-v50/task-75-education-curriculum-graph"
+            test: "tests/unit/task75Policy.test.js"
+          - task: 76
+            branch: "titan-v50/task-76-lesson-provenance-licensing"
+            test: "tests/unit/task76Policy.test.js"
+          - task: 77
+            branch: "titan-v50/task-77-adaptive-learning-sequencer"
+            test: "tests/unit/task77Policy.test.js"
+          - task: 78
+            branch: "titan-v50/task-78-assessment-rubric-engine"
+            test: "tests/unit/task78Policy.test.js"
+          - task: 79
+            branch: "titan-v50/task-79-learner-progress-ledger"
+            test: "tests/unit/task79Policy.test.js"
+          - task: 80
+            branch: "titan-v50/task-80-educator-review-workflow"
+            test: "tests/unit/task80Policy.test.js"
+          - task: 81
+            branch: "titan-v50/task-81-accessibility-localization"
+            test: "tests/unit/task81Policy.test.js"
+          - task: 82
+            branch: "titan-v50/task-82-privacy-consent-policy"
+            test: "tests/unit/task82Policy.test.js"
+          - task: 83
+            branch: "titan-v50/task-83-knowledge-citation-registry"
+            test: "tests/unit/task83Policy.test.js"
+          - task: 84
+            branch: "titan-v50/task-84-project-workspace-templates"
+            test: "tests/unit/task84Policy.test.js"
+          - task: 85
+            branch: "titan-v50/task-85-ai-task-decomposition"
+            test: "tests/unit/task85Policy.test.js"
+          - task: 86
+            branch: "titan-v50/task-86-tool-capability-registry"
+            test: "tests/unit/task86Policy.test.js"
+          - task: 87
+            branch: "titan-v50/task-87-sandbox-execution-policy"
+            test: "tests/unit/task87Policy.test.js"
+          - task: 88
+            branch: "titan-v50/task-88-resource-quota-manager"
+            test: "tests/unit/task88Policy.test.js"
+          - task: 89
+            branch: "titan-v50/task-89-runner-observability-metrics"
+            test: "tests/unit/task89Policy.test.js"
+          - task: 90
+            branch: "titan-v50/task-90-failure-triage-retry"
+            test: "tests/unit/task90Policy.test.js"
+          - task: 91
+            branch: "titan-v50/task-91-integration-dependency-graph"
+            test: "tests/unit/task91Policy.test.js"
+          - task: 92
+            branch: "titan-v50/task-92-end-to-end-quality-gates"
+            test: "tests/unit/task92Policy.test.js"
+          - task: 93
+            branch: "titan-v50/task-93-release-readiness-scorecard"
+            test: "tests/unit/task93Policy.test.js"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated task tests
+        run: node --test "${{ matrix.test }}"
+  repository-validation:
+    needs: task-matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: titan-v50/task-74-20-task-batch-orchestrator
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - run: node --test tests/unit/taskBatchOrchestrator.test.js
       - run: npm test
       - run: npm run build
