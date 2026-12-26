@@ -14,7 +14,8 @@ test("provider URL policy rejects non-HTTPS, credentials, ports, IPs and unappro
     "https://demo.hf.space:8443/file",
     "https://127.0.0.1/file",
     "https://localhost/file",
-    "https://evil.example/file"
+    "https://hf.space.evil.example/file",
+    "https://evil-hf.space/file"
   ]) assert.throws(() => validateProviderUrl(url));
 });
 
