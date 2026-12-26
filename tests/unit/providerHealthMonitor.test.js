@@ -121,3 +121,27 @@ test("future-dated healthy snapshots do not become healthy when the clock catche
  assert.equal(status.status,"stale");
  assert.equal(status.reason,"health_data_clock_skew");
 });
+
+test("a late older probe cannot overwrite a newer in-memory health result",async()=>{
+ let calls=0,releaseFirst;
+ const firstGate=new Promise(resolve=>{releaseFirst=resolve;});
+ const monitor=createProviderHealthMonitor({
+  providers:[{id:"openai"}],
+  probes:{openai:async()=>{
+   calls++;
+   if(calls===1)return await firstGate;
+   return true;
+  }},
+  clock:()=>5000
+ });
+ const firstRun=monitor.runChecks();
+ await new Promise(resolve=>setImmediate(resolve));
+ const secondRun=monitor.runChecks();
+ const [second]=await secondRun;
+ assert.equal(second.status,"healthy");
+ releaseFirst({healthy:false,reason:"late_old_result"});
+ const [first]=await firstRun;
+ assert.equal(first.status,"healthy");
+ assert.equal(monitor.getStatus()[0].status,"healthy");
+ assert.equal(monitor.getStatus()[0].reason,"ok");
+});
