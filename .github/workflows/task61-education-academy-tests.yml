@@ -1,0 +1,29 @@
+name: Task 61 Education Academy Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-61-education-academy
+    paths:
+      - "server/agent/educationLearningPath.js"
+      - "server/agent/educationProgressTracker.js"
+      - "tests/unit/educationLearningPath.test.js"
+      - "tests/unit/educationProgressTracker.test.js"
+      - "tests/unit/openDeveloperEcosystemRegistry.test.js"
+      - "tests/unit/liveOfficialMetadataConnector.test.js"
+      - "server/agent/liveOfficialMetadataConnector.js"
+      - ".github/workflows/task61-education-academy-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  task61:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/educationLearningPath.test.js tests/unit/educationProgressTracker.test.js tests/unit/openDeveloperEcosystemRegistry.test.js tests/unit/liveOfficialMetadataConnector.test.js
+      - run: npm test
+      - run: npm run build
