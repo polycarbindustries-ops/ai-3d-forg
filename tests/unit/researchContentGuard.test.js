@@ -14,17 +14,17 @@ test("rejects non-text, empty, oversized, and null-byte content", () => {
   assert.equal(inspectResearchText(null).reason, "text_input_required");
   assert.equal(inspectResearchText("  ").reason, "empty_content");
   assert.equal(inspectResearchText("12345", { maxBytes: 4 }).reason, "content_too_large");
-  assert.equal(inspectResearchText("bad\\0text").reason, "null_byte_prohibited");
+  assert.equal(inspectResearchText("bad\0text").reason, "null_byte_prohibited");
 });
 
 test("rejects unsafe control characters while allowing tabs and newlines", () => {
-  assert.equal(inspectResearchText("line 1\\nline 2\\tend").accepted, true);
-  assert.equal(inspectResearchText("hidden\\u0001control").reason, "control_characters_prohibited");
+  assert.equal(inspectResearchText("line 1\nline 2\tend").accepted, true);
+  assert.equal(inspectResearchText("hidden\u0001control").reason, "control_characters_prohibited");
 });
 
 test("normalizes unicode and line endings deterministically", () => {
-  const result = inspectResearchText("Cafe\\u0301\\r\\nmesh");
-  assert.equal(result.content, "Café\\nmesh");
+  const result = inspectResearchText("Cafe\u0301\r\nmesh");
+  assert.equal(result.content, "Café\nmesh");
 });
 
 test("quarantines common prompt-injection and exfiltration language for review", () => {
