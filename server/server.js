@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { buildAgentPlan } from "./agent/masterAgent.js";
 import { createRouteSecurity } from "./security/routeSecurity.js";
+import { createPostgresRevocationStore } from "./security/postgresRevocationStore.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -44,7 +45,19 @@ const MAX_MODEL_SIZE = 100 * 1024 * 1024;
 const MODEL_TTL = 15 * 60 * 1000;
 
 const modelFiles = new Map();
-const routeSecurity = createRouteSecurity();
+let revocationStore = null;
+if (process.env.TITAN_DATABASE_URL) {
+  const { Pool } = await import("pg");
+  const pool = new Pool({
+    connectionString: process.env.TITAN_DATABASE_URL,
+    max: 5,
+    connectionTimeoutMillis: 5000,
+    idleTimeoutMillis: 30000
+  });
+  pool.on("error", () => console.error("TITAN security database pool error."));
+  revocationStore = createPostgresRevocationStore({ pool });
+}
+const routeSecurity = createRouteSecurity({ revocationStore });
 
 function assertNotAborted(signal) {
   if (signal?.aborted) throw new Error("Generation cancelled by TITAN Emergency Stop.");
@@ -554,6 +567,13 @@ const server = http.createServer(async (req, res) => {
     const owner = await routeSecurity.requireOwner(req);
     if (!owner.allowed) return send(res, owner.statusCode, { success: false, error: owner.reason });
 
+    if (req.method === "POST" && url.pathname === "/api/admin/session/revoke") {
+      const result = await routeSecurity.revokeCurrentSession(req);
+      return send(res, result.statusCode, {
+        success: result.allowed,
+        ...(result.allowed ? { sessionRevoked: true } : { error: result.reason })
+      });
+    }
     if (req.method === "POST" && url.pathname === "/api/admin/permissions") {
       const body = await readBody(req, 16 * 1024);
       const result = await routeSecurity.grantPermission(req, body?.route, body?.ttlMs);
