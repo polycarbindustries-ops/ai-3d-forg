@@ -131,13 +131,28 @@ export function createMultiProviderRouter({
   cooldownMs = 30000,
   fallbackAllowlist = [],
   circuitBreakerStore,
-  usageGuard
+  usageGuard,
+  providerHealthMonitor,
+  providerHealthPolicy = "disabled"
 } = {}) {
   if (typeof fetchImpl !== "function") throw new TypeError("fetch implementation is required.");
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > MAX_TIMEOUT_MS) throw new RangeError("timeoutMs must be between 100ms and 60s.");
   if (!Number.isSafeInteger(failureThreshold) || failureThreshold < 1 || failureThreshold > 10) throw new RangeError("failureThreshold must be between 1 and 10.");
   if (!Number.isSafeInteger(cooldownMs) || cooldownMs < 1000 || cooldownMs > 300000) throw new RangeError("cooldownMs must be between 1s and 5m.");
   const configured = normalizeProviders(providers);
+  if (!["disabled", "require-healthy"].includes(providerHealthPolicy)) throw new TypeError("providerHealthPolicy must be disabled or require-healthy.");
+  if (providerHealthPolicy === "require-healthy" && (!providerHealthMonitor || typeof providerHealthMonitor.getStatus !== "function")) {
+    throw new TypeError("require-healthy policy needs a provider health monitor.");
+  }
+  function healthSnapshot() {
+    if (!providerHealthMonitor || typeof providerHealthMonitor.getStatus !== "function") return new Map();
+    const records = providerHealthMonitor.getStatus();
+    if (!Array.isArray(records)) throw new Error("Provider health status is invalid.");
+    return new Map(records.filter(item => item && typeof item.providerId === "string").map(item => [item.providerId, item.status]));
+  }
+  function healthAllows(providerId, snapshot) {
+    return providerHealthPolicy === "disabled" || snapshot.get(providerId) === "healthy";
+  }
   if (!Array.isArray(fallbackAllowlist) || fallbackAllowlist.length > 100) throw new TypeError("fallbackAllowlist must be a bounded array.");
   const configuredIds = new Set(configured.map(p => p.id));
   const fallbackTransitions = new Set(fallbackAllowlist.map(rule => {
@@ -155,7 +170,8 @@ export function createMultiProviderRouter({
     return configured.map(p => ({
       id: p.id, protocol: p.protocol, model: p.model,
       capabilities: [...p.capabilities], priority: p.priority,
-      enabled: p.enabled, circuitOpen: health.get(p.id).openUntil > clock()
+      enabled: p.enabled, circuitOpen: health.get(p.id).openUntil > clock(),
+      healthStatus: providerHealthPolicy === "disabled" ? "not-enforced" : (() => { try { return healthSnapshot().get(p.id) || "unknown"; } catch { return "unknown"; } })()
     }));
   }
 
@@ -171,10 +187,16 @@ export function createMultiProviderRouter({
     if (typeof temperature !== "number" || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new RangeError("temperature must be between 0 and 2.");
     if (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 1 || maxOutputTokens > MAX_OUTPUT_TOKENS) throw new RangeError("maxOutputTokens must be between 1 and 4096.");
     if (signal?.aborted) throw signal.reason || new Error("Request cancelled.");
-    const candidates = configured.filter(p => p.enabled && p.capabilities.includes(capability) && health.get(p.id).openUntil <= clock())
+    let providerHealth;
+    try { providerHealth = healthSnapshot(); }
+    catch (error) {
+      if (providerHealthPolicy === "require-healthy") throw new Error("Provider health unavailable; strict health policy blocked inference.");
+      providerHealth = new Map();
+    }
+    const candidates = configured.filter(p => p.enabled && p.capabilities.includes(capability) && health.get(p.id).openUntil <= clock() && healthAllows(p.id, providerHealth))
       .sort((a,b) => a.priority-b.priority || a.id.localeCompare(b.id));
     if (preferredProvider) candidates.sort((a,b) => (a.id===preferredProvider?-1:0)-(b.id===preferredProvider?-1:0));
-    if (!candidates.length) throw new Error("No healthy configured provider supports capability: " + capability);
+    if (!candidates.length) throw new Error("No provider passed enabled, capability, circuit-breaker and health policy checks for capability: " + capability);
     const errors = [];
     let budgetAllowed = false;
     const promptChars = normalizedMessages.reduce((sum, message) => sum + message.content.length, 0);
