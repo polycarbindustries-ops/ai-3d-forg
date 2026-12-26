@@ -5,7 +5,7 @@ on:
       - titan-v50/task-45-provider-download-ssrf-guard
     paths:
       - "server/**"
-      - "tests/unit/providerDownloadGuard.test.js"
+      - "tests/unit/**"
       - ".github/workflows/task45-provider-download-ssrf-guard-tests.yml"
       - "package.json"
 permissions:
