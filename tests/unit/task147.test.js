@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {materialSchema} from "../../www/js/viewer/task147.js";test("147 validates material properties",()=>{assert.equal(materialSchema({id:"m"}).roughness,1);assert.equal(materialSchema({id:"m",color:"#ABCDEF"}).color,"#abcdef");assert.throws(()=>materialSchema({id:"m",metalness:2}));});
