@@ -249,10 +249,7 @@ async function downloadModel(fileUrl) {
 
   const buffer = Buffer.concat(chunks);
 
-  if (
-    buffer.length < 12 ||
-    buffer.toString("ascii", 0, 4) !== "glTF"
-  ) {
+  if (!isValidGlbBuffer(buffer)) {
     throw new Error("Downloaded file is not a valid GLB model.");
   }
 
