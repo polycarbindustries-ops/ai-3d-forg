@@ -1,0 +1,26 @@
+name: TITAN Task 06 Authentication Tests
+
+on:
+  push:
+    branches:
+      - titan-v50/task-06-trusted-auth
+
+permissions:
+  contents: read
+
+jobs:
+  authentication-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Task 06 draft branch
+        uses: actions/checkout@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run complete Node test suite
+        run: npm test
+      - name: Verify frontend production build
+        run: npm run build
