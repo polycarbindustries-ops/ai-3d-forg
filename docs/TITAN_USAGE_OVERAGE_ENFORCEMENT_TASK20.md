@@ -1,7 +1,7 @@
 # TITAN BRAIN V50 — Task 20: Actual Usage Overage Enforcement
 
 Date: 2026-12-26
-Status: Implementation drafted; CI verification pending.
+Status: CI verified on final implementation code.
 
 ## Changes
 - Budget reservation totals now use actual input/output tokens and actual cost for settled rows, while still counting reserved estimates for in-flight rows.
@@ -19,4 +19,8 @@ Status: Implementation drafted; CI verification pending.
 - No live DB, provider calls, paid spend, secrets, Render config, main merge or deployment.
 
 ## Verification
-- Pending isolated GitHub Actions run.
+- Successful GitHub Actions run: `51930897199`.
+- `npm install --no-audit --no-fund`: passed.
+- `npm test`: 100/100 passed, 0 failed.
+- `npm run build`: passed (Vite 7.3.8; 1.22 seconds).
+- Successful code commit: `5f146eb6465acbec3cd2e18a3a41dcb7191765ef`.
