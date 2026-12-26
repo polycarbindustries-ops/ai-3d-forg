@@ -1,0 +1,117 @@
+import { titanApi } from "./apiClient.js";
+
+const panel = document.getElementById("titanSecurityPanel");
+if (panel) {
+  const tokenInput = document.getElementById("titanOwnerToken");
+  const sessionStatus = document.getElementById("titanSessionStatus");
+  const details = document.getElementById("titanSecurityDetails");
+  const audit = document.getElementById("titanAuditLog");
+  const grantScope = document.getElementById("titanGrantScope");
+  const grantMinutes = document.getElementById("titanGrantMinutes");
+
+  function status(message, error = false) {
+    sessionStatus.textContent = message;
+    sessionStatus.dataset.state = error ? "error" : "normal";
+  }
+
+  function renderDetails(data) {
+    details.textContent = [
+      `Emergency Stop: ${data.emergencyStopped ? "ACTIVE" : "OFF"}`,
+      `Active executions: ${data.activeExecutions ?? "—"}`,
+      `Permission grants: ${data.permissionCount ?? "—"}`,
+      data.stopReason ? `Stop reason: ${data.stopReason}` : ""
+    ].filter(Boolean).join("\\n");
+  }
+
+  async function loadStatus() {
+    const response = await titanApi.request("/api/admin/security/status");
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || `Status failed (${response.status}).`);
+    renderDetails(data);
+    status("Owner session authenticated.");
+  }
+
+  document.getElementById("titanSignInBtn")?.addEventListener("click", async () => {
+    try {
+      titanApi.setToken(tokenInput.value);
+      tokenInput.value = "";
+      await loadStatus();
+    } catch (error) {
+      titanApi.clearToken();
+      status(error.message, true);
+    }
+  });
+
+  document.getElementById("titanSignOutBtn")?.addEventListener("click", () => {
+    titanApi.clearToken();
+    details.textContent = "No active session.";
+    audit.textContent = "";
+    status("Signed out. Session token cleared from memory.");
+  });
+
+  document.getElementById("titanRefreshSecurityBtn")?.addEventListener("click", async () => {
+    try {
+      await loadStatus();
+      const response = await titanApi.request("/api/admin/security/audit");
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Audit request failed.");
+      audit.textContent = (data.audit || []).slice(-30).map((entry) =>
+        `${new Date(entry.at).toISOString()} · ${entry.type} · ${entry.reason || entry.event || entry.executionId || ""}`
+      ).join("\\n") || "No audit events.";
+    } catch (error) {
+      status(error.message, true);
+    }
+  });
+
+  document.getElementById("titanGrantBtn")?.addEventListener("click", async () => {
+    try {
+      const minutes = Number(grantMinutes.value);
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) throw new Error("Grant duration must be 1–1440 minutes.");
+      const response = await titanApi.request("/api/admin/permissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ route: grantScope.value, ttlMs: minutes * 60 * 1000 })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Permission grant failed.");
+      status(`Temporary permission granted for ${minutes} minute(s).`);
+      await loadStatus();
+    } catch (error) {
+      status(error.message, true);
+    }
+  });
+
+  document.getElementById("titanEmergencyStopBtn")?.addEventListener("click", async () => {
+    if (!window.confirm("Activate TITAN Emergency Stop? New protected work will be blocked.")) return;
+    try {
+      const response = await titanApi.request("/api/admin/emergency-stop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "Owner activated Emergency Stop from security panel." })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Emergency Stop failed.");
+      status("Emergency Stop activated.");
+      await loadStatus();
+    } catch (error) {
+      status(error.message, true);
+    }
+  });
+
+  document.getElementById("titanEmergencyResetBtn")?.addEventListener("click", async () => {
+    if (!window.confirm("Confirm that you have reviewed the situation and want to reset Emergency Stop?")) return;
+    try {
+      const response = await titanApi.request("/api/admin/emergency-stop/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acknowledged: true })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Emergency Stop reset failed.");
+      status("Emergency Stop reset.");
+      await loadStatus();
+    } catch (error) {
+      status(error.message, true);
+    }
+  });
+}
