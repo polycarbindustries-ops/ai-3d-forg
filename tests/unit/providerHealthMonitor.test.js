@@ -162,3 +162,33 @@ test("reconciles in-memory health with a newer authoritative persisted record",a
  assert.equal(status.reason,"health_data_clock_skew");
  assert.equal(status.checkedAt,0);
 });
+
+test("initialization is single-flight, idempotent, and precedes checks",async()=>{
+ let loads=0,releaseLoad;
+ const loadGate=new Promise(resolve=>{releaseLoad=resolve;});
+ const store={loadAll:async()=>{loads++;return await loadGate;},save:async record=>({...record})};
+ let now=2000;
+ const monitor=createProviderHealthMonitor({
+  providers:[{id:"openai"}],
+  probes:{openai:async()=>true},
+  store,
+  clock:()=>now
+ });
+ const firstInit=monitor.initialize();
+ const secondInit=monitor.initialize();
+ const checks=monitor.runChecks();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(loads,1);
+ releaseLoad([{providerId:"openai",status:"degraded",checkedAt:1000,latencyMs:20,reason:"restored"}]);
+ await Promise.all([firstInit,secondInit]);
+ const [result]=await checks;
+ assert.equal(result.status,"healthy");
+ assert.equal(result.checkedAt,2000);
+ now=2100;
+ await monitor.initialize();
+ assert.equal(loads,1);
+ const [status]=monitor.getStatus();
+ assert.equal(status.status,"healthy");
+ assert.equal(status.checkedAt,2000);
+ assert.equal(status.reason,"ok");
+});
