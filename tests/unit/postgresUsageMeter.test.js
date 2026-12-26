@@ -76,7 +76,7 @@ test("actual usage above any daily hard cap automatically suspends provider",asy
  assert.equal((await meter.reserve({providerId:"openai",promptChars:10,maxOutputTokens:10})).allowed,false);
 });
 test("settled actual usage, not reservation estimate, is charged against later reservations",async()=>{
- const pool=fakePool({maxTokens:500,maxCost:1000});
+ const pool=fakePool({maxTokens:320,maxCost:1000});
  const meter=createPostgresUsageMeter({pool});
  const r=await meter.reserve({providerId:"openai",promptChars:30,maxOutputTokens:20});
  await meter.settle({reservationId:r.reservationId,inputTokens:150,outputTokens:150});
