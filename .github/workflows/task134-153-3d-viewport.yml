@@ -1,0 +1,58 @@
+name: TITAN Tasks 134-153 3D Editor Foundations
+on:
+  push:
+    branches:
+      - titan-v50/task-134-three-renderer-bootstrap
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-task-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { task: 134, branch: titan-v50/task-134-three-renderer-bootstrap, test: tests/unit/task134.test.js }
+          - { task: 135, branch: titan-v50/task-135-scene-lifecycle-state-manager, test: tests/unit/task135.test.js }
+          - { task: 136, branch: titan-v50/task-136-viewport-canvas-controller, test: tests/unit/task136.test.js }
+          - { task: 137, branch: titan-v50/task-137-camera-model-defaults, test: tests/unit/task137.test.js }
+          - { task: 138, branch: titan-v50/task-138-orbit-pan-zoom-controls, test: tests/unit/task138.test.js }
+          - { task: 139, branch: titan-v50/task-139-transform-gizmo-policy, test: tests/unit/task139.test.js }
+          - { task: 140, branch: titan-v50/task-140-primitive-object-factory, test: tests/unit/task140.test.js }
+          - { task: 141, branch: titan-v50/task-141-scene-hierarchy-tree, test: tests/unit/task141.test.js }
+          - { task: 142, branch: titan-v50/task-142-object-selection-state, test: tests/unit/task142.test.js }
+          - { task: 143, branch: titan-v50/task-143-multi-select-group-selection, test: tests/unit/task143.test.js }
+          - { task: 144, branch: titan-v50/task-144-transform-grid-snapping, test: tests/unit/task144.test.js }
+          - { task: 145, branch: titan-v50/task-145-grid-axis-helpers, test: tests/unit/task145.test.js }
+          - { task: 146, branch: titan-v50/task-146-scene-object-metadata-schema, test: tests/unit/task146.test.js }
+          - { task: 147, branch: titan-v50/task-147-material-schema, test: tests/unit/task147.test.js }
+          - { task: 148, branch: titan-v50/task-148-material-editor-state, test: tests/unit/task148.test.js }
+          - { task: 149, branch: titan-v50/task-149-pbr-material-controls, test: tests/unit/task149.test.js }
+          - { task: 150, branch: titan-v50/task-150-texture-import-validation, test: tests/unit/task150.test.js }
+          - { task: 151, branch: titan-v50/task-151-texture-uv-metadata, test: tests/unit/task151.test.js }
+          - { task: 152, branch: titan-v50/task-152-lighting-schema, test: tests/unit/task152.test.js }
+          - { task: 153, branch: titan-v50/task-153-light-controls, test: tests/unit/task153.test.js }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: node --test "${{ matrix.test }}"
+  repository-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: titan-v50/task-134-three-renderer-bootstrap
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
