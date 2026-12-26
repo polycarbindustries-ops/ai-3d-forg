@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 const DEFAULT_TIMEOUT_MS = 20000;
 const MAX_TIMEOUT_MS = 60000;
 const MAX_PROMPT_CHARS = 20000;
@@ -127,7 +128,8 @@ export function createMultiProviderRouter({
   clock = () => Date.now(),
   timeoutMs = DEFAULT_TIMEOUT_MS,
   failureThreshold = 2,
-  cooldownMs = 30000
+  cooldownMs = 30000,
+  usageGuard
 } = {}) {
   if (typeof fetchImpl !== "function") throw new TypeError("fetch implementation is required.");
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > MAX_TIMEOUT_MS) throw new RangeError("timeoutMs must be between 100ms and 60s.");
@@ -146,6 +148,9 @@ export function createMultiProviderRouter({
 
   async function complete({ messages, capability = "chat", preferredProvider, signal, temperature = 0.2, maxOutputTokens = 1024 } = {}) {
     const normalizedMessages = normalizeMessages(messages);
+    if (!usageGuard || typeof usageGuard.reserve !== "function" || typeof usageGuard.settle !== "function" || typeof usageGuard.release !== "function") {
+      throw new Error("Paid inference blocked: an approved provider usage budget guard is required.");
+    }
     if (!/^[a-z0-9._-]{1,40}$/i.test(capability)) throw new TypeError("Invalid capability.");
     if (preferredProvider !== undefined) requiredString(preferredProvider, "preferredProvider", 64);
     if (typeof temperature !== "number" || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new RangeError("temperature must be between 0 and 2.");
@@ -156,8 +161,20 @@ export function createMultiProviderRouter({
     if (preferredProvider) candidates.sort((a,b) => (a.id===preferredProvider?-1:0)-(b.id===preferredProvider?-1:0));
     if (!candidates.length) throw new Error("No healthy configured provider supports capability: " + capability);
     const errors = [];
+    let budgetAllowed = false;
+    const promptChars = normalizedMessages.reduce((sum, message) => sum + message.content.length, 0);
     for (let i=0;i<candidates.length;i++) {
       const provider = candidates[i];
+      const reservation = await usageGuard.reserve({
+        providerId: provider.id, requestId: randomUUID(), promptChars,
+        maxOutputTokens
+      });
+      if (!reservation || reservation.allowed !== true || !reservation.reservationId) {
+        errors.push({ provider: provider.id, message: reservation?.reason || "Provider budget denied." });
+        continue;
+      }
+      budgetAllowed = true;
+      let inferenceCompleted = false;
       const controller = new AbortController();
       const abort = () => controller.abort(signal.reason || new Error("Request cancelled."));
       signal?.addEventListener("abort", abort, { once: true });
@@ -172,6 +189,11 @@ export function createMultiProviderRouter({
         const result = provider.protocol === "openai-chat-completions"
           ? await callOpenAI(provider, normalizedMessages, options, fetchImpl, controller.signal)
           : await callGemini(provider, normalizedMessages, options, fetchImpl, controller.signal);
+        inferenceCompleted = true;
+        const inputTokens = Number(result.usage?.prompt_tokens ?? result.usage?.promptTokenCount ?? Math.ceil(promptChars / 3));
+        const outputTokens = Number(result.usage?.completion_tokens ?? result.usage?.candidatesTokenCount ?? maxOutputTokens);
+        const settled = await usageGuard.settle({ reservationId: reservation.reservationId, inputTokens, outputTokens });
+        if (settled !== true) throw new Error("Usage settlement failed; reservation remains held to prevent unmetered inference.");
         health.set(provider.id, { failures: 0, openUntil: 0 });
         return Object.freeze({
           success: true, provider: provider.id, model: result.model,
@@ -179,6 +201,8 @@ export function createMultiProviderRouter({
           attempts: i + 1, fallbackUsed: i > 0
         });
       } catch (error) {
+        if (inferenceCompleted) throw error;
+        try { await usageGuard.release(reservation.reservationId); } catch {}
         if (signal?.aborted) throw signal.reason || error;
         if (timedOut && error && typeof error === "object") error.retryable = true;
         const state = health.get(provider.id);
@@ -194,7 +218,7 @@ export function createMultiProviderRouter({
         signal?.removeEventListener("abort", abort);
       }
     }
-    const error = new Error("All eligible AI providers failed or declined the request.");
+    const error = new Error(budgetAllowed ? "All eligible AI providers failed or declined the request." : "No eligible provider has an enabled budget for this request.");
     error.providerErrors = errors;
     throw error;
   }
