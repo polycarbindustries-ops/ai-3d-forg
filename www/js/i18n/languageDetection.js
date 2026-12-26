@@ -1,3 +1,3 @@
 // Task 155: language-detection-policy. Pure policy foundation; no provider calls or training.
 function detectLanguageHint(text){if(typeof text!=="string"||!text.trim())return {locale:null,confidence:0,needsConfirmation:true};const s=text;const counts={hi:(s.match(/[\u0900-\u097F]/g)||[]).length,ar:(s.match(/[\u0600-\u06FF]/g)||[]).length,ru:(s.match(/[\u0400-\u04FF]/g)||[]).length,ja:(s.match(/[\u3040-\u30FF]/g)||[]).length,zh:(s.match(/[\u4E00-\u9FFF]/g)||[]).length};const best=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];if(!best||!best[1])return {locale:null,confidence:0,needsConfirmation:true};return {locale:({hi:"hi",ar:"ar",ru:"ru",ja:"ja",zh:"zh"})[best[0]],confidence:Math.min(.95,best[1]/Math.max(1,s.length)*3),needsConfirmation:best[1]<3};}
-module.exports = { detectLanguageHint };
+export { detectLanguageHint };
