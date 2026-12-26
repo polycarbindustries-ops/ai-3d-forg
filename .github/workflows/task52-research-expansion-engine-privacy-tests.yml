@@ -1,0 +1,25 @@
+name: Task 52 Research Expansion and Engine Privacy Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-52-research-expansion-engine-privacy
+    paths:
+      - "server/security/**"
+      - "server/server.js"
+      - "www/js/agent.js"
+      - "tests/unit/**"
+      - ".github/workflows/task52-research-expansion-engine-privacy-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  research-expansion-engine-privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
