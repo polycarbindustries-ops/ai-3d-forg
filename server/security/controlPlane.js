@@ -187,11 +187,17 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
     localEmergencyStopped = false;
     return { allowed: true, stopped: false };
   }
+  async function auditOwnerAction(context, type, details = {}) {
+    const owner = await requireOwner(context, type);
+    if (!owner) return false;
+    await appendAudit(type, { by: owner.subject, ...details });
+    return true;
+  }
   async function getStatus() {
     const stop = await store.getEmergencyStop();
     return Object.freeze({ emergencyStopped: localEmergencyStopped || stop.stopped, stopReason: stop.reason, stoppedAt: stop.stoppedAt,
       activeExecutions: active.size, permissionCount: await store.countGrants() });
   }
   return Object.freeze({ grantPermission, revokePermission, authorize, beginAction, emergencyStop,
-    resetEmergencyStop, getStatus, getAuditLog: () => store.listAudit() });
+    resetEmergencyStop, getStatus, auditOwnerAction, getAuditLog: () => store.listAudit() });
 }
