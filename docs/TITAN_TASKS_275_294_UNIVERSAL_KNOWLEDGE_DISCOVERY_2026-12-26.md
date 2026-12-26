@@ -9,3 +9,5 @@ Implemented deterministic domain taxonomy normalization, hierarchy/cycle validat
 - Only public, properly licensed or explicitly consented sources are eligible. Knowledge updates remain subject to review.
 - Passing synthetic tests does not mean TITAN knows every domain or has achieved universal mastery.
 - No paid spend, secrets, production writes, main merge or deployment.
+
+Validation branch reruns the full focused test suite, repository tests and build after the stale-date numeric guard fix.
