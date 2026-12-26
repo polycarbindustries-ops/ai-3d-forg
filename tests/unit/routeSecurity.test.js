@@ -124,3 +124,22 @@ test("stale provider reservation review is owner-only",async()=>{
  const result=await security.getStaleProviderReservations(ownerReq(),"openai",1800000);
  assert.equal(result.allowed,true);assert.equal(result.reservations[0].age,1800000);
 });
+
+test("provider health endpoints require authenticated owner and configured monitor",async()=>{
+ const missing=createRouteSecurity({env:ENV,clock:()=>NOW});
+ assert.equal((await missing.getProviderHealth(guestReq())).statusCode,403);
+ assert.equal((await missing.getProviderHealth(ownerReq())).statusCode,503);
+ assert.equal((await missing.checkProviderHealth(ownerReq())).statusCode,503);
+});
+test("owner can inspect and trigger bounded provider health checks",async()=>{
+ const events=[];
+ const monitor={getStatus:()=>[{providerId:"openai",status:"unknown"}],runChecks:async({providerIds}={})=>(providerIds||["openai"]).map(providerId=>({providerId,status:"healthy"}))};
+ const security=createRouteSecurity({env:ENV,clock:()=>NOW,providerHealthMonitor:monitor});
+ const status=await security.getProviderHealth(ownerReq());
+ assert.equal(status.allowed,true);assert.equal(status.providers[0].status,"unknown");
+ const checked=await security.checkProviderHealth(ownerReq(),["openai"]);
+ assert.equal(checked.allowed,true);assert.equal(checked.providers[0].status,"healthy");
+ const invalid=await security.checkProviderHealth(ownerReq(),Array(21).fill("openai"));
+ assert.equal(invalid.statusCode,400);
+ assert.equal((await security.checkProviderHealth(guestReq(),["openai"])).statusCode,403);
+});
