@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - titan-v50/task-154-multilingual-language-foundation
+      - titan-v50/task-156-locale-registry
   workflow_dispatch:
 jobs:
   isolated-task-tests:
