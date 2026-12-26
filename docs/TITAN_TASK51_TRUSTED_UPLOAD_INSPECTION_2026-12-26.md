@@ -23,4 +23,4 @@ Create a fail-closed inspection contract for uploaded images before future gener
 - No production settings, secrets, database migrations, merge or deployment were changed.
 
 ## Verification
-Pending GitHub Actions run.
+Final GitHub Actions run: `51951065920` — success. All unit/integration tests passed and `npm run build` succeeded.
