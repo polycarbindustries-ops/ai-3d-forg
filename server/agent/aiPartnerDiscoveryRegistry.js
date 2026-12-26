@@ -72,10 +72,8 @@ function assessPartnerEligibility(input, { ownerApproved = false, enabled = fals
   };
 }
 
-module.exports = {
-  ALLOWED_CAPABILITIES,
+export {  ALLOWED_CAPABILITIES,
   ALLOWED_PARTNER_TYPES,
   assessPartnerEligibility,
   isSafeHttpsOrigin,
-  validatePartnerManifest
-};
+  validatePartnerManifest};
