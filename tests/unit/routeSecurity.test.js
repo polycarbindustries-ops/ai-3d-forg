@@ -143,3 +143,38 @@ test("owner can inspect and trigger bounded provider health checks",async()=>{
  assert.equal(invalid.statusCode,400);
  assert.equal((await security.checkProviderHealth(guestReq(),["openai"])).statusCode,403);
 });
+
+test("distributed rate limits reject excess requests and fail closed on store outages", async () => {
+  const consumed = [];
+  const limiter = {
+    async consume(input) {
+      consumed.push(input);
+      if (input.key.startsWith("owner:")) return { allowed: false, retryAfterMs: 15000 };
+      return { allowed: true, remaining: 119, retryAfterMs: 0 };
+    }
+  };
+  const security = createRouteSecurity({ env: ENV, clock: () => NOW, rateLimiter: limiter });
+  const denied = await security.beginAction(ownerReq(), "modelGenerate");
+  assert.equal(denied.statusCode, 429);
+  assert.equal(denied.reason, "owner-rate-limit-exceeded");
+  assert.equal(denied.retryAfterMs, 15000);
+  assert.equal(consumed.length, 2);
+  assert.equal(consumed[0].maxRequests, 120);
+  assert.equal(consumed[1].maxRequests, 8);
+
+  const unavailable = createRouteSecurity({
+    env: ENV,
+    clock: () => NOW,
+    rateLimiter: { consume: async () => { throw new Error("database unavailable"); } }
+  });
+  assert.equal((await unavailable.requireOwner(ownerReq())).statusCode, 503);
+});
+
+test("distributed rate limits can be required and missing configuration fails closed", async () => {
+  const security = createRouteSecurity({
+    env: { ...ENV, TITAN_REQUIRE_DISTRIBUTED_RATE_LIMITS: "true" },
+    clock: () => NOW
+  });
+  assert.equal(security.isConfigured(), false);
+  assert.equal((await security.beginAction(ownerReq(), "agentPlan")).statusCode, 503);
+});
