@@ -42,8 +42,7 @@ test("reserves budget before inference and settles measured usage",async()=>{
  assert.equal(pool.state.usage[0].status,"reserved");
  const settled=await meter.settle({reservationId:reservation.reservationId,inputTokens:80,outputTokens:120});
  assert.equal(settled.settled,true);assert.equal(settled.overBudget,false);
- assert.equal(pool.state.usage[0].status,"settled");assert.equal(pool.state.usage[0].actual_cost_micro_usd,undefined);
- assert.equal(pool.state.usage[0].actual_cost_micro_usd,320);
+ assert.equal(pool.state.usage[0].status,"settled");assert.equal(pool.state.usage[0].actual_cost_micro_usd,320);
 });
 test("rejects requests that exceed daily request, token or cost budgets",async()=>{
  for(const usage of [{requests:5,tokens:0,cost:0},{requests:0,tokens:9990,cost:0},{requests:0,tokens:0,cost:99990}]){
