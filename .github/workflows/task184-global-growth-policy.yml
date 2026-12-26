@@ -1,0 +1,23 @@
+name: TITAN Task 184 Global Growth Engine Policy
+on:
+  push:
+    branches:
+      - titan-v50/task-184-global-growth-engine
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: titan-v50/task-184-global-growth-engine
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/globalPromotionPolicy.test.js
+      - run: npm test
+      - run: npm run build
