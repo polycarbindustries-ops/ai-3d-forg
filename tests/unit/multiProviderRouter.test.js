@@ -179,3 +179,48 @@ test("router persists provider failures and resets the persistent breaker after 
  await okRouter.complete({messages});
  assert.deepEqual(events,[["failure","openai",2],["success","openai"]]);
 });
+
+
+test("strict provider health policy only routes to fresh healthy providers",async()=>{
+ let calls=0;
+ const monitor={getStatus:()=>[
+  {providerId:"openai",status:"stale"},
+  {providerId:"gemini",status:"healthy"}
+ ]};
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],providerHealthMonitor:monitor,providerHealthPolicy:"require-healthy",fetchImpl:async(url)=>{calls++;assert.match(String(url),/generativelanguage/);return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"healthy route"}]}}]})};}});
+ const result=await router.complete({messages});
+ assert.equal(result.provider,"gemini");assert.equal(calls,1);
+});
+
+test("strict health policy fails closed for unknown, degraded, unavailable and stale providers",async()=>{
+ let calls=0;
+ for (const status of ["unknown","degraded","unavailable","stale"]) {
+  const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai],providerHealthMonitor:{getStatus:()=>[{providerId:"openai",status}]},providerHealthPolicy:"require-healthy",fetchImpl:async()=>{calls++;throw new Error("must not call");}});
+  await assert.rejects(router.complete({messages}),/No provider passed/);
+ }
+ assert.equal(calls,0);
+});
+
+test("strict health policy fails closed when monitor read fails and requires monitor at construction",async()=>{
+ assert.throws(()=>createMultiProviderRouter({providers:[openai],providerHealthPolicy:"require-healthy"}),/needs a provider health monitor/);
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai],providerHealthMonitor:{getStatus:()=>{throw new Error("store down");}},providerHealthPolicy:"require-healthy",fetchImpl:async()=>{throw new Error("must not call");}});
+ await assert.rejects(router.complete({messages}),/health unavailable/);
+});
+
+test("health gating never bypasses usage budget or explicit fallback allowlist",async()=>{
+ let calls=0;
+ const monitor={getStatus:()=>[{providerId:"openai",status:"healthy"},{providerId:"gemini",status:"healthy"}]};
+ const deniedGuard={reserve:async()=>({allowed:false,reason:"budget-disabled"}),settle:async()=>true,release:async()=>true};
+ const budgetRouter=createMultiProviderRouter({usageGuard:deniedGuard,providers:[openai],providerHealthMonitor:monitor,providerHealthPolicy:"require-healthy",fetchImpl:async()=>{calls++;}});
+ await assert.rejects(budgetRouter.complete({messages}),/No eligible provider has an enabled budget/);
+ const fallbackRouter=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],providerHealthMonitor:monitor,providerHealthPolicy:"require-healthy",fetchImpl:async(url)=>{calls++;return {ok:false,status:503};}});
+ await assert.rejects(fallbackRouter.complete({messages}),/All eligible/);
+ assert.equal(calls,1);
+});
+
+test("disabled health policy preserves legacy routing when no monitor is configured",async()=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai],fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:"legacy route"}}]})})});
+ const result=await router.complete({messages});
+ assert.equal(result.provider,"openai");
+ assert.equal(router.listProviders()[0].healthStatus,"not-enforced");
+});
