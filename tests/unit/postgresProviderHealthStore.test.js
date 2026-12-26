@@ -8,7 +8,10 @@ function fakePool(){
    return {rows:[...rows.values()].sort((a,b)=>a.provider_id.localeCompare(b.provider_id)).slice(0,50)};
   }
   if(sql.startsWith("INSERT INTO titan_provider_health")){
-   rows.set(args[0],{provider_id:args[0],status:args[1],checked_at:String(args[2]),latency_ms:args[3]===null?null:String(args[3]),reason:args[4],updated_at:String(args[5])});
+   const current=rows.get(args[0]);
+   if(!current||Number(args[2])>=Number(current.checked_at)){
+    rows.set(args[0],{provider_id:args[0],status:args[1],checked_at:String(args[2]),latency_ms:args[3]===null?null:String(args[3]),reason:args[4],updated_at:String(args[5])});
+   }
    return {rows:[]};
   }
   throw new Error("Unexpected SQL");
@@ -33,4 +36,14 @@ test("validates provider IDs, statuses and timestamps",async()=>{
 });
 test("requires a PostgreSQL query-capable pool",()=>{
  assert.throws(()=>createPostgresProviderHealthStore({pool:{}}),/pool is required/);
+});
+
+test("does not let an older health snapshot overwrite a newer persisted record",async()=>{
+ const store=createPostgresProviderHealthStore({pool:fakePool()});
+ await store.save({providerId:"openai",status:"healthy",checkedAt:3000,latencyMs:12,reason:"newer"});
+ await store.save({providerId:"openai",status:"unavailable",checkedAt:2000,latencyMs:20,reason:"late_old_probe"});
+ const [record]=await store.loadAll();
+ assert.equal(record.status,"healthy");
+ assert.equal(record.checkedAt,3000);
+ assert.equal(record.reason,"newer");
 });
