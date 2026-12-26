@@ -32,7 +32,7 @@ async function fetchWithTimeout(url) {
 
     if (!response.ok) {
       throw new Error(
-        `Wikipedia API returned ${response.status}`
+        `Research source returned ${response.status}`
       );
     }
 
@@ -104,7 +104,7 @@ export async function researchObject(prompt) {
             `${source.title}: ${source.extract || "No detailed summary available."}`
           )
           .join("\n\n")
-      : "No relevant Wikipedia results found.";
+      : "No relevant research results found.";
 
     return {
       status: sources.length > 0
