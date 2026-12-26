@@ -12,11 +12,15 @@ Prevent an older, delayed provider health result from overwriting a newer persis
 - `tests/unit/postgresProviderHealthStore.test.js`: fake-pool behavior models the monotonic condition and a regression test confirms that a late older result cannot replace a newer healthy record.
 - Added isolated workflow `.github/workflows/task31-monotonic-provider-health-persistence-tests.yml`.
 
-## Boundaries
-- This is an SQL-level persistence ordering guard; it does not add live provider probes or inference.
-- No database migration is applied, no production database is accessed, and no secrets are read.
-- Equal timestamps are accepted; this guard orders records by `checked_at` only and does not claim to resolve ties.
-- No merge, deployment, or production mutation.
-
 ## Verification
-Pending final branch-head GitHub Actions tests and build.
+- GitHub Actions run `51938771815`: success.
+- Final docs-head run `51938780370`: success.
+- `npm test`: 145 passed, 0 failed, 0 skipped.
+- `npm run build`: success (Vite warns that the 623.29 kB JavaScript chunk exceeds the 500 kB advisory threshold).
+- Workflow steps for dependency installation, tests, and build all completed successfully.
+
+## Boundaries and limitations
+- This is an SQL-level persistence ordering guard; it does not prevent older results from temporarily overwriting in-memory monitor state.
+- Equal timestamps are accepted; this guard orders records by `checked_at` only and does not resolve ties.
+- No database migration was applied, no production database was accessed, and no secrets were read.
+- No live provider probes or inference, paid services, merge, deployment, or production mutation.
