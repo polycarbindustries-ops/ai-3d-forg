@@ -1,7 +1,7 @@
 # TITAN BRAIN V50 — Task 15: Durable Job Queue & Worker Architecture
 
 Date: 2026-12-26
-Status: Draft implementation; CI verification pending.
+Status: Draft implementation; first CI run passed; a follow-up CI run is required for the final post-CI refinements.
 
 ## Branch and baseline
 - Repository: polycarbindustries-ops/ai-3d-forg
@@ -31,7 +31,7 @@ running -> failed after final failed attempt or expired final lease
 - Worker handlers must honor AbortSignal. JavaScript cannot forcibly stop arbitrary work; a handler that ignores cancellation can continue after lease loss.
 - Retry delay is exponential and capped at five minutes; maximum attempts is capped at ten. Result and payload size are bounded.
 - Job cancellation requested during a running handler is observed by the worker monitor; the handler must honor the signal. A handler result is rejected if cancellation has been requested.
-- Emergency Stop blocks new claims. Running jobs need explicit cancellation propagation from the governance/execution coordinator in a future integration; this task does not claim a cross-table atomic cancellation transaction.
+- Emergency Stop blocks new claims. While a handler is running, its worker monitor polls the persistent Emergency Stop latch and job cancellation state; on activation it aborts the handler signal, records cancellation and stops retrying that job. This is cooperative polling, not a cross-table atomic transaction; handlers must honor AbortSignal.
 - No Render settings, database credentials, external secrets, production workers, deployment, or main merge changed.
 
 ## Verification
