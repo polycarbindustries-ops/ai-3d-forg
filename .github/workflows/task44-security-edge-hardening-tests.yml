@@ -1,0 +1,23 @@
+name: Task 44 Security Edge Hardening Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-44-security-edge-hardening
+    paths:
+      - "server/**"
+      - "tests/unit/httpHardening.test.js"
+      - ".github/workflows/task44-security-edge-hardening-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  security-edge-hardening:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
