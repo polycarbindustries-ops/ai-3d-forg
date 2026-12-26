@@ -89,9 +89,18 @@ test("HTTP routes enforce owner authentication, scoped permissions and Emergency
 
   const generateGrant = await post("/api/admin/permissions", ownerHeaders, { route: "modelGenerate", ttlMs: 60_000 });
   assert.equal(generateGrant.status, 201);
+  const generateGrantBody = await generateGrant.json();
   const generateNoProvider = await post("/api/image-to-3d", ownerHeaders, {});
   assert.equal(generateNoProvider.status, 500);
   assert.match((await generateNoProvider.json()).error, /HF_TOKEN/);
+
+  const revoked = await fetch(base + `/api/admin/permissions/${generateGrantBody.grant.id}`, {
+    method: "DELETE",
+    headers: ownerHeaders
+  });
+  assert.equal(revoked.status, 200);
+  const deniedAfterRevoke = await post("/api/image-to-3d", ownerHeaders, {});
+  assert.equal(deniedAfterRevoke.status, 403);
 
   const modelNoAuth = await fetch(base + "/api/models/00000000-0000-0000-0000-000000000000");
   assert.equal(modelNoAuth.status, 401);
