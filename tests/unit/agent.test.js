@@ -20,3 +20,9 @@ test("agent reports text-to-3D as unavailable rather than selecting an engine", 
   assert.equal(result.success, false);
   assert.equal(result.status, "engine-unavailable");
 });
+
+test("agent selects the textured image engine when requested", async () => {
+  const result = await buildAgentPlan({ inputType: "image", outputStyle: "textured", prompt: "" });
+  assert.equal(result.success, true);
+  assert.equal(result.selectedEngine.id, "hunyuan3d-2.1-textured");
+});
