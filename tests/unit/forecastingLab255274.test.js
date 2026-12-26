@@ -1,12 +1,12 @@
 import test from "node:test";import assert from "node:assert/strict";import * as m from "../../server/market/forecastingLab255274.js";
 test("255 time-series normalization and duplicate rejection",()=>{assert.deepEqual(m.normalizeTimeSeries([{date:"2025-02-01",value:2},{date:"2025-01-01",value:1}]).map(x=>x.value),[1,2]);assert.throws(()=>m.normalizeTimeSeries([{date:"2025-01-01",value:1},{date:"2025-01-01",value:2}]))});
-test("256 adjusted returns",()=>{assert.equal(m.computeReturns([{date:"a",close:100,adjustmentFactor:.5},{date:"b",close:110,adjustmentFactor:.5}])[0].value,.1)});
+test("256 adjusted returns",()=>{assert.ok(Math.abs(m.computeReturns([{date:"a",close:100,adjustmentFactor:.5},{date:"b",close:110,adjustmentFactor:.5}])[0].value-.1)<1e-12)});
 test("257 rolling volatility and drawdown",()=>{const x=m.rollingRiskFeatures([1,2,1,3],3);assert.equal(x[2].drawdown,-.5);assert.equal(x[2].count,3)});
 test("258 calendar seasonality",()=>assert.equal(m.calendarSeasonality([{date:"2025-01-01",value:2},{date:"2026-01-01",value:4}])[0].mean,3));
 test("259 financial ratios",()=>assert.equal(m.financialRatios({revenue:100,costOfGoodsSold:60,operatingIncome:10,netIncome:5,currentAssets:20,currentLiabilities:10,totalDebt:4,totalEquity:8,totalAssets:50}).grossMargin,.4));
 test("260 elasticity",()=>assert.equal(m.supplyDemandElasticity({quantityChangePct:-10,priceChangePct:5}),-2));
 test("261 macro beta",()=>assert.ok(Math.abs(m.macroSensitivity([2,4,6],[1,2,3]).beta-2)<1e-10));
-test("262 event transmission",()=>assert.equal(m.eventScenarioTransmission(100,[{impactPct:.1},{impactPct:-.1}]).scenarioValue,99));
+test("262 event transmission",()=>assert.ok(Math.abs(m.eventScenarioTransmission(100,[{impactPct:.1},{impactPct:-.1}]).scenarioValue-99)<1e-10));
 test("263 walk-forward splits",()=>assert.deepEqual(m.walkForwardSplits(55,{minTrain:30,testSize:10,step:10}).map(x=>x.testStart),[30,40]));
 test("264 forecast errors",()=>assert.equal(m.evaluateForecasts([2,4],[1,5]).mae,1));
 test("265 benchmark comparison",()=>assert.ok(Math.abs(m.compareBenchmark([.1,0],[.05,.01]).meanActiveReturn-.02)<1e-10));
