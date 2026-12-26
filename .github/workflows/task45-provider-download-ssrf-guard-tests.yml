@@ -1,0 +1,23 @@
+name: Task 45 Provider Download SSRF Guard Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-45-provider-download-ssrf-guard
+    paths:
+      - "server/**"
+      - "tests/unit/providerDownloadGuard.test.js"
+      - ".github/workflows/task45-provider-download-ssrf-guard-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  provider-download-ssrf-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
