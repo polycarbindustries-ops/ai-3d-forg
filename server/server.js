@@ -583,6 +583,12 @@ const server = http.createServer(async (req, res) => {
       const result = await routeSecurity.setProviderBudget(req, { ...body, providerId });
       return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { budget: result.budget } : { error: result.reason }) });
     }
+    if (req.method === "GET" && url.pathname.startsWith(providerAdminPrefix) && url.pathname.endsWith("/reservations/stale")) {
+      const providerId = url.pathname.slice(providerAdminPrefix.length, -"/reservations/stale".length);
+      const olderThanMs = Number(url.searchParams.get("olderThanMs") || 30 * 60 * 1000);
+      const result = await routeSecurity.getStaleProviderReservations(req, providerId, olderThanMs);
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { reservations: result.reservations } : { error: result.reason }) });
+    }
     if (req.method === "GET" && url.pathname.startsWith(providerAdminPrefix) && url.pathname.endsWith("/usage")) {
       const providerId = url.pathname.slice(providerAdminPrefix.length, -"/usage".length);
       const result = await routeSecurity.getProviderUsage(req, providerId);
