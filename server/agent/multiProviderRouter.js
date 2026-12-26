@@ -162,7 +162,11 @@ export function createMultiProviderRouter({
       const abort = () => controller.abort(signal.reason || new Error("Request cancelled."));
       signal?.addEventListener("abort", abort, { once: true });
       if (signal?.aborted) abort();
-      const timer = setTimeout(() => controller.abort(new Error("Provider request timed out.")), timeoutMs);
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort(new Error("Provider request timed out."));
+      }, timeoutMs);
       try {
         const options = { temperature, maxOutputTokens };
         const result = provider.protocol === "openai-chat-completions"
@@ -176,6 +180,7 @@ export function createMultiProviderRouter({
         });
       } catch (error) {
         if (signal?.aborted) throw signal.reason || error;
+        if (timedOut && error && typeof error === "object") error.retryable = true;
         const state = health.get(provider.id);
         const failures = state.failures + 1;
         health.set(provider.id, {
