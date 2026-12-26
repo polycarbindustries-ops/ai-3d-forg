@@ -1,0 +1,26 @@
+name: TITAN Task 07 Secure Route Tests
+
+on:
+  push:
+    branches:
+      - titan-v50/task-07-secure-routes
+
+permissions:
+  contents: read
+
+jobs:
+  secure-route-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Task 07 draft branch
+        uses: actions/checkout@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run complete unit and HTTP integration suite
+        run: npm test
+      - name: Verify frontend production build
+        run: npm run build
