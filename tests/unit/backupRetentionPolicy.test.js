@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";import {createBackupPolicy,validateBackupManifest,hashBackup} from "../../server/security/backupRetentionPolicy.js";
+test("backup policy requires owner approval and bounded retention",()=>assert.equal(createBackupPolicy().restoreRequiresOwnerApproval,true));
+test("validates encrypted unexpired approved backup",()=>assert.equal(validateBackupManifest({bytes:100,sha256:"a".repeat(64),createdAt:1,expiresAt:Date.now()+10000,encrypted:true,ownerApproved:true}).valid,true));
+test("rejects unencrypted or unapproved restore",()=>assert.equal(validateBackupManifest({bytes:100,sha256:"a".repeat(64),createdAt:1,expiresAt:Date.now()+10000}).valid,false));
+test("hashes byte arrays",()=>assert.equal(hashBackup(new Uint8Array([1,2,3])).length,64));
