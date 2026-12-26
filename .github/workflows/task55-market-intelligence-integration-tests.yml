@@ -1,0 +1,29 @@
+name: Task 55 Market Intelligence Integration Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-55-market-intelligence-integration
+    paths:
+      - "server/agent/marketIntelligence.js"
+      - "server/agent/publicSoftwareSignals.js"
+      - "server/server.js"
+      - "server/security/routeSecurity.js"
+      - "www/js/market-intelligence.js"
+      - "index.html"
+      - "tests/unit/marketIntelligence.test.js"
+      - "tests/integration/marketIntelligenceSecurity.test.js"
+      - ".github/workflows/task55-market-intelligence-integration-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  market-intelligence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
