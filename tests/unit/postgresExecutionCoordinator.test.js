@@ -25,7 +25,7 @@ function makePool() {
  return {state,async query(sql,p){return execute(sql,p);},async connect(){return {query:async(sql,p)=>execute(sql,p),release(){}};}};
 }
 test("admission, stop and cancellation are shared across coordinator instances",async()=>{
- const pool=makePool(),a=createPostgresExecutionCoordinator({pool,instanceId:"instance-a"}),b=createPostgresExecutionCoordinator({pool,instanceId:"instance-b"});
+ const pool=makePool(),a=createPostgresExecutionCoordinator({pool,instanceId:"instance-a",clock:()=>1000}),b=createPostgresExecutionCoordinator({pool,instanceId:"instance-b",clock:()=>1000});
  const admitted=await a.admit({grantId:"grant-1",now:1000});
  assert.equal(admitted.allowed,true);
  assert.equal(await b.isCancellationRequested(admitted.executionId),false);
