@@ -6,6 +6,8 @@ on:
     paths:
       - "server/agent/globalKnowledgeNetworkPolicy.js"
       - "tests/unit/globalKnowledgeNetworkPolicy.test.js"
+      - "server/security/postgresMarketResearchStore.js"
+      - "tests/unit/postgresMarketResearchStore.test.js"
       - ".github/workflows/task57-global-ai-network-and-education-tests.yml"
       - "package.json"
 permissions:
