@@ -88,3 +88,9 @@ test("durable governance requirement fails closed without an injected persistent
   assert.equal(security.isConfigured(), false);
   assert.equal((await security.beginAction(ownerReq(), "agentPlan")).statusCode, 503);
 });
+
+test("distributed execution requirement fails closed without a coordinator", async () => {
+  const security = createRouteSecurity({ env: { ...ENV, TITAN_REQUIRE_DISTRIBUTED_EXECUTION: "true" }, clock: () => NOW });
+  assert.equal(security.isConfigured(), false);
+  assert.equal((await security.beginAction(ownerReq(), "agentPlan")).statusCode, 503);
+});
