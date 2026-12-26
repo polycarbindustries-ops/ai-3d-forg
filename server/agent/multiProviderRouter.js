@@ -130,6 +130,7 @@ export function createMultiProviderRouter({
   failureThreshold = 2,
   cooldownMs = 30000,
   fallbackAllowlist = [],
+  circuitBreakerStore,
   usageGuard
 } = {}) {
   if (typeof fetchImpl !== "function") throw new TypeError("fetch implementation is required.");
@@ -179,6 +180,10 @@ export function createMultiProviderRouter({
     const promptChars = normalizedMessages.reduce((sum, message) => sum + message.content.length, 0);
     for (let i=0;i<candidates.length;i++) {
       const provider = candidates[i];
+      if (circuitBreakerStore) {
+        const persistentState = await circuitBreakerStore.getState(provider.id);
+        if (persistentState.openUntil > clock()) { errors.push({provider:provider.id,message:"Persistent provider circuit is open."}); break; }
+      }
       if (i > 0) {
         const previous = candidates[i - 1];
         if (!fallbackTransitions.has(previous.id + "->" + provider.id + ":" + capability)) {
@@ -217,6 +222,7 @@ export function createMultiProviderRouter({
         const settled = await usageGuard.settle({ reservationId: reservation.reservationId, inputTokens, outputTokens });
         if (!(settled === true || settled?.settled === true)) throw new Error("Usage settlement failed; reservation remains held to prevent unmetered inference.");
         health.set(provider.id, { failures: 0, openUntil: 0 });
+        if (circuitBreakerStore) await circuitBreakerStore.recordSuccess(provider.id);
         return Object.freeze({
           success: true, provider: provider.id, model: result.model,
           text: result.text, usage: result.usage,
@@ -234,6 +240,7 @@ export function createMultiProviderRouter({
           failures,
           openUntil: failures >= failureThreshold ? clock() + cooldownMs : 0
         });
+        if (circuitBreakerStore) await circuitBreakerStore.recordFailure(provider.id,{failureThreshold,cooldownMs});
         errors.push({ provider: provider.id, message: String(error?.message || error).slice(0, 300) });
         if (!retryable(error)) break;
       } finally {
