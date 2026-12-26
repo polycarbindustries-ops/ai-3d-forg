@@ -636,7 +636,7 @@ const server = http.createServer(async (req, res) => {
       if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.query !== "string") {
         return send(res, 400, { success: false, error: "A research query is required." });
       }
-      const query = body.query.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim();
+      const query = body.query.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
       if (query.length < 2 || query.length > 100) return send(res, 400, { success: false, error: "Query must be 2–100 characters." });
       const result = await buildMarketIntelligenceReport(query);
       return send(res, 200, { success: true, ...result });
