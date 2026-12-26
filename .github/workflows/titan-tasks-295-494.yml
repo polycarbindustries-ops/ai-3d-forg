@@ -15,6 +15,14 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/unit/researchSourceDiscovery295314.test.js
+  focused-315-334:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/unit/documentIngestion315334.test.js
   repository-regression:
     runs-on: ubuntu-latest
     steps:
