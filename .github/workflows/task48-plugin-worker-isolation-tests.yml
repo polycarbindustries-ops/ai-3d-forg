@@ -1,0 +1,23 @@
+name: Task 48 Plugin Worker Isolation Policy Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-48-plugin-worker-isolation-design
+    paths:
+      - "server/security/**"
+      - "tests/unit/**"
+      - ".github/workflows/task48-plugin-worker-isolation-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  plugin-worker-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
