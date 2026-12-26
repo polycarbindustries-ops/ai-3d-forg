@@ -56,6 +56,26 @@
           <button id="titanEmergencyStopBtn" type="button" class="danger-action">EMERGENCY STOP</button>
           <button id="titanEmergencyResetBtn" type="button">RESET EMERGENCY STOP</button>
         </div>
+        <h4>Provider Control Center</h4>
+        <p class="status-text">Paid usage stays disabled until the authenticated Owner explicitly enables a provider with daily hard caps.</p>
+        <label class="field-label" for="titanProviderId">Provider ID</label>
+        <input id="titanProviderId" maxlength="64" value="openai" autocomplete="off" />
+        <label><input id="titanProviderEnabled" type="checkbox" /> Enable provider paid usage (requires confirmation)</label>
+        <label class="field-label" for="titanProviderRequests">Daily request cap</label>
+        <input id="titanProviderRequests" type="number" min="1" max="100000" value="100" />
+        <label class="field-label" for="titanProviderTokens">Daily token cap</label>
+        <input id="titanProviderTokens" type="number" min="1" max="100000000" value="100000" />
+        <label class="field-label" for="titanProviderCost">Daily cost cap (micro-USD)</label>
+        <input id="titanProviderCost" type="number" min="1" max="1000000000000" value="1000000" />
+        <label class="field-label" for="titanProviderInputRate">Input price per million tokens (micro-USD)</label>
+        <input id="titanProviderInputRate" type="number" min="0" value="0" />
+        <label class="field-label" for="titanProviderOutputRate">Output price per million tokens (micro-USD)</label>
+        <input id="titanProviderOutputRate" type="number" min="0" value="0" />
+        <div class="security-actions">
+          <button id="titanProviderSaveBtn" type="button">SAVE PROVIDER POLICY</button>
+          <button id="titanProviderUsageBtn" type="button">VIEW DAILY USAGE</button>
+        </div>
+        <pre id="titanProviderUsage" class="security-output">No usage loaded.</pre>
         <h4>Recent audit events</h4>
         <pre id="titanAuditLog" class="security-output">Sign in and refresh to view events.</pre>
       </section>
