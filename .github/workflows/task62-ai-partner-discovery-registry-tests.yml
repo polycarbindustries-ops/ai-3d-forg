@@ -1,0 +1,27 @@
+name: Task 62 AI Partner Discovery Registry
+
+on:
+  push:
+    branches:
+      - titan-v50/task-62-ai-partner-discovery-registry
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/unit/aiPartnerDiscoveryRegistry.test.js
+      - run: npm test
+      - run: npm run build
