@@ -29,3 +29,10 @@ The `titan_emergency_state` singleton row is the serialization point. Both admis
 4. Validate two independent backend instances, admission-vs-stop races, remote cancellation polling, stale lease recovery, and reset behavior before rollout.
 
 No database was provisioned, no migration was executed, no Render configuration or production secret was changed, and no deployment or main-branch merge occurred.
+
+## CI verification
+- Successful GitHub Actions run: `51926659983`.
+- `npm install`: passed; `npm test`: 65/65 passed, 0 failed; `npm run build`: passed.
+- One earlier test run exposed a fake-clock mismatch in the lease-expiry test; the test clock was made deterministic and the final workflow passed.
+- Final branch head: `75cca3f344fd8d846c8694136f860c8f15251ef5`.
+- Compared with `main`: ahead 103 commits, behind 0. Main was not modified.
