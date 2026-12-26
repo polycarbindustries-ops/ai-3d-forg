@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {lightControls} from "../../www/js/viewer/task153.js";test("153 bounds intensity and shadow map resolution",()=>{assert.equal(lightControls({castShadow:true}).castShadow,true);assert.throws(()=>lightControls({shadowMapSize:1000}));assert.throws(()=>lightControls({intensity:-1}));});
