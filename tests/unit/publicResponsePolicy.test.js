@@ -8,6 +8,7 @@ test("public plan omits internal engine, provider and endpoint metadata recursiv
     status: "engine-unavailable",
     selectedEngine: { name: "Internal Model", endpoint: "https://private.example/run", id: "private-id" },
     alternatives: [{ provider: "Internal Provider", endpoint: "https://backup.example" }],
+    availableEngines: [{ name: "Internal Candidate", endpoint: "https://candidate.example" }],
     research: {
       provider: "Internal Search Provider",
       summary: "Evidence-based summary",
@@ -18,6 +19,8 @@ test("public plan omits internal engine, provider and endpoint metadata recursiv
   assert.equal(result.status, "planned");
   assert.equal("selectedEngine" in result, false);
   assert.equal("alternatives" in result, false);
+  assert.equal("availableEngines" in result, false);
+  assert.equal(result.note.includes("Wikipedia"), false);
   assert.equal("provider" in result.research, false);
   assert.equal("provider" in result.research.sources[0], false);
   assert.equal(result.research.sources[0].url, "https://example.org/source");
