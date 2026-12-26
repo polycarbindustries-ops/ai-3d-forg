@@ -29,7 +29,7 @@ test("escapes untrusted plan text before producing HTML", () => {
     designBlueprint: {
       objectCategory: "<img src=x onerror=alert(1)>",
       suggestedParts: ["<script>alert(1)</script>"],
-      geometryPlan: { topology: ""><svg onload=alert(1)>" },
+      geometryPlan: { topology: "\"><svg onload=alert(1)>" },
       materialPlan: { suggested: ["<b>unsafe</b>"] }
     }
   });
