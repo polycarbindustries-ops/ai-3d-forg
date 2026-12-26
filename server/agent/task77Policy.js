@@ -1,0 +1,1 @@
+export function chooseNextLesson({lessons=[],completed=[]}={}) { const done=new Set(completed); const ready=lessons.filter(l=>!done.has(l.id)&&(l.prerequisites||[]).every(id=>done.has(id))); return ready.length?{ok:true,lessonId:ready[0].id}:{ok:false,reason:'no-eligible-lesson'}; }
