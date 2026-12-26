@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { buildAgentPlan } from "./agent/masterAgent.js";
+import { createRouteSecurity } from "./security/routeSecurity.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -43,6 +44,11 @@ const MAX_MODEL_SIZE = 100 * 1024 * 1024;
 const MODEL_TTL = 15 * 60 * 1000;
 
 const modelFiles = new Map();
+const routeSecurity = createRouteSecurity();
+
+function assertNotAborted(signal) {
+  if (signal?.aborted) throw new Error("Generation cancelled by TITAN Emergency Stop.");
+}
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -67,7 +73,7 @@ function cors(req, res) {
 
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type"
+    "Content-Type, Authorization"
   );
 
   res.setHeader("Vary", "Origin");
@@ -222,7 +228,7 @@ function resolveFileUrl(fileData, baseSpaceUrl = HF_SPACE_URL) {
   );
 }
 
-async function downloadModel(fileUrl) {
+async function downloadModel(fileUrl, signal) {
   const headers = {};
 
   if (process.env.HF_TOKEN) {
@@ -232,7 +238,8 @@ async function downloadModel(fileUrl) {
   const response = await fetch(fileUrl, {
     method: "GET",
     headers,
-    redirect: "follow"
+    redirect: "follow",
+    signal
   });
 
   if (!response.ok) {
@@ -332,7 +339,7 @@ function isQuotaOrSwitchableError(errorMessage = "") {
   );
 }
 
-async function generateShapeModel(imageBlob, req) {
+async function generateShapeModel(imageBlob, req, signal) {
   const client = await Client.connect(HF_SPACE, {
     hf_token: process.env.HF_TOKEN,
     token: process.env.HF_TOKEN
@@ -356,6 +363,7 @@ async function generateShapeModel(imageBlob, req) {
     randomize_seed: true
   });
 
+  assertNotAborted(signal);
   const fileData = findFileData(result?.data);
 
   if (!fileData) {
@@ -368,7 +376,8 @@ async function generateShapeModel(imageBlob, req) {
 
   console.log("Downloading Standard GLB...");
 
-  const modelBuffer = await downloadModel(fileUrl);
+  const modelBuffer = await downloadModel(fileUrl, signal);
+  assertNotAborted(signal);
   const modelId = await saveModel(modelBuffer);
   const modelUrl = buildModelUrl(req, modelId);
 
@@ -386,7 +395,7 @@ async function generateShapeModel(imageBlob, req) {
   };
 }
 
-async function generateTexturedModel(imageBlob, req) {
+async function generateTexturedModel(imageBlob, req, signal) {
   const client = await Client.connect(HF_TEXTURED_SPACE, {
     hf_token: process.env.HF_TOKEN,
     token: process.env.HF_TOKEN
@@ -409,6 +418,7 @@ async function generateTexturedModel(imageBlob, req) {
     randomize_seed: true
   });
 
+  assertNotAborted(signal);
   const fileData = findTexturedFileData(result?.data);
 
   if (!fileData) {
@@ -421,7 +431,8 @@ async function generateTexturedModel(imageBlob, req) {
 
   console.log("Downloading textured GLB...");
 
-  const modelBuffer = await downloadModel(fileUrl);
+  const modelBuffer = await downloadModel(fileUrl, signal);
+  assertNotAborted(signal);
   const modelId = await saveModel(modelBuffer);
   const modelUrl = buildModelUrl(req, modelId);
 
@@ -442,14 +453,17 @@ async function generateTexturedModel(imageBlob, req) {
 async function generateWithAutoFallback(
   imageBlob,
   req,
-  preferTextured = true
+  preferTextured = true,
+  signal
 ) {
   if (!preferTextured) {
-    return generateShapeModel(imageBlob, req);
+    assertNotAborted(signal);
+    return generateShapeModel(imageBlob, req, signal);
   }
 
   try {
-    return await generateTexturedModel(imageBlob, req);
+    assertNotAborted(signal);
+    return await generateTexturedModel(imageBlob, req, signal);
   } catch (texturedError) {
     const errMsg =
       texturedError?.message || String(texturedError);
@@ -458,6 +472,7 @@ async function generateWithAutoFallback(
       `Textured engine (${HF_TEXTURED_SPACE}) failed: ${errMsg}`
     );
 
+    assertNotAborted(signal);
     if (!isQuotaOrSwitchableError(errMsg)) {
       throw texturedError;
     }
@@ -469,7 +484,8 @@ async function generateWithAutoFallback(
     try {
       const fallbackResult = await generateShapeModel(
         imageBlob,
-        req
+        req,
+        signal
       );
 
       return {
@@ -517,9 +533,52 @@ const server = http.createServer(async (req, res) => {
       space: HF_SPACE,
       texturedSpace: HF_TEXTURED_SPACE,
       autoFallback: true,
+      authenticationConfigured: routeSecurity.isConfigured(),
       mode: "image-to-3d",
       status: "running"
     });
+  }
+
+  // Owner-only security administration endpoints.
+  if (url.pathname.startsWith("/api/admin/")) {
+    const owner = await routeSecurity.requireOwner(req);
+    if (!owner.allowed) return send(res, owner.statusCode, { success: false, error: owner.reason });
+
+    if (req.method === "POST" && url.pathname === "/api/admin/permissions") {
+      const body = await readBody(req, 16 * 1024);
+      const result = await routeSecurity.grantPermission(req, body?.route, body?.ttlMs);
+      return send(res, result.statusCode, {
+        success: result.allowed,
+        ...(result.allowed ? { grant: result.grant } : { error: result.reason })
+      });
+    }
+    const revokeMatch = url.pathname.match(/^\\/api\\/admin\\/permissions\\/([a-f0-9-]+)$/i);
+    if (req.method === "DELETE" && revokeMatch) {
+      const result = await routeSecurity.revokePermission(req, revokeMatch[1]);
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? {} : { error: result.reason }) });
+    }
+    if (req.method === "POST" && url.pathname === "/api/admin/emergency-stop") {
+      const body = await readBody(req, 16 * 1024);
+      const result = await routeSecurity.emergencyStop(req, body?.reason);
+      return send(res, result.statusCode, {
+        success: result.allowed,
+        ...(result.allowed ? { stopped: true, abortRequests: result.abortRequests } : { error: result.reason })
+      });
+    }
+    if (req.method === "POST" && url.pathname === "/api/admin/emergency-stop/reset") {
+      const body = await readBody(req, 16 * 1024);
+      const result = await routeSecurity.resetEmergencyStop(req, body?.acknowledged);
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { stopped: false } : { error: result.reason }) });
+    }
+    if (req.method === "GET" && url.pathname === "/api/admin/security/status") {
+      const result = await routeSecurity.getOwnerStatus(req);
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? result.status : { error: result.reason }) });
+    }
+    if (req.method === "GET" && url.pathname === "/api/admin/security/audit") {
+      const result = await routeSecurity.getOwnerAudit(req);
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { audit: result.audit } : { error: result.reason }) });
+    }
+    return send(res, 404, { success: false, error: "Admin route not found." });
   }
 
   // Serve generated GLB
@@ -528,10 +587,15 @@ const server = http.createServer(async (req, res) => {
   );
 
   if (req.method === "GET" && modelMatch) {
+    const action = await routeSecurity.beginAction(req, "modelDownload");
+    if (!action.allowed) return send(res, action.statusCode, { success: false, error: action.reason });
+    const finish = () => action.finish();
+    res.once("close", finish);
     const id = modelMatch[1];
     const filePath = modelFiles.get(id);
 
     if (!filePath) {
+      finish();
       return send(res, 404, {
         success: false,
         error: "Model expired or not found. Generate it again."
@@ -561,8 +625,11 @@ const server = http.createServer(async (req, res) => {
         }
       });
 
+      stream.once("end", finish);
+      stream.once("error", finish);
       return stream.pipe(res);
     } catch (error) {
+      finish();
       console.error("Model serving error:", error.message);
 
       return send(res, 500, {
@@ -573,11 +640,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
-    // AI Agent: Create generation plan
+    // AI Agent: Create generation plan (owner-authenticated and permission-gated).
     if (
       req.method === "POST" &&
       url.pathname === "/api/agent/plan"
     ) {
+      const action = await routeSecurity.beginAction(req, "agentPlan");
+      if (!action.allowed) return send(res, action.statusCode, { success: false, error: action.reason });
+      try {
       const body = await readBody(req, 32 * 1024);
 
       if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -615,6 +685,7 @@ const server = http.createServer(async (req, res) => {
         200;
 
       return send(res, statusCode, plan);
+      } finally { action.finish(); }
     }
 
     // Unified Agent Generation Endpoint
@@ -622,6 +693,9 @@ const server = http.createServer(async (req, res) => {
       req.method === "POST" &&
       url.pathname === "/api/agent/generate"
     ) {
+      const action = await routeSecurity.beginAction(req, "modelGenerate");
+      if (!action.allowed) return send(res, action.statusCode, { success: false, error: action.reason });
+      try {
       if (!process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
@@ -644,10 +718,12 @@ const server = http.createServer(async (req, res) => {
       const output = await generateWithAutoFallback(
         parsed.blob,
         req,
-        preferTextured
+        preferTextured,
+        action.signal
       );
 
       return send(res, 200, output);
+      } finally { action.finish(); }
     }
 
     // Standard Image-to-3D
@@ -655,6 +731,9 @@ const server = http.createServer(async (req, res) => {
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d"
     ) {
+      const action = await routeSecurity.beginAction(req, "modelGenerate");
+      if (!action.allowed) return send(res, action.statusCode, { success: false, error: action.reason });
+      try {
       if (!process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
@@ -672,9 +751,10 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const output = await generateShapeModel(parsed.blob, req);
+      const output = await generateShapeModel(parsed.blob, req, action.signal);
 
       return send(res, 200, output);
+      } finally { action.finish(); }
     }
 
     // Textured Image-to-3D with Standard Auto-Fallback
@@ -682,6 +762,9 @@ const server = http.createServer(async (req, res) => {
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d-textured"
     ) {
+      const action = await routeSecurity.beginAction(req, "modelGenerate");
+      if (!action.allowed) return send(res, action.statusCode, { success: false, error: action.reason });
+      try {
       if (!process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
@@ -702,10 +785,12 @@ const server = http.createServer(async (req, res) => {
       const output = await generateWithAutoFallback(
         parsed.blob,
         req,
-        true
+        true,
+        action.signal
       );
 
       return send(res, 200, output);
+      } finally { action.finish(); }
     }
 
     // Text-to-3D unavailable
@@ -738,9 +823,14 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+if (process.env.NODE_ENV !== "test") {
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Shape Space: ${HF_SPACE}`);
   console.log(`Textured Space: ${HF_TEXTURED_SPACE}`);
   console.log("Auto-Fallback: enabled (Textured -> Standard)");
+  if (!routeSecurity.isConfigured()) console.error("SECURITY: protected API routes disabled until TITAN authentication is configured.");
 });
+}
+
+export { server, routeSecurity };
