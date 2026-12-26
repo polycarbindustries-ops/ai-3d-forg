@@ -1,4 +1,4 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { scoreTranslationEvidence } = require("../../www/js/i18n/translationQuality.js");
+import test from "node:test";
+import assert from "node:assert/strict";
+import { scoreTranslationEvidence } from "../../www/js/i18n/translationQuality.js";
 test("Task 165 translation-quality-evaluation policy",()=>{assert.equal(scoreTranslationEvidence({humanReviewed:true,backTranslationMatch:true,meaningPreserved:true,localeCovered:true}).releaseEligible,true);assert.equal(scoreTranslationEvidence({}).releaseEligible,false);});
