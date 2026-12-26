@@ -13,6 +13,7 @@ import { createPostgresRevocationStore } from "./security/postgresRevocationStor
 import { createPostgresGovernanceStore } from "./security/postgresGovernanceStore.js";
 import { createPostgresExecutionCoordinator } from "./security/postgresExecutionCoordinator.js";
 import { createPostgresUsageMeter } from "./security/postgresUsageMeter.js";
+import { createProviderHealthMonitor } from "./agent/providerHealthMonitor.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -66,6 +67,13 @@ if (process.env.TITAN_DATABASE_URL) {
   executionCoordinator = createPostgresExecutionCoordinator({ pool });
   usageMeter = createPostgresUsageMeter({ pool });
 }
+const providerHealthMonitor = createProviderHealthMonitor({
+  providers: [
+    ...(process.env.OPENAI_API_KEY ? [{ id: "openai" }] : []),
+    ...(process.env.GEMINI_API_KEY ? [{ id: "gemini" }] : [])
+  ]
+});
+
 const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator, usageMeter });
 
 function assertNotAborted(signal) {
