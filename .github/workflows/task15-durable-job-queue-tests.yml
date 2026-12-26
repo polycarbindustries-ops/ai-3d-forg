@@ -1,0 +1,22 @@
+name: TITAN Task 15 Durable Job Queue Tests
+
+on:
+  push:
+    branches:
+      - titan-v50/task-15-durable-job-queue
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  durable-job-queue-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
