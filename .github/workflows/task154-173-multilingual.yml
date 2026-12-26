@@ -1,0 +1,94 @@
+name: TITAN Tasks 154-173 Multilingual Foundations
+on:
+  push:
+    branches:
+      - titan-v50/task-154-multilingual-language-foundation
+  workflow_dispatch:
+jobs:
+  isolated-task-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: 154
+            ref: titan-v50/task-154-multilingual-language-foundation
+            test: tests/unit/task154.test.js
+          - task: 155
+            ref: titan-v50/task-155-language-detection-policy
+            test: tests/unit/task155.test.js
+          - task: 156
+            ref: titan-v50/task-156-locale-registry
+            test: tests/unit/task156.test.js
+          - task: 157
+            ref: titan-v50/task-157-unicode-script-normalization
+            test: tests/unit/task157.test.js
+          - task: 158
+            ref: titan-v50/task-158-user-language-preferences
+            test: tests/unit/task158.test.js
+          - task: 159
+            ref: titan-v50/task-159-translation-provider-contract
+            test: tests/unit/task159.test.js
+          - task: 160
+            ref: titan-v50/task-160-language-aware-prompt-policy
+            test: tests/unit/task160.test.js
+          - task: 161
+            ref: titan-v50/task-161-mixed-language-conversation
+            test: tests/unit/task161.test.js
+          - task: 162
+            ref: titan-v50/task-162-right-to-left-layout-policy
+            test: tests/unit/task162.test.js
+          - task: 163
+            ref: titan-v50/task-163-localization-catalog
+            test: tests/unit/task163.test.js
+          - task: 164
+            ref: titan-v50/task-164-language-fallback-policy
+            test: tests/unit/task164.test.js
+          - task: 165
+            ref: titan-v50/task-165-translation-quality-evaluation
+            test: tests/unit/task165.test.js
+          - task: 166
+            ref: titan-v50/task-166-multilingual-safety-policy
+            test: tests/unit/task166.test.js
+          - task: 167
+            ref: titan-v50/task-167-speech-transcription-locale-contract
+            test: tests/unit/task167.test.js
+          - task: 168
+            ref: titan-v50/task-168-speech-output-locale-policy
+            test: tests/unit/task168.test.js
+          - task: 169
+            ref: titan-v50/task-169-language-memory-privacy
+            test: tests/unit/task169.test.js
+          - task: 170
+            ref: titan-v50/task-170-user-translation-correction
+            test: tests/unit/task170.test.js
+          - task: 171
+            ref: titan-v50/task-171-localized-accessibility-policy
+            test: tests/unit/task171.test.js
+          - task: 172
+            ref: titan-v50/task-172-documentation-localization-policy
+            test: tests/unit/task172.test.js
+          - task: 173
+            ref: titan-v50/task-173-multilingual-integration-readiness
+            test: tests/unit/task173.test.js
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node --test "${{ matrix.test }}"
+  repository-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: titan-v50/task-154-multilingual-language-foundation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
