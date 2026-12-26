@@ -15,6 +15,7 @@ import { createPostgresExecutionCoordinator } from "./security/postgresExecution
 import { createPostgresUsageMeter } from "./security/postgresUsageMeter.js";
 import { createProviderHealthMonitor } from "./agent/providerHealthMonitor.js";
 import { createProviderProbeAdapters } from "./agent/providerProbeAdapters.js";
+import { createPostgresProviderHealthStore } from "./security/postgresProviderHealthStore.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -54,6 +55,7 @@ let revocationStore = null;
 let governanceStore = null;
 let executionCoordinator = null;
 let usageMeter = null;
+let providerHealthStore = null;
 if (process.env.TITAN_DATABASE_URL) {
   const { Pool } = await import("pg");
   const pool = new Pool({
@@ -67,6 +69,7 @@ if (process.env.TITAN_DATABASE_URL) {
   governanceStore = createPostgresGovernanceStore({ pool });
   executionCoordinator = createPostgresExecutionCoordinator({ pool });
   usageMeter = createPostgresUsageMeter({ pool });
+  providerHealthStore = createPostgresProviderHealthStore({ pool });
 }
 const providerProbeAdapters = createProviderProbeAdapters({ env: process.env });
 const providerHealthMonitor = createProviderHealthMonitor({
@@ -74,8 +77,16 @@ const providerHealthMonitor = createProviderHealthMonitor({
     ...(process.env.OPENAI_API_KEY ? [{ id: "openai" }] : []),
     ...(process.env.GEMINI_API_KEY ? [{ id: "gemini" }] : [])
   ],
-  probes: providerProbeAdapters
+  probes: providerProbeAdapters,
+  ...(providerHealthStore ? { store: providerHealthStore } : {})
 });
+if (providerHealthStore) {
+  try {
+    await providerHealthMonitor.initialize();
+  } catch {
+    console.error("Provider health snapshot restore failed; strict health remains unknown.");
+  }
+}
 
 const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor });
 
