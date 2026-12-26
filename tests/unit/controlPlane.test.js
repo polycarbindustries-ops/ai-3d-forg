@@ -78,7 +78,7 @@ test("emergency stop cannot be reset by non-owner or without acknowledgement", a
   await control.emergencyStop({ session: "owner-session" });
   assert.equal((await control.resetEmergencyStop({ session: "user-session" }, true)).allowed, false);
   assert.equal((await control.resetEmergencyStop({ session: "owner-session" }, false)).allowed, false);
-  assert.equal(control.getStatus().emergencyStopped, true);
+  assert.equal((await control.getStatus()).emergencyStopped, true);
   assert.equal((await control.resetEmergencyStop({ session: "owner-session" }, true)).allowed, true);
 });
 
