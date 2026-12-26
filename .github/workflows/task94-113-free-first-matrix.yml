@@ -1,0 +1,103 @@
+name: TITAN Tasks 94-113 Free-First Validation
+on:
+  push:
+    branches: ["titan-v50/task-74-20-task-batch-orchestrator"]
+  pull_request:
+    branches: ["titan-v50/task-74-20-task-batch-orchestrator"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: titan-free-first-94-113-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  task-matrix:
+    name: "Task ${{ matrix.task }} isolated policy test"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - task: 94
+            branch: "titan-v50/task-94-free-provider-registry"
+            test: "tests/unit/task94Policy.test.js"
+          - task: 95
+            branch: "titan-v50/task-95-provider-terms-compliance"
+            test: "tests/unit/task95Policy.test.js"
+          - task: 96
+            branch: "titan-v50/task-96-data-classification-router"
+            test: "tests/unit/task96Policy.test.js"
+          - task: 97
+            branch: "titan-v50/task-97-zero-cost-budget-guard"
+            test: "tests/unit/task97Policy.test.js"
+          - task: 98
+            branch: "titan-v50/task-98-provider-failover-policy"
+            test: "tests/unit/task98Policy.test.js"
+          - task: 99
+            branch: "titan-v50/task-99-model-capability-matcher"
+            test: "tests/unit/task99Policy.test.js"
+          - task: 100
+            branch: "titan-v50/task-100-multi-model-consensus"
+            test: "tests/unit/task100Policy.test.js"
+          - task: 101
+            branch: "titan-v50/task-101-prompt-injection-boundary"
+            test: "tests/unit/task101Policy.test.js"
+          - task: 102
+            branch: "titan-v50/task-102-untrusted-content-quarantine"
+            test: "tests/unit/task102Policy.test.js"
+          - task: 103
+            branch: "titan-v50/task-103-citation-evidence-check"
+            test: "tests/unit/task103Policy.test.js"
+          - task: 104
+            branch: "titan-v50/task-104-model-evaluation-benchmark"
+            test: "tests/unit/task104Policy.test.js"
+          - task: 105
+            branch: "titan-v50/task-105-privacy-redaction-layer"
+            test: "tests/unit/task105Policy.test.js"
+          - task: 106
+            branch: "titan-v50/task-106-secret-leak-prevention"
+            test: "tests/unit/task106Policy.test.js"
+          - task: 107
+            branch: "titan-v50/task-107-provider-rate-limiter"
+            test: "tests/unit/task107Policy.test.js"
+          - task: 108
+            branch: "titan-v50/task-108-fair-queue-scheduler"
+            test: "tests/unit/task108Policy.test.js"
+          - task: 109
+            branch: "titan-v50/task-109-privacy-safe-response-cache"
+            test: "tests/unit/task109Policy.test.js"
+          - task: 110
+            branch: "titan-v50/task-110-model-version-registry"
+            test: "tests/unit/task110Policy.test.js"
+          - task: 111
+            branch: "titan-v50/task-111-data-retention-deletion"
+            test: "tests/unit/task111Policy.test.js"
+          - task: 112
+            branch: "titan-v50/task-112-integration-contract-tests"
+            test: "tests/unit/task112Policy.test.js"
+          - task: 113
+            branch: "titan-v50/task-113-release-audit-dashboard"
+            test: "tests/unit/task113Policy.test.js"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test "${{ matrix.test }}"
+  base-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: titan-v50/task-74-20-task-batch-orchestrator
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
