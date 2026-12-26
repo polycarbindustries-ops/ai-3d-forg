@@ -22,7 +22,7 @@ test("market research quota is atomic and fails closed when exhausted", async ()
 
 test("research history validates, bounds retention, and scopes queries to owner hash", async () => {
   const calls=[];
-  const store=createPostgresMarketResearchStore({pool:{async query(sql,params){calls.push({sql,params});return {rows:[{id:"id",request_id:params[2],created_at:"now",expires_at:params[7]}],rowCount:1};}},clock:()=>100000});
+  const store=createPostgresMarketResearchStore({pool:{async query(sql,params){calls.push({sql,params});return {rows:[{id:"id",request_id:params[2],created_at:"now",expires_at:params[7]}],rowCount:sql.startsWith("DELETE") ? 0 : 1};}},clock:()=>100000});
   const ownerKeyHash="b".repeat(64);
   await store.saveResearch({ownerKeyHash,requestId:"123e4567-e89b-12d3-a456-426614174000",query:"3D modelling tools",report:{signals:[]},sourceIds:["github","npm"],evidenceLevel:"low"});
   assert.match(calls[0].sql,/INSERT INTO titan_market_research_history/);
