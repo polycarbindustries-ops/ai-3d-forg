@@ -99,7 +99,8 @@ test("provider budget controls require authenticated owner and an injected usage
  const calls=[];
  const usageMeter={
   async setBudget(input){calls.push(input);return {provider_id:input.providerId,enabled:input.enabled};},
-  async getUsage(id){return {provider_id:id,requests:2};}
+  async getUsage(id){return {provider_id:id,requests:2};},
+  async getStaleReservations(id,age){return [{provider_id:id,olderThanMs:age}];}
  };
  const security=createRouteSecurity({env:ENV,clock:()=>NOW,usageMeter});
  assert.equal((await security.setProviderBudget(guestReq(),{providerId:"openai",enabled:true})).statusCode,403);
@@ -114,4 +115,12 @@ test("provider budget controls fail closed when no persistent usage meter exists
  const security=createRouteSecurity({env:ENV,clock:()=>NOW});
  assert.equal((await security.setProviderBudget(ownerReq(),{providerId:"openai",enabled:true})).statusCode,503);
  assert.equal((await security.getProviderUsage(ownerReq(),"openai")).statusCode,503);
+});
+
+test("stale provider reservation review is owner-only",async()=>{
+ const usageMeter={async setBudget(x){return x;},async getUsage(id){return {provider_id:id};},async getStaleReservations(id,age){return [{provider_id:id,age}];}};
+ const security=createRouteSecurity({env:ENV,clock:()=>NOW,usageMeter});
+ assert.equal((await security.getStaleProviderReservations(guestReq(),"openai",1800000)).statusCode,403);
+ const result=await security.getStaleProviderReservations(ownerReq(),"openai",1800000);
+ assert.equal(result.allowed,true);assert.equal(result.reservations[0].age,1800000);
 });
