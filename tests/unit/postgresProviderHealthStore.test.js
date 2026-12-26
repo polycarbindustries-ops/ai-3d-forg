@@ -51,6 +51,6 @@ test("uses the actual snake_case PostgreSQL latency column in its upsert",async(
  const pool=fakePool(),store=createPostgresProviderHealthStore({pool});
  await store.save({providerId:"openai",status:"healthy",checkedAt:4000,latencyMs:7,reason:"ok"});
  const insert=pool.statements.find(sql=>sql.startsWith("INSERT INTO titan_provider_health"));
- assert.match(insert,/latency_ms=EXCLUDED\\.latency_ms/);
- assert.doesNotMatch(insert,/EXCLUDED\\.latencyMs/);
+ assert.ok(insert.includes("latency_ms=EXCLUDED.latency_ms"));
+ assert.ok(!insert.includes("EXCLUDED.latencyMs"));
 });
