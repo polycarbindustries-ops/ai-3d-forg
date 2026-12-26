@@ -5,9 +5,15 @@ import { createMultiProviderRouter, createProviderConfigsFromEnv } from "../../s
 const openai = {id:"openai",protocol:"openai-chat-completions",endpoint:"https://api.example.test/v1",model:"test-chat",apiKey:"test-key",priority:1,capabilities:["chat","coding"]};
 const gemini = {id:"gemini",protocol:"gemini-generate-content",endpoint:"https://generativelanguage.example.test/v1beta",model:"test-flash",apiKey:"test-key-2",priority:2,capabilities:["chat","vision"]};
 const messages=[{role:"user",content:"Hello"}];
+let reservationSequence=0;
+const testUsageGuard={
+ reserve:async()=>({allowed:true,reservationId:"test-reservation-"+(++reservationSequence)}),
+ settle:async()=>true,
+ release:async()=>true
+};
 
 test("routes to preferred capable provider and never exposes credentials in provider listing", async()=>{
- const router=createMultiProviderRouter({providers:[openai,gemini],fetchImpl:async(url,opts)=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],fetchImpl:async(url,opts)=>{
   assert.equal(opts.headers.Authorization,"Bearer test-key");
   return {ok:true,json:async()=>({model:"test-chat",choices:[{message:{content:"Hello back"}}]})};
  }});
@@ -18,7 +24,7 @@ test("routes to preferred capable provider and never exposes credentials in prov
 
 test("falls back to next provider after retryable failure",async()=>{
  let calls=0;
- const router=createMultiProviderRouter({providers:[openai,gemini],fetchImpl:async(url)=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],fetchImpl:async(url)=>{
   calls++;
   if(String(url).includes("api.example.test")) return {ok:false,status:503};
   return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"Gemini response"}]}}]})};
@@ -29,19 +35,19 @@ test("falls back to next provider after retryable failure",async()=>{
 
 test("does not fallback on authentication/configuration errors",async()=>{
  let calls=0;
- const router=createMultiProviderRouter({providers:[openai,gemini],fetchImpl:async()=>{calls++;return {ok:false,status:401};}});
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],fetchImpl:async()=>{calls++;return {ok:false,status:401};}});
  await assert.rejects(router.complete({messages}),/All eligible/);
  assert.equal(calls,1);
 });
 
 test("filters by capability and rejects when no provider supports it",async()=>{
- const router=createMultiProviderRouter({providers:[openai],fetchImpl:async()=>{throw new Error("should not call");}});
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai],fetchImpl:async()=>{throw new Error("should not call");}});
  await assert.rejects(router.complete({messages,capability:"vision"}),/No healthy configured provider/);
 });
 
 test("opens circuit after repeated transient failures and skips provider during cooldown",async()=>{
  let now=1000,calls=0;
- const router=createMultiProviderRouter({providers:[openai,gemini],clock:()=>now,failureThreshold:1,cooldownMs:1000,fetchImpl:async(url)=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],clock:()=>now,failureThreshold:1,cooldownMs:1000,fetchImpl:async(url)=>{
   calls++;
   if(String(url).includes("api.example.test")) return {ok:false,status:503};
   return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"ok"}]}}]})};
@@ -56,7 +62,7 @@ test("opens circuit after repeated transient failures and skips provider during 
 
 test("supports abort signal and validates bounded request inputs",async()=>{
  const controller=new AbortController();controller.abort(new Error("cancelled"));
- const router=createMultiProviderRouter({providers:[openai],fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:"ok"}}]})})});
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai],fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:"ok"}}]})})});
  await assert.rejects(router.complete({messages,signal:controller.signal}),/cancelled/);
  await assert.rejects(router.complete({messages:[]}),/1 to 40/);
  await assert.rejects(router.complete({messages, maxOutputTokens:5000}),/1 and 4096/);
@@ -64,7 +70,7 @@ test("supports abort signal and validates bounded request inputs",async()=>{
 
 test("Gemini adapter sends system instruction and normalizes response",async()=>{
  let sent;
- const router=createMultiProviderRouter({providers:[gemini],fetchImpl:async(url,opts)=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[gemini],fetchImpl:async(url,opts)=>{
   sent={url:String(url),body:JSON.parse(opts.body)};
   return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"Gemini says hi"}]}}],usageMetadata:{totalTokenCount:7}})};
  }});
@@ -81,12 +87,12 @@ test("environment config only returns providers with supplied keys",()=>{
 });
 
 test("rejects insecure endpoints and malformed provider config",()=>{
- assert.throws(()=>createMultiProviderRouter({providers:[{...openai,endpoint:"http://example.com"}]}),/HTTPS/);
- assert.throws(()=>createMultiProviderRouter({providers:[openai,{...openai}]}),/unique/);
+ assert.throws(()=>createMultiProviderRouter({usageGuard:testUsageGuard,providers:[{...openai,endpoint:"http://example.com"}]}),/HTTPS/);
+ assert.throws(()=>createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,{...openai}]}),/unique/);
 });
 
 test("falls back after a provider timeout",async()=>{
- const router=createMultiProviderRouter({providers:[openai,gemini],timeoutMs:100,fetchImpl:async(url,opts)=>{
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],timeoutMs:100,fetchImpl:async(url,opts)=>{
   if(String(url).includes("api.example.test")) return new Promise((resolve,reject)=>{
    opts.signal.addEventListener("abort",()=>reject(opts.signal.reason),{once:true});
   });
@@ -98,9 +104,23 @@ test("falls back after a provider timeout",async()=>{
 });
 
 test("rejects combined prompt length above configured hard limit",async()=>{
- const router=createMultiProviderRouter({providers:[openai],fetchImpl:async()=>{throw new Error("should not call");}});
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai],fetchImpl:async()=>{throw new Error("should not call");}});
  await assert.rejects(router.complete({messages:[
   {role:"user",content:"a".repeat(12000)},
   {role:"user",content:"b".repeat(9000)}
  ]}),/Combined prompt exceeds/);
+});
+
+test("blocks paid provider calls without an approved usage guard",async()=>{
+ let calls=0;
+ const router=createMultiProviderRouter({providers:[openai],fetchImpl:async()=>{calls++;return {ok:true,json:async()=>({choices:[{message:{content:"should not run"}}]})};}});
+ await assert.rejects(router.complete({messages}),/budget guard is required/);
+ assert.equal(calls,0);
+});
+
+test("blocks provider calls when owner budget denies reservation",async()=>{
+ let calls=0;
+ const router=createMultiProviderRouter({usageGuard:{reserve:async()=>({allowed:false,reason:"daily_cost_budget_exceeded"}),settle:async()=>true,release:async()=>true},providers:[openai],fetchImpl:async()=>{calls++;}});
+ await assert.rejects(router.complete({messages}),/No eligible provider has an enabled budget/);
+ assert.equal(calls,0);
 });
