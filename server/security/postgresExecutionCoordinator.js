@@ -45,6 +45,8 @@ export function createPostgresExecutionCoordinator({pool,instanceId=randomUUID()
     if(latch.rows?.[0]?.stopped) return {allowed:false,reason:"emergency-stop-active"};
     const grant=await client.query(SELECT_GRANT,[grantId,now]);
     if(!grant.rows?.length) return {allowed:false,reason:"permission-no-longer-active"};
+    const active=await client.query(ACTIVE_COUNT);
+    if(Number(active.rows?.[0]?.count||0)>=maxActiveExecutions) return {allowed:false,reason:"execution-capacity-exceeded"};
     const executionId=randomUUID();
     await client.query(INSERT_LEASE,[executionId,grantId,instanceId,now]);
     return {allowed:true,executionId,instanceId};
