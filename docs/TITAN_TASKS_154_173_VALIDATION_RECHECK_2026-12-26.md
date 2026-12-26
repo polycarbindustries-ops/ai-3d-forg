@@ -1,0 +1,2 @@
+# Tasks 154–173 validation repair follow-up
+All 20 isolated policy modules and tests have now been converted to the repository's ES module format. Earlier failed workflow attempts were triggered while branch repairs were still being committed, so they may have checked out pre-repair snapshots. This commit intentionally triggers a fresh full validation against the final repaired branch heads. The suite still must pass before this batch is accepted.
