@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createPostgresProviderHealthStore} from "../../server/security/postgresProviderHealthStore.js";
 function fakePool(){
- const rows=new Map();
- return {rows,async query(sql,args=[]){
+ const rows=new Map(),statements=[];
+ return {rows,statements,async query(sql,args=[]){
+  statements.push(sql);
   if(sql.startsWith("SELECT provider_id,status,checked_at,latency_ms,reason")){
    return {rows:[...rows.values()].sort((a,b)=>a.provider_id.localeCompare(b.provider_id)).slice(0,50)};
   }
@@ -37,7 +38,6 @@ test("validates provider IDs, statuses and timestamps",async()=>{
 test("requires a PostgreSQL query-capable pool",()=>{
  assert.throws(()=>createPostgresProviderHealthStore({pool:{}}),/pool is required/);
 });
-
 test("does not let an older health snapshot overwrite a newer persisted record",async()=>{
  const store=createPostgresProviderHealthStore({pool:fakePool()});
  await store.save({providerId:"openai",status:"healthy",checkedAt:3000,latencyMs:12,reason:"newer"});
@@ -46,4 +46,11 @@ test("does not let an older health snapshot overwrite a newer persisted record",
  assert.equal(record.status,"healthy");
  assert.equal(record.checkedAt,3000);
  assert.equal(record.reason,"newer");
+});
+test("uses the actual snake_case PostgreSQL latency column in its upsert",async()=>{
+ const pool=fakePool(),store=createPostgresProviderHealthStore({pool});
+ await store.save({providerId:"openai",status:"healthy",checkedAt:4000,latencyMs:7,reason:"ok"});
+ const insert=pool.statements.find(sql=>sql.startsWith("INSERT INTO titan_provider_health"));
+ assert.match(insert,/latency_ms=EXCLUDED\\.latency_ms/);
+ assert.doesNotMatch(insert,/EXCLUDED\\.latencyMs/);
 });
