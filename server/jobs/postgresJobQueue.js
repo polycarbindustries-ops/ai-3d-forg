@@ -107,7 +107,12 @@ export function createPostgresJobQueue({ pool, clock = () => Date.now(), leaseMs
       return result.rowCount === 1;
     },
 
-    async isEmergencyStopActive() {\n      const result = await pool.query("SELECT stopped FROM titan_emergency_state WHERE id=1");\n      return result.rows?.[0]?.stopped === true;\n    },\n\n    async isCancellationRequested(jobId, workerId) {
+    async isEmergencyStopActive() {
+      const result = await pool.query("SELECT stopped FROM titan_emergency_state WHERE id=1");
+      return result.rows?.[0]?.stopped === true;
+    },
+
+    async isCancellationRequested(jobId, workerId) {
       const result = await pool.query("SELECT state,cancel_requested,lease_owner FROM titan_jobs WHERE id=$1", [validId(jobId,"Job ID")]);
       const row = result.rows?.[0];
       return !row || row.state !== "running" || row.lease_owner !== workerId || row.cancel_requested === true;
@@ -184,7 +189,8 @@ export function createJobWorker({ queue, workerId, handlers, clock = () => Date.
       const monitor = setInterval(async () => {
         try {
           const alive = await queue.heartbeat(job.id,workerId,clock());
-          const emergencyStopped = typeof queue.isEmergencyStopActive === "function" && await queue.isEmergencyStopActive();\n          const cancelled = emergencyStopped || !alive || await queue.isCancellationRequested(job.id,workerId);
+          const emergencyStopped = typeof queue.isEmergencyStopActive === "function" && await queue.isEmergencyStopActive();
+          const cancelled = emergencyStopped || !alive || await queue.isCancellationRequested(job.id,workerId);
           if (cancelled && !controller.signal.aborted) controller.abort(new Error("Job lease lost or cancellation requested."));
         } catch {
           if (!controller.signal.aborted) controller.abort(new Error("Job queue unavailable; stopping work."));
