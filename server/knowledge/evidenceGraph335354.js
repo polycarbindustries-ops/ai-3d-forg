@@ -16,7 +16,7 @@ export function canonicalizeEntity(input){
 }
 export function normalizeEntityAlias(value){
   need(text(value),"alias required");
-  return value.normalize("NFKC").toLocaleLowerCase("en").trim().replace(/[’']/g,"").replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ");
+  return value.normalize("NFKC").toLocaleLowerCase("en").trim().replace(/[’']/g,"").replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
 }
 export function buildAliasRegistry(entries){
   need(Array.isArray(entries),"alias entries required");
