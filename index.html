@@ -31,6 +31,35 @@
         <button id="btnVideoTo3D" class="mode-btn" type="button" disabled>VIDEO TO 3D</button>
       </section>
 
+      <section id="titanSecurityPanel" class="card studio-panel security-panel">
+        <div class="panel-header"><h3>TITAN Owner Security</h3><span class="chip-info">Owner Control</span></div>
+        <p class="status-text">Use only a signed owner token supplied by your trusted administrator. Never paste your signing secret here.</p>
+        <label class="field-label" for="titanOwnerToken">Owner bearer token</label>
+        <input id="titanOwnerToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste signed token (kept in memory only)" />
+        <div class="security-actions">
+          <button id="titanSignInBtn" type="button">SIGN IN</button>
+          <button id="titanSignOutBtn" type="button">SIGN OUT</button>
+          <button id="titanRefreshSecurityBtn" type="button">REFRESH STATUS & AUDIT</button>
+        </div>
+        <p id="titanSessionStatus" class="status-text" aria-live="polite">No active owner session.</p>
+        <pre id="titanSecurityDetails" class="security-output">No active session.</pre>
+        <h4>Temporary permission</h4>
+        <label class="field-label" for="titanGrantScope">Permission scope</label>
+        <select id="titanGrantScope">
+          <option value="agentPlan">AI Agent planning</option>
+          <option value="modelGenerate">3D model generation</option>
+        </select>
+        <label class="field-label" for="titanGrantMinutes">Duration (minutes, maximum 1440)</label>
+        <input id="titanGrantMinutes" type="number" min="1" max="1440" value="15" />
+        <button id="titanGrantBtn" type="button">GRANT TEMPORARY PERMISSION</button>
+        <div class="security-actions">
+          <button id="titanEmergencyStopBtn" type="button" class="danger-action">EMERGENCY STOP</button>
+          <button id="titanEmergencyResetBtn" type="button">RESET EMERGENCY STOP</button>
+        </div>
+        <h4>Recent audit events</h4>
+        <pre id="titanAuditLog" class="security-output">Sign in and refresh to view events.</pre>
+      </section>
+
       <section id="textTo3DPanel" class="card studio-panel">
         <div class="panel-header">
           <h3>Text-to-3D Studio</h3>
@@ -136,6 +165,7 @@
     </main>
   </div>
 
+  <script type="module" src="./www/js/security-panel.js"></script>
   <script type="module" src="./www/js/app.js"></script>
   <script type="module" src="./www/js/agent.js"></script>
 </body>
