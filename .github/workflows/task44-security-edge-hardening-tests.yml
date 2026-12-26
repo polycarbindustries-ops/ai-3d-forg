@@ -6,6 +6,7 @@ on:
     paths:
       - "server/**"
       - "tests/unit/httpHardening.test.js"
+      - "tests/integration/**"
       - ".github/workflows/task44-security-edge-hardening-tests.yml"
       - "package.json"
 permissions:
