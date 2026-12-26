@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {requestCancellation,recoverExpiredLease} from "../../server/runner/cancellationRecovery.js";
+test("owner can cancel nonterminal job",()=>assert.equal(requestCancellation({id:"a",state:"running"},{requestedByOwner:true}).state,"cancelled"));
+test("unauthorized cancellation blocked",()=>assert.equal(requestCancellation({id:"a",state:"running"}).accepted,false));
+test("expired lease requeues bounded retries then fails",()=>{assert.equal(recoverExpiredLease({state:"running",leaseExpiresAt:1,attempts:1},{now:10}).state,"queued");assert.equal(recoverExpiredLease({state:"running",leaseExpiresAt:1,attempts:3},{now:10}).state,"failed")});
