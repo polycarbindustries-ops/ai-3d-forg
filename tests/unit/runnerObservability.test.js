@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {createRunnerMetrics,recordRunnerEvent,summarizeRunnerMetrics} from "../../server/runner/runnerObservability.js";
+test("records bounded aggregate counters",()=>{const m=recordRunnerEvent(createRunnerMetrics(),"completed");assert.equal(m.completed,1);assert.equal(summarizeRunnerMetrics(m).completed,1)});
+test("rejects arbitrary events and excludes payloads",()=>{assert.throws(()=>recordRunnerEvent(createRunnerMetrics(),"secret"));assert.equal(summarizeRunnerMetrics(createRunnerMetrics()).containsTaskPayloads,false)});
