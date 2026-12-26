@@ -17,6 +17,7 @@ import { createProviderHealthMonitor } from "./agent/providerHealthMonitor.js";
 import { applySecurityHeaders, resolvePublicApiOrigin, safePublicError } from "./security/httpHardening.js";
 import { createProviderProbeAdapters } from "./agent/providerProbeAdapters.js";
 import { createPostgresProviderHealthStore } from "./security/postgresProviderHealthStore.js";
+import { downloadProviderFile, validateProviderUrl } from "./security/providerDownloadGuard.js";
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_API_ORIGIN = resolvePublicApiOrigin(process.env);
@@ -275,57 +276,12 @@ function resolveFileUrl(fileData, baseSpaceUrl = HF_SPACE_URL) {
 }
 
 async function downloadModel(fileUrl, signal) {
-  const headers = {};
-
-  if (process.env.HF_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.HF_TOKEN}`;
-  }
-
-  const response = await fetch(fileUrl, {
-    method: "GET",
-    headers,
-    redirect: "follow",
-    signal
+  const safeUrl = validateProviderUrl(fileUrl);
+  const buffer = await downloadProviderFile(safeUrl.toString(), {
+    signal,
+    token: process.env.HF_TOKEN,
+    maxBytes: MAX_MODEL_SIZE
   });
-
-  if (!response.ok) {
-    throw new Error(
-      `Could not download generated model. HTTP ${response.status}.`
-    );
-  }
-
-  const contentLength = Number(
-    response.headers.get("content-length") || 0
-  );
-
-  if (contentLength > MAX_MODEL_SIZE) {
-    throw new Error("Generated model is larger than 100 MB.");
-  }
-
-  if (!response.body) {
-    throw new Error("Hugging Face returned an empty file response.");
-  }
-
-  const reader = response.body.getReader();
-  const chunks = [];
-  let totalSize = 0;
-
-  while (true) {
-    const { done, value } = await reader.read();
-
-    if (done) break;
-
-    totalSize += value.length;
-
-    if (totalSize > MAX_MODEL_SIZE) {
-      await reader.cancel();
-      throw new Error("Generated model is larger than 100 MB.");
-    }
-
-    chunks.push(Buffer.from(value));
-  }
-
-  const buffer = Buffer.concat(chunks);
 
   if (
     buffer.length < 12 ||
