@@ -63,3 +63,17 @@ test("rejects invalid pool and lease timeout",()=>{
  assert.throws(()=>createPostgresExecutionCoordinator({pool:{query(){}}}),/connect/);
  assert.throws(()=>createPostgresExecutionCoordinator({pool:{connect(){}},leaseTimeoutMs:1000}),/leaseTimeoutMs/);
 });
+
+test("global active execution ceiling is enforced across coordinator instances",async()=>{
+ const pool=makePool();
+ const a=createPostgresExecutionCoordinator({pool,instanceId:"a",maxActiveExecutions:1,clock:()=>1000});
+ const b=createPostgresExecutionCoordinator({pool,instanceId:"b",maxActiveExecutions:1,clock:()=>1000});
+ const first=await a.admit({grantId:"grant-1",now:1000});
+ assert.equal(first.allowed,true);
+ assert.deepEqual(await b.admit({grantId:"grant-1",now:1000}),{allowed:false,reason:"execution-capacity-exceeded"});
+ await a.finish(first.executionId,"finished",1100);
+ assert.equal((await b.admit({grantId:"grant-1",now:1200})).allowed,true);
+});
+test("execution concurrency ceiling must be a bounded positive integer",()=>{
+ assert.throws(()=>createPostgresExecutionCoordinator({pool:{connect(){}},maxActiveExecutions:0}),/maxActiveExecutions/);
+});
