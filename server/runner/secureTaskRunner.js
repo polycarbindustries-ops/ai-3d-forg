@@ -51,33 +51,63 @@ export async function runBatch({ tasks, handlers, concurrency = MAX_CONCURRENCY,
   if (!Array.isArray(tasks) || !handlers || typeof handlers !== "object") throw new Error("tasks and handlers are required");
   const limit = Math.min(MAX_CONCURRENCY, Math.max(1, Math.floor(concurrency)));
   const records = tasks.map(normalizeTask);
-  if (new Set(records.map(t => t.id)).size !== records.length) throw new Error("Duplicate task ids are not allowed");
+  const byId = new Map(records.map(task => [task.id, task]));
+  if (byId.size !== records.length) throw new Error("Duplicate task ids are not allowed");
   const completed = new Set(records.filter(t => t.status === "PASSED").map(t => t.id));
-  let cursor = 0;
-  async function worker() {
-    while (true) {
-      const index = cursor++;
-      if (index >= records.length) return;
-      const task = records[index];
-      if (["PASSED", "BLOCKED", "RETIRED"].includes(task.status)) continue;
-      const deps = task.dependsOn ?? [];
-      if (deps.some(id => !completed.has(id))) { task.status = "BLOCKED"; task.reason = "Dependencies have not passed in this batch"; await onUpdate({ ...task }); continue; }
-      const handler = handlers[task.handler];
-      if (typeof handler !== "function") { task.status = "BLOCKED"; task.reason = "No approved handler registered"; await onUpdate({ ...task }); continue; }
-      while (task.attempts < task.maxAttempts) {
-        task.status = "RUNNING"; task.attempts += 1; await onUpdate({ ...task });
-        try {
-          const result = await handler(task);
-          if (!result || result.passed !== true) throw new Error("Handler did not return passed:true");
-          task.status = "PASSED"; task.result = result.summary ?? "Acceptance handler passed"; task.evidence = result.evidence ?? null; completed.add(task.id); await onUpdate({ ...task }); break;
-        } catch (error) {
-          task.error = String(error?.message ?? error).slice(0, 1000);
-          if (task.attempts >= task.maxAttempts) { task.status = "FAILED"; await onUpdate({ ...task }); break; }
-          await sleep(retryBaseMs * (2 ** (task.attempts - 1)));
-        }
+  const terminal = new Set(["PASSED", "FAILED", "BLOCKED", "RETIRED"]);
+  let active = 0;
+  let peakConcurrency = 0;
+
+  async function execute(task) {
+    const handler = handlers[task.handler];
+    if (typeof handler !== "function") {
+      task.status = "BLOCKED"; task.reason = "No approved handler registered"; await onUpdate({ ...task }); return;
+    }
+    while (task.attempts < task.maxAttempts) {
+      task.status = "RUNNING"; task.attempts += 1; await onUpdate({ ...task });
+      try {
+        const result = await handler(task);
+        if (!result || result.passed !== true) throw new Error("Handler did not return passed:true");
+        task.status = "PASSED"; task.result = result.summary ?? "Acceptance handler passed"; task.evidence = result.evidence ?? null;
+        completed.add(task.id); await onUpdate({ ...task }); return;
+      } catch (error) {
+        task.error = String(error?.message ?? error).slice(0, 1000);
+        if (task.attempts >= task.maxAttempts) { task.status = "FAILED"; await onUpdate({ ...task }); return; }
+        await sleep(retryBaseMs * (2 ** (task.attempts - 1)));
       }
     }
+    task.status = "FAILED"; await onUpdate({ ...task });
   }
+
+  async function worker() {
+    while (true) {
+      let next = null;
+      for (const task of records) {
+        if (task.status !== "READY" && task.status !== "PLANNED") continue;
+        const deps = task.dependsOn ?? [];
+        const missingExternal = deps.some(id => !byId.has(id) && !completed.has(id));
+        if (missingExternal) {
+          task.status = "BLOCKED"; task.reason = "A dependency outside this batch has not been verified as passed"; await onUpdate({ ...task }); continue;
+        }
+        if (deps.every(id => completed.has(id))) { next = task; break; }
+      }
+      if (!next) {
+        if (active === 0) {
+          for (const task of records) {
+            if (!terminal.has(task.status) && task.status !== "RUNNING") {
+              task.status = "BLOCKED"; task.reason = "Dependency cycle or unresolved dependency"; await onUpdate({ ...task });
+            }
+          }
+          return;
+        }
+        await sleep(2);
+        continue;
+      }
+      active += 1; peakConcurrency = Math.max(peakConcurrency, active);
+      try { await execute(next); } finally { active -= 1; }
+    }
+  }
+
   await Promise.all(Array.from({ length: limit }, () => worker()));
-  return { tasks: records, summary: { total: records.length, passed: records.filter(t => t.status === "PASSED").length, failed: records.filter(t => t.status === "FAILED").length, blocked: records.filter(t => t.status === "BLOCKED").length, concurrency: limit } };
+  return { tasks: records, summary: { total: records.length, passed: records.filter(t => t.status === "PASSED").length, failed: records.filter(t => t.status === "FAILED").length, blocked: records.filter(t => t.status === "BLOCKED").length, concurrencyLimit: limit, peakConcurrency } };
 }
