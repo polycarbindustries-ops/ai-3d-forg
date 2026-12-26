@@ -1,0 +1,23 @@
+name: Task 57 Global AI Network and Education Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-57-global-ai-network-and-education
+    paths:
+      - "server/agent/globalKnowledgeNetworkPolicy.js"
+      - "tests/unit/globalKnowledgeNetworkPolicy.test.js"
+      - ".github/workflows/task57-global-ai-network-and-education-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  task57:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
