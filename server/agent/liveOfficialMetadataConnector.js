@@ -36,7 +36,7 @@ function buildEndpoint(sourceId, resource) {
     case "codeberg": path = "/repos/" + safeSegments(resource, "resource"); break;
     case "huggingface": {
       const item = bounded(resource, 240, "resource");
-      if (!/^(models|datasets)\\//.test(item)) throw new TypeError("Hugging Face resource must start with models/ or datasets/.");
+      if (!/^(models|datasets)\//.test(item)) throw new TypeError("Hugging Face resource must start with models/ or datasets/.");
       path = "/" + safeSegments(item, "resource");
       break;
     }
@@ -77,7 +77,7 @@ export async function fetchOfficialMetadata({
     });
     if (!response || response.redirected || !response.ok) throw new Error("Official metadata provider returned an unsuccessful response.");
     const contentType = response.headers?.get?.("content-type") ?? "";
-    if (!/^(application\\/json|application\\/[^;]+\\+json)(;|$)/i.test(contentType)) throw new TypeError("Only JSON metadata responses are accepted.");
+    if (!/^(application\/json|application\/[^;]+\\+json)(;|$)/i.test(contentType)) throw new TypeError("Only JSON metadata responses are accepted.");
     const declaredLength = Number(response.headers?.get?.("content-length"));
     if (Number.isFinite(declaredLength) && declaredLength > maxBytes) throw new RangeError("Metadata response exceeds the configured byte limit.");
     let bytes;
