@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {lightSchema} from "../../www/js/viewer/task152.js";test("152 supports validated light types",()=>{assert.equal(lightSchema({id:"key"}).type,"directional");assert.equal(lightSchema({id:"fill",type:"point"}).type,"point");assert.throws(()=>lightSchema({id:"x",type:"laser"}));});
