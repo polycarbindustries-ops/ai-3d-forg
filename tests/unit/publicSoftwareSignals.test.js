@@ -84,7 +84,7 @@ test("partial platform outages do not discard other platform results", async () 
 test("all platform failures return safe unavailable or rate-limited state", async () => {
   const { fetchImpl } = fixtureFetch({ githubFail: true, npmFail: true, hfFail: true });
   const result = await searchPublicSoftwareSignals("3D editor", { fetchImpl });
-  assert.equal(result.status, "unavailable");
+  assert.equal(result.status, "rate-limited");
   assert.equal(result.sources.length, 0);
   assert.ok(result.sourceChecks.every(item => ["unavailable", "rate-limited"].includes(item.status)));
 });
