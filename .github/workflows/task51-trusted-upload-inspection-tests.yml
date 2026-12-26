@@ -1,0 +1,23 @@
+name: Task 51 Trusted Upload Inspection Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-51-trusted-upload-inspection
+    paths:
+      - "server/security/**"
+      - "tests/unit/**"
+      - ".github/workflows/task51-trusted-upload-inspection-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  trusted-upload-inspection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
