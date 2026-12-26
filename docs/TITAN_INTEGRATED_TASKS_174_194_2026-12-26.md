@@ -50,3 +50,17 @@ These are tested contracts and policy foundations, not a finished film productio
 
 ## Safety and release boundary
 No main-branch merge, production deployment, paid spend, production secrets/configuration, or production database changes were performed. All work remains on the isolated integration branch.
+
+
+## Next capability added to the roadmap: Global Financial & Geopolitical Intelligence Engine
+
+The next batch is planned to build evidence-based research foundations for equities, companies, commodities (including gold, silver, and oil), and macro/geopolitical scenarios. The research contract will cover:
+- company history, financial statements, management, governance, production, capacity, supply chains, competitors, and dependencies;
+- historical market prices, volumes, volatility, demand/supply, and relevant benchmark data;
+- country-specific laws, regulations, tariffs, sanctions, trade policy, interest rates, and policy changes;
+- public statements and official decisions by political leaders and governments, international relations, conflict and cooperation risks;
+- scenario analysis for policy shifts, sanctions, production disruption, demand changes, trade restrictions, and cross-border cooperation;
+- probability estimates with explicit evidence, timestamps, assumptions, uncertainty ranges, downside cases, and failure conditions;
+- historical backtesting, probability calibration, data-quality scoring, and forecast-versus-outcome tracking.
+
+Guardrails: use public, licensed, or explicitly authorized data; cite sources and preserve timestamps; distinguish facts from interpretation; never invent political intent or private information; no guaranteed accuracy or arbitrary confidence claims; no automatic trading, brokerage access, or personalized buy/sell instructions. Forecasts are research estimates, not certainty.
