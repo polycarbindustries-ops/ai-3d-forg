@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {createSceneState,transitionScene} from "../../www/js/viewer/task135.js";test("135 scene lifecycle advances",()=>{let s=createSceneState("s");s=transitionScene(s,"CHANGE");assert.equal(s.revision,1);assert.equal(transitionScene(s,"DISPOSE").status,"disposed");assert.throws(()=>createSceneState("",{}));});
