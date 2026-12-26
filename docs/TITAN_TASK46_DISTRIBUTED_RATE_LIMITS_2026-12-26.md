@@ -24,7 +24,7 @@ Add shared API request-rate limits and a global concurrent-execution ceiling tha
 ## Operational requirements / limitations
 - Apply migration 009 to the configured PostgreSQL database before requiring distributed rate limiting.
 - Set `TITAN_RATE_LIMIT_KEY_SECRET` to a strong random secret in the backend environment; do not put it in source control or send it in chat.
-- Set `TITAN_REQUIRE_DISTRIBUTED_RATE_LIMITS=true` only after the database migration and secret are configured, otherwise protected API access intentionally fails closed.
+- Set `TITAN_REQUIRE_DISTRIBUTED_RATE_LIMITS=true` only after the database migration and secret are configured, otherwise protected API access intentionally fails closed. Set `TITAN_REQUIRE_DISTRIBUTED_EXECUTION=true` when the global concurrency ceiling must be mandatory; without a configured PostgreSQL execution coordinator, protected execution then fails closed.
 - Rate limits are fixed-window, not sliding-window. Limits are conservative starting defaults and should be tuned from authorized operational telemetry.
 - Source-address limits use the socket peer address, not untrusted `X-Forwarded-For`. Behind a reverse proxy this may aggregate users; trusted proxy-aware client identity requires a separately reviewed deployment configuration.
 - Admin operations that call `requireOwner` are also rate-limited. Other public routes without owner auth are not covered by this owner-route limiter.
@@ -32,4 +32,4 @@ Add shared API request-rate limits and a global concurrent-execution ceiling tha
 - No database migration was applied; no production environment was changed; no secret was created or stored; no merge or deployment was performed.
 
 ## Verification
-Pending GitHub Actions run.
+Final GitHub Actions run: `51950017784` — success. All unit/integration tests passed and `npm run build` succeeded.
