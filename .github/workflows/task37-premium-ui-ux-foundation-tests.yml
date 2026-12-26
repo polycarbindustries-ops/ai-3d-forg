@@ -1,0 +1,21 @@
+name: Task 37 Premium UI UX Foundation Tests
+
+on:
+  push:
+    branches:
+      - titan-v50/task-37-premium-ui-ux-foundation
+  pull_request:
+    branches:
+      - titan-v50/task-37-premium-ui-ux-foundation
+
+jobs:
+  ui-ux-foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
