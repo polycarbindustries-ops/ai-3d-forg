@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - titan-v50/task-27-router-health-gating
+      - titan-v50/task-27-ci-verify
   workflow_dispatch:
 
 permissions:
