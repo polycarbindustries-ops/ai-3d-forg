@@ -615,7 +615,7 @@ const server = http.createServer(async (req, res) => {
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d"
     ) {
-      if (!process.env.HF_TOKEN) {
+      if (!MOCK_PROVIDER_ENABLED && !process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
           error: "HF_TOKEN is not configured on the server."
@@ -642,7 +642,7 @@ const server = http.createServer(async (req, res) => {
       req.method === "POST" &&
       url.pathname === "/api/image-to-3d-textured"
     ) {
-      if (!process.env.HF_TOKEN) {
+      if (!MOCK_PROVIDER_ENABLED && !process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
           error: "HF_TOKEN is not configured on the server."
