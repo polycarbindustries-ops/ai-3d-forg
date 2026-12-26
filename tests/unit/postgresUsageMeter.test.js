@@ -10,6 +10,7 @@ function fakePool({budget=true,maxRequests=5,maxTokens=10000,maxCost=100000,usag
    state.budget={provider_id:args[0],enabled:args[1],max_requests:args[2],max_tokens:args[3],max_cost_micro_usd:args[4],input_rate_micro_usd_per_million:args[5],output_rate_micro_usd_per_million:args[6]};return {rows:[state.budget]};
   }
   if(sql.includes("SELECT * FROM titan_provider_budgets"))return {rows:state.budget?[state.budget]:[]};
+  if(sql.includes("SELECT reservation_id FROM titan_provider_usage")){const x=state.usage.find(x=>x.provider_id===args[0]&&x.request_id===args[1]);return {rows:x?[{reservation_id:x.reservation_id}]:[]};}
   if(sql.includes("SELECT reservation_id,status FROM titan_provider_usage")){const x=state.usage.find(x=>x.provider_id===args[0]&&x.request_id===args[1]);return {rows:x?[{reservation_id:x.reservation_id,status:x.status}]:[]};}
   if(sql.includes("SELECT provider_id FROM titan_provider_usage")){const x=state.usage.find(x=>x.reservation_id===args[0]);return {rows:x?[{provider_id:x.provider_id}]:[]};}
   if(sql.includes("SELECT * FROM titan_provider_usage"))return {rows:state.usage.filter(x=>x.reservation_id===args[0])};
