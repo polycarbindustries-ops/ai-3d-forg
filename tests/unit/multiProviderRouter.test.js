@@ -162,3 +162,20 @@ test("does not fail over without an explicit transition allowlist",async()=>{
 test("rejects fallback rules referencing unknown providers",()=>{
  assert.throws(()=>createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai],fallbackAllowlist:[{from:"openai",to:"unknown",capability:"chat"}]}),/configured providers/);
 });
+
+test("router consults persistent circuit state before provider inference",async()=>{
+ let calls=0;
+ const store={getState:async(id)=>({providerId:id,failures:3,openUntil:Date.now()+60000}),recordFailure:async()=>{},recordSuccess:async()=>{}};
+ const router=createMultiProviderRouter({usageGuard:testUsageGuard,circuitBreakerStore:store,providers:[openai],fetchImpl:async()=>{calls++;throw new Error("must not call");}});
+ await assert.rejects(router.complete({messages}),/All eligible/);
+ assert.equal(calls,0);
+});
+test("router persists provider failures and resets the persistent breaker after success",async()=>{
+ const events=[];
+ const store={getState:async(id)=>({providerId:id,failures:0,openUntil:0}),recordFailure:async(id,policy)=>events.push(["failure",id,policy.failureThreshold]),recordSuccess:async(id)=>events.push(["success",id])};
+ const failRouter=createMultiProviderRouter({usageGuard:testUsageGuard,circuitBreakerStore:store,providers:[openai],fetchImpl:async()=>({ok:false,status:503})});
+ await assert.rejects(failRouter.complete({messages}));
+ const okRouter=createMultiProviderRouter({usageGuard:testUsageGuard,circuitBreakerStore:store,providers:[openai],fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:"ok"}}]})})});
+ await okRouter.complete({messages});
+ assert.deepEqual(events,[["failure","openai",3],["success","openai"]]);
+});
