@@ -13,7 +13,10 @@ Prevent a slow, earlier-started health probe from overwriting the result of a ne
 - Added isolated workflow `.github/workflows/task32-monotonic-in-memory-provider-health-tests.yml`.
 
 ## Verification
-Pending GitHub Actions test and build results.
+- GitHub Actions run `51939267242`: success (final docs-head run).
+- `npm test`: 146 passed, 0 failed, 0 skipped.
+- `npm run build`: success; Vite reports a non-blocking 623.29 kB JavaScript chunk warning above the 500 kB advisory threshold.
+- Dependency installation, test, and build steps all completed successfully.
 
 ## Boundaries and limitations
 - This guards in-memory commits within one monitor instance. Cross-process ordering continues to rely on the Task 31 PostgreSQL timestamp guard.
