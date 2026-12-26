@@ -17,12 +17,28 @@ test("runner executes registered handlers with bounded concurrency", async () =>
   let active = 0, peak = 0;
   const tasks = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, handler: "ok" }));
   const result = await runBatch({ tasks, concurrency: 99, handlers: { ok: async () => {
-    active++; peak = Math.max(peak, active); await new Promise(r => setTimeout(r, 2)); active--;
+    active++; peak = Math.max(peak, active); await new Promise(r => setTimeout(r, 4)); active--;
     return { passed: true, summary: "unit test passed" };
   } } });
   assert.equal(result.summary.passed, 12);
   assert.ok(peak <= 10);
-  assert.equal(result.summary.concurrency, 10);
+  assert.equal(result.summary.concurrencyLimit, 10);
+  assert.equal(result.summary.peakConcurrency, peak);
+});
+
+test("dependent tasks wait for prerequisites instead of being prematurely blocked", async () => {
+  const order = [];
+  const tasks = [
+    { id: 2, handler: "record", dependsOn: [1] },
+    { id: 1, handler: "record" },
+    { id: 3, handler: "record", dependsOn: [2] }
+  ];
+  const result = await runBatch({ tasks, concurrency: 3, handlers: { record: async task => {
+    order.push(task.id);
+    return { passed: true };
+  } } });
+  assert.deepEqual(order, [1, 2, 3]);
+  assert.equal(result.summary.passed, 3);
 });
 
 test("missing handlers are blocked, never falsely passed", async () => {
