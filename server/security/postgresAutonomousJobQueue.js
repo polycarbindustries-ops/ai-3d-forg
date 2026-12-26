@@ -21,12 +21,17 @@ function boundedInt(value, min, max, name) {
 }
 
 const ENQUEUE = `INSERT INTO titan_autonomous_jobs
-(id, owner_key_hash, idempotency_key, task_type, payload_json, state, max_attempts, available_at, expires_at)
-VALUES ($1,$2,$3,$4,$5::jsonb,'queued',$6,$7,$8)
+(id, owner_key_hash, idempotency_key, task_type, payload_json, state, max_attempts, available_at, expires_at, priority)
+VALUES ($1,$2,$3,$4,$5::jsonb,'queued',$6,$7,$8,$9)
 ON CONFLICT (owner_key_hash, idempotency_key) DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
 RETURNING id, state, attempts, max_attempts, available_at, expires_at`;
 
-const CLAIM = `WITH candidate AS (
+const CLAIM = `WITH exhausted AS (
+  UPDATE titan_autonomous_jobs SET state='failed', worker_id=NULL, lease_expires_at=NULL,
+    last_error_code='lease_expired_attempts_exhausted', updated_at=$1
+  WHERE state='running' AND lease_expires_at <= $1 AND attempts >= max_attempts
+  RETURNING id
+), candidate AS (
   SELECT id FROM titan_autonomous_jobs
   WHERE expires_at > $1
     AND available_at <= $1
