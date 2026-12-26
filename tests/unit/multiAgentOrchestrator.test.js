@@ -47,7 +47,7 @@ test("failed task stops downstream tasks", async () => {
     {id:"r",role:"research",task:"Research"},
     {id:"c",role:"coding",task:"Build",dependsOn:["r"]}
   ]});
-  assert.equal(result.status,"stopped");
+  assert.equal(result.status,"incomplete");
   assert.equal(result.tasks[0].state,"failed");
   assert.equal(result.tasks[1].state,"blocked");
   assert.equal(downstream,false);
