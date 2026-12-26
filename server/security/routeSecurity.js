@@ -1,0 +1,116 @@
+import { createRuntimeAuth } from "./runtimeAuth.js";
+import { createControlPlane } from "./controlPlane.js";
+
+export const ROUTE_SCOPES = Object.freeze({
+  agentPlan: Object.freeze({ action: "agent.plan", resource: "agent", operation: "execute" }),
+  modelGenerate: Object.freeze({ action: "model.generate", resource: "3d-models", operation: "create" }),
+  modelDownload: Object.freeze({ action: "model.download", resource: "3d-models", operation: "read" })
+});
+
+export function createRouteSecurity({ env = process.env, clock } = {}) {
+  let runtime = null;
+  let control = null;
+  let configurationError = null;
+
+  try {
+    runtime = createRuntimeAuth(env, clock ? { clock } : {});
+    control = createControlPlane({
+      ownerSubject: runtime.ownerSubject,
+      authenticate: runtime.authenticate,
+      ...(clock ? { clock } : {})
+    });
+  } catch (error) {
+    // Do not log or return configuration values; the error contains names only.
+    configurationError = error instanceof Error ? error.message : "Invalid authentication configuration.";
+  }
+
+  function requestContext(req) {
+    return { headers: { authorization: req?.headers?.authorization } };
+  }
+
+  async function requireOwner(req) {
+    if (!runtime || !control) {
+      return { allowed: false, statusCode: 503, reason: "authentication-not-configured" };
+    }
+    const principal = await runtime.authenticate(requestContext(req));
+    if (!principal) {
+      return { allowed: false, statusCode: 401, reason: "authentication-required" };
+    }
+    if (principal.subject !== runtime.ownerSubject) {
+      return { allowed: false, statusCode: 403, reason: "owner-authority-required" };
+    }
+    return { allowed: true, principal, context: requestContext(req) };
+  }
+
+  async function beginAction(req, routeKey) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+
+    const scope = ROUTE_SCOPES[routeKey];
+    if (!scope) return { allowed: false, statusCode: 404, reason: "unknown-protected-route" };
+
+    const execution = await control.beginAction(owner.context, scope);
+    if (!execution.allowed) {
+      const statusCode =
+        execution.reason === "emergency-stop-active" ? 423 :
+        execution.reason === "authentication-required" ? 401 : 403;
+      return { ...execution, statusCode };
+    }
+    return execution;
+  }
+
+  async function grantPermission(req, routeKey, ttlMs) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    const scope = ROUTE_SCOPES[routeKey];
+    if (!scope) return { allowed: false, statusCode: 400, reason: "unsupported-permission-scope" };
+    const result = await control.grantPermission(owner.context, scope, ttlMs);
+    return { ...result, statusCode: result.allowed ? 201 : 400 };
+  }
+
+  async function revokePermission(req, grantId) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    const result = await control.revokePermission(owner.context, grantId);
+    return { ...result, statusCode: result.allowed ? 200 : 404 };
+  }
+
+  async function emergencyStop(req, reason) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    const result = await control.emergencyStop(owner.context, reason);
+    return { ...result, statusCode: result.allowed ? 200 : 400 };
+  }
+
+  async function resetEmergencyStop(req, acknowledged) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    const result = await control.resetEmergencyStop(owner.context, acknowledged);
+    return { ...result, statusCode: result.allowed ? 200 : 409 };
+  }
+
+  async function getOwnerStatus(req) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    return { allowed: true, statusCode: 200, status: control.getStatus() };
+  }
+
+  async function getOwnerAudit(req) {
+    const owner = await requireOwner(req);
+    if (!owner.allowed) return owner;
+    return { allowed: true, statusCode: 200, audit: control.getAuditLog() };
+  }
+
+  return Object.freeze({
+    isConfigured: () => Boolean(runtime && control),
+    configurationError: () => configurationError,
+    requireOwner,
+    beginAction,
+    grantPermission,
+    revokePermission,
+    emergencyStop,
+    resetEmergencyStop,
+    getOwnerStatus,
+    getOwnerAudit
+  });
+}
