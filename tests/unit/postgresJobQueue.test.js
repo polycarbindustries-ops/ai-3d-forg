@@ -37,6 +37,7 @@ test("claim is atomic in the queue transaction and blocked by Emergency Stop",as
  const pool=fakePool(),queue=createPostgresJobQueue({pool,clock:()=>1000});
  const created=await queue.enqueue({type:"render"});
  pool.state.stopped=true;
+ assert.equal(await queue.isEmergencyStopActive(),true);
  assert.equal(await queue.claim({workerId:"worker-a",now:1000}),null);
  pool.state.stopped=false;
  const job=await queue.claim({workerId:"worker-a",now:1000});
