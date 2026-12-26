@@ -127,6 +127,13 @@ export function createPostgresUsageMeter({pool,clock=()=>Date.now()}={}){
    const r=await pool.query("UPDATE titan_provider_usage SET status='released',updated_at=$2 WHERE reservation_id=$1 AND status='reserved'",[reservationId,clock()]);
    return r.rowCount===1;
   },
+  async getStaleReservations(providerId,olderThanMs=30*60*1000){
+   providerId=identifier(providerId,"Provider ID");
+   if(!Number.isSafeInteger(olderThanMs)||olderThanMs<60_000||olderThanMs>7*24*60*60*1000)throw new RangeError("olderThanMs must be between one minute and seven days.");
+   const cutoff=clock()-olderThanMs;
+   const r=await pool.query("SELECT reservation_id,request_id,created_at,reserved_tokens,reserved_cost_micro_usd FROM titan_provider_usage WHERE provider_id=$1 AND status='reserved' AND created_at <= $2 ORDER BY created_at ASC LIMIT 100",[providerId,cutoff]);
+   return r.rows||[];
+  },
   async getUsage(providerId){
    providerId=identifier(providerId,"Provider ID");
    const start=dayStart(clock());
