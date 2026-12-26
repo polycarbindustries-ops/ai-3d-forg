@@ -7,6 +7,8 @@ on:
       - "server/security/postgresAutonomousJobQueue.js"
       - "server/security/migrations/011_titan_autonomous_jobs.sql"
       - "tests/unit/postgresAutonomousJobQueue.test.js"
+      - "tests/unit/postgresMarketResearchStore.test.js"
+      - "server/security/postgresMarketResearchStore.js"
       - ".github/workflows/task58-durable-autonomous-job-queue-tests.yml"
       - "package.json"
 permissions:
