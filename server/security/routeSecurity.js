@@ -7,7 +7,7 @@ export const ROUTE_SCOPES = Object.freeze({
   modelDownload: Object.freeze({ action: "model.download", resource: "3d-models", operation: "read" })
 });
 
-export function createRouteSecurity({ env = process.env, clock, revocationStore } = {}) {
+export function createRouteSecurity({ env = process.env, clock, revocationStore, governanceStore } = {}) {
   let runtime = null;
   let control = null;
   let configurationError = null;
@@ -20,7 +20,8 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore 
     control = createControlPlane({
       ownerSubject: runtime.ownerSubject,
       authenticate: runtime.authenticate,
-      ...(clock ? { clock } : {})
+      ...(clock ? { clock } : {}),
+      ...(governanceStore ? { store: governanceStore } : {})
     });
   } catch (error) {
     configurationError = error instanceof Error ? error.message : "Invalid authentication configuration.";
@@ -109,13 +110,13 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore 
   async function getOwnerStatus(req) {
     const owner = await requireOwner(req);
     if (!owner.allowed) return owner;
-    return { allowed: true, statusCode: 200, status: control.getStatus(), revocationEnabled: runtime.revocationEnabled };
+    return { allowed: true, statusCode: 200, status: await control.getStatus(), revocationEnabled: runtime.revocationEnabled };
   }
 
   async function getOwnerAudit(req) {
     const owner = await requireOwner(req);
     if (!owner.allowed) return owner;
-    return { allowed: true, statusCode: 200, audit: control.getAuditLog() };
+    return { allowed: true, statusCode: 200, audit: await control.getAuditLog() };
   }
 
   return Object.freeze({
