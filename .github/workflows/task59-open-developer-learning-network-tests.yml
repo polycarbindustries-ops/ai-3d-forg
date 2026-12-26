@@ -1,0 +1,26 @@
+name: Task 59 Open Developer Learning Network Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-59-open-developer-learning-network
+    paths:
+      - "server/agent/openDeveloperEcosystemRegistry.js"
+      - "server/agent/educationLearningPath.js"
+      - "tests/unit/openDeveloperEcosystemRegistry.test.js"
+      - "tests/unit/educationLearningPath.test.js"
+      - ".github/workflows/task59-open-developer-learning-network-tests.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  task59:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/openDeveloperEcosystemRegistry.test.js tests/unit/educationLearningPath.test.js
+      - run: npm test
+      - run: npm run build
