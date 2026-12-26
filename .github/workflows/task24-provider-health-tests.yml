@@ -1,0 +1,22 @@
+name: TITAN Task 24 Provider Health Readiness Tests
+
+on:
+  push:
+    branches:
+      - titan-v50/task-24-provider-health-readiness
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider-health-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
