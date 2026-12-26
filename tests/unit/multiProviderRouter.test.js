@@ -84,3 +84,23 @@ test("rejects insecure endpoints and malformed provider config",()=>{
  assert.throws(()=>createMultiProviderRouter({providers:[{...openai,endpoint:"http://example.com"}]}),/HTTPS/);
  assert.throws(()=>createMultiProviderRouter({providers:[openai,{...openai}]}),/unique/);
 });
+
+test("falls back after a provider timeout",async()=>{
+ const router=createMultiProviderRouter({providers:[openai,gemini],timeoutMs:100,fetchImpl:async(url,opts)=>{
+  if(String(url).includes("api.example.test")) return new Promise((resolve,reject)=>{
+   opts.signal.addEventListener("abort",()=>reject(opts.signal.reason),{once:true});
+  });
+  return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"fallback after timeout"}]}}]})};
+ }});
+ const result=await router.complete({messages});
+ assert.equal(result.provider,"gemini");
+ assert.equal(result.fallbackUsed,true);
+});
+
+test("rejects combined prompt length above configured hard limit",async()=>{
+ const router=createMultiProviderRouter({providers:[openai],fetchImpl:async()=>{throw new Error("should not call");}});
+ await assert.rejects(router.complete({messages:[
+  {role:"user",content:"a".repeat(12000)},
+  {role:"user",content:"b".repeat(9000)}
+ ]}),/Combined prompt exceeds/);
+});
