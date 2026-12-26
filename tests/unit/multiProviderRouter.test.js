@@ -36,7 +36,7 @@ test("falls back to next provider after retryable failure",async()=>{
 test("does not fallback on authentication/configuration errors",async()=>{
  let calls=0;
  const router=createMultiProviderRouter({usageGuard:testUsageGuard,providers:[openai,gemini],fetchImpl:async()=>{calls++;return {ok:false,status:401};}});
- await assert.rejects(router.complete({messages}),/No eligible provider/);
+ await assert.rejects(router.complete({messages}),/All eligible/);
  assert.equal(calls,1);
 });
 
@@ -167,7 +167,7 @@ test("router consults persistent circuit state before provider inference",async(
  let calls=0;
  const store={getState:async(id)=>({providerId:id,failures:3,openUntil:Date.now()+60000}),recordFailure:async()=>{},recordSuccess:async()=>{}};
  const router=createMultiProviderRouter({usageGuard:testUsageGuard,circuitBreakerStore:store,providers:[openai],fetchImpl:async()=>{calls++;throw new Error("must not call");}});
- await assert.rejects(router.complete({messages}),/All eligible/);
+ await assert.rejects(router.complete({messages}),/No eligible provider/);
  assert.equal(calls,0);
 });
 test("router persists provider failures and resets the persistent breaker after success",async()=>{
