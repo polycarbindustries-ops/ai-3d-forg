@@ -32,3 +32,8 @@ test("GLB validator accepts the valid fixture and rejects invalid bytes", () => 
   assert.equal(isValidGlbBuffer(invalidGlb), false);
   assert.equal(isValidGlbBuffer(Buffer.alloc(4)), false);
 });
+
+test("image parser rejects payloads larger than the 7 MB limit", () => {
+  const oversized = Buffer.alloc(7 * 1024 * 1024 + 1).toString("base64");
+  assert.ok(parseImageBlob({ image: `data:image/png;base64,${oversized}` }).error);
+});
