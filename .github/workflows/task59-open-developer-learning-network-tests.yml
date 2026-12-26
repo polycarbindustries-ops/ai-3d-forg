@@ -10,6 +10,7 @@ on:
       - "tests/unit/educationLearningPath.test.js"
       - ".github/workflows/task59-open-developer-learning-network-tests.yml"
       - "package.json"
+      - "docs/TITAN_TASK59_OPEN_DEVELOPER_LEARNING_NETWORK_2026-12-26.md"
 permissions:
   contents: read
 jobs:
