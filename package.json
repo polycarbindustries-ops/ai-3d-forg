@@ -9,7 +9,7 @@
     "build:android": "vite build --base=./",
     "preview": "vite preview --host 0.0.0.0",
     "start": "node server/server.js",
-    "test": "node --test tests/unit/*.test.js",
+    "test": "node --test tests/unit/*.test.js tests/integration/*.test.js",
     "cap:sync": "cap sync android",
     "cap:open": "cap open android"
   },
