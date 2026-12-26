@@ -549,6 +549,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Owner-only security administration endpoints.
+  try {
   if (url.pathname.startsWith("/api/admin/")) {
     const owner = await routeSecurity.requireOwner(req);
     if (!owner.allowed) return send(res, owner.statusCode, { success: false, error: owner.reason });
@@ -589,6 +590,11 @@ const server = http.createServer(async (req, res) => {
       return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { audit: result.audit } : { error: result.reason }) });
     }
     return send(res, 404, { success: false, error: "Admin route not found." });
+  }
+
+  } catch (error) {
+    console.warn("Admin request rejected:", error.message);
+    return send(res, 400, { success: false, error: "Invalid admin request." });
   }
 
   // Serve generated GLB
