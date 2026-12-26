@@ -2,7 +2,7 @@ import { searchPublicSoftwareSignals } from "./publicSoftwareSignals.js";
 
 function cleanQuery(value) {
   if (typeof value !== "string") return "";
-  return value.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim();
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 export async function buildMarketIntelligenceReport(queryInput, { signalSearch = searchPublicSoftwareSignals } = {}) {
