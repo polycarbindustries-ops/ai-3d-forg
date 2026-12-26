@@ -129,7 +129,7 @@ function cors(req, res) {
 async function readBody(req, maxSize = 10 * 1024 * 1024) {
   const declaredLength = req.headers["content-length"];
   if (declaredLength !== undefined) {
-    if (!/^\\d+$/.test(declaredLength)) throw new Error("Invalid Content-Length.");
+    if (!/^\d+$/.test(declaredLength)) throw new Error("Invalid Content-Length.");
     if (Number(declaredLength) > maxSize) throw new Error("Request body exceeds configured limit.");
   }
   const chunks = [];
