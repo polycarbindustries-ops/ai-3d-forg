@@ -70,8 +70,15 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
  function getStatus(){
   const now=clock();
   return configured.map(provider=>{
-   const current=state.get(provider.id),stale=!current.checkedAt||now-current.checkedAt>staleAfterMs;
-   return {providerId:provider.id,enabled:provider.enabled,status:stale?"stale":current.status,checkedAt:current.checkedAt,latencyMs:current.latencyMs,reason:stale?"health_data_stale":current.reason};
+   const current=state.get(provider.id);
+   const clockSkew=Number.isSafeInteger(current.checkedAt)&&current.checkedAt>now;
+   const stale=!current.checkedAt||clockSkew||now-current.checkedAt>staleAfterMs;
+   return {
+    providerId:provider.id,enabled:provider.enabled,
+    status:stale?"stale":current.status,checkedAt:current.checkedAt,
+    latencyMs:current.latencyMs,
+    reason:clockSkew?"health_data_clock_skew":stale?"health_data_stale":current.reason
+   };
   });
  }
  return Object.freeze({initialize,runChecks,getStatus});
