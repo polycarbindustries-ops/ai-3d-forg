@@ -20,6 +20,7 @@ import { createPostgresProviderHealthStore } from "./security/postgresProviderHe
 import { downloadProviderFile, validateProviderUrl } from "./security/providerDownloadGuard.js";
 import { createPostgresRateLimiter } from "./security/postgresRateLimiter.js";
 import { toPublicAgentPlan, toPublicGenerationResult } from "./security/publicResponsePolicy.js";
+import { searchPublicSoftwareSignals } from "./agent/publicSoftwareSignals.js";
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_API_ORIGIN = resolvePublicApiOrigin(process.env);
@@ -624,6 +625,45 @@ const server = http.createServer(async (req, res) => {
   } catch (error) {
     console.warn("Admin request rejected:", error?.name || "Error");
     return send(res, 400, { success: false, error: "Invalid admin request." });
+  }
+
+  // User-initiated public market intelligence; owner-authenticated and separately permission-gated.
+  if (req.method === "POST" && url.pathname === "/api/market-intelligence/search") {
+    const action = await routeSecurity.beginAction(req, "marketResearch");
+    if (!action.allowed) return send(res, action.statusCode, { success: false, error: action.reason });
+    try {
+      const body = await readBody(req, 8 * 1024);
+      if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.query !== "string") {
+        return send(res, 400, { success: false, error: "A research query is required." });
+      }
+      const query = body.query.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim();
+      if (query.length < 2 || query.length > 100) return send(res, 400, { success: false, error: "Query must be 2–100 characters." });
+      const signals = await searchPublicSoftwareSignals(query);
+      const records = signals.sources.flatMap(source => source.records.map(record => ({ ...record, sourceName: source.sourceName })));
+      const github = signals.sources.find(source => source.sourceName === "GitHub");
+      const issueCount = github?.aggregateMetrics?.matchingPublicIssueEntries ?? null;
+      const competitorSignals = records.slice(0, 15).map(record => ({
+        name: record.title, source: record.sourceName, url: record.url, metrics: record.metrics,
+        confidence: "medium", evidence: "Public platform metadata; platform-native metrics only."
+      }));
+      const opportunities = [];
+      if (records.length) opportunities.push({ title: "Validate workflow differentiation", rationale: "Public projects and packages exist for this query. Compare onboarding, interoperability, reliability and workflow coverage directly before prioritizing.", confidence: "low-to-medium" });
+      if (issueCount !== null && issueCount > 0) opportunities.push({ title: "Investigate recurring user friction", rationale: "GitHub reports matching public issue entries. Counts alone do not reveal issue themes; inspect source projects and their public issue pages manually.", confidence: "low" });
+      if (!opportunities.length) opportunities.push({ title: "Gather stronger demand evidence", rationale: "Available public metadata is insufficient to identify a defensible product opportunity. Seek permitted surveys, customer interviews or licensed datasets.", confidence: "low" });
+      const result = {
+        success: true, status: signals.status, query: signals.query, researchedAt: signals.researchedAt,
+        evidenceLevel: signals.evidenceLevel, sources: signals.sources, sourceChecks: signals.sourceChecks,
+        competitorSignals, demandSignals: {
+          githubMatchingPublicIssueEntries: issueCount,
+          interpretation: "Discovery-volume indicators only. Downloads, stars, likes and issue counts are not users, revenue, willingness to pay or market share.",
+          confidence: issueCount === null ? "low" : "low-to-medium"
+        },
+        featureGapAnalysis: { findings: [], note: "No feature gap is asserted from popularity metrics alone. Compare documented features and user-reported needs using separately reviewed public sources.", confidence: "low" },
+        productOpportunities: opportunities,
+        limitations: signals.limitations
+      };
+      return send(res, 200, result);
+    } finally { action.finish(); }
   }
 
   // Serve generated GLB
