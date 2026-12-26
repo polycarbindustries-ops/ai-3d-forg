@@ -39,7 +39,7 @@ Health state remains process-local and checks remain Owner-triggered/manual. Dur
 
 ## Verification
 
-CI run 51935567196 tested commit 86ae1542439963da8c3695f7b24507b2dc1c76cc and failed 1 of 132 tests. The failure was a backward-compatibility assertion: the legacy no-capability error message had changed. The router was corrected in commit 94d3f03aee77919d4139edd54030c4c9aab10dbb to preserve the old message when health gating is disabled. The corrected final head has not yet produced a new GitHub Actions run through the available integration, so Task 27 remains **Code Updated / Tests Not Yet Verified**. Do not mark it complete until a CI run on the corrected head passes all tests and the build.
+Initial CI run 51935567196 exposed one backward-compatibility assertion (131/132). The legacy error message was restored in commit 94d3f03aee77919d4139edd54030c4c9aab10dbb. Final-head CI run **51935698817** then completed successfully on commit `71ef956c03c762347fb48a127d92e1d05541a5f2`: job `router-health-gating` succeeded; **132/132 tests passed**, 0 failed, 0 skipped; `npm run build` succeeded. Vite reports a non-blocking large-chunk warning (623.29 kB), plus Node.js 20 action deprecation warnings. All tests use mocked provider responses; no live provider inference or paid calls were made.
 
 ## Completion decision
 
