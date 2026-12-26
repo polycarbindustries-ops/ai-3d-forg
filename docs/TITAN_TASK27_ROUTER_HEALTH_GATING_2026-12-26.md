@@ -39,7 +39,7 @@ Health state remains process-local and checks remain Owner-triggered/manual. Dur
 
 ## Verification
 
-The first CI run (51935567196) exposed one backward-compatibility assertion: the legacy no-capability error message had changed. The router was corrected to preserve the previous message when health gating is disabled. A fresh CI run on the corrected final head is required before completion can be claimed.
+CI run 51935567196 tested commit 86ae1542439963da8c3695f7b24507b2dc1c76cc and failed 1 of 132 tests. The failure was a backward-compatibility assertion: the legacy no-capability error message had changed. The router was corrected in commit 94d3f03aee77919d4139edd54030c4c9aab10dbb to preserve the old message when health gating is disabled. The corrected final head has not yet produced a new GitHub Actions run through the available integration, so Task 27 remains **Code Updated / Tests Not Yet Verified**. Do not mark it complete until a CI run on the corrected head passes all tests and the build.
 
 ## Completion decision
 
