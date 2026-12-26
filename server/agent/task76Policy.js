@@ -1,0 +1,1 @@
+export function validateLessonSource({url='',license='',evidence='',reviewed=false}={}) { let parsed; try{parsed=new URL(url);}catch{return {ok:false,reason:'invalid-source-url'};} if(parsed.protocol!=='https:'||!license.trim()||!evidence.trim())return {ok:false,reason:'license-evidence-required'}; return {ok:true,approved:reviewed===true,requiresReview:reviewed!==true}; }
