@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {selectObject} from "../../www/js/viewer/task142.js";test("142 selection supports toggle and clear",()=>{assert.deepEqual(selectObject([],"a"),["a"]);assert.deepEqual(selectObject(["a"],"a",{toggle:true}),[]);assert.deepEqual(selectObject(["a"],null),[]);});
