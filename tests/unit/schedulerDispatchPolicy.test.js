@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {createSchedule,evaluateDispatch} from "../../server/runner/schedulerDispatchPolicy.js";
+test("schedule disabled by default and owner approval required",()=>{const s=createSchedule();assert.equal(evaluateDispatch(s,{ownerApproved:true,now:100000,lastRunAt:0}).dispatchAllowed,false)});
+test("dispatch requires interval, approval and no active job",()=>{const s=createSchedule({enabled:true,intervalMs:60000});assert.equal(evaluateDispatch(s,{ownerApproved:true,now:120000,lastRunAt:0,runCount:0,activeJobs:0}).dispatchAllowed,true)});
+test("blocks overlaps and emergency stop",()=>{const s=createSchedule({enabled:true});assert.equal(evaluateDispatch(s,{ownerApproved:true,now:120000,lastRunAt:0,activeJobs:1}).dispatchAllowed,false);assert.equal(evaluateDispatch(s,{ownerApproved:true,now:120000,lastRunAt:0,emergencyStop:true}).dispatchAllowed,false)});
