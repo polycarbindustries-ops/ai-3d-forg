@@ -19,6 +19,9 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     if (env.TITAN_REQUIRE_DISTRIBUTED_EXECUTION === "true" && !executionCoordinator) {
       throw new Error("Distributed execution coordination is required but unavailable.");
     }
+    if (env.TITAN_REQUIRE_DISTRIBUTED_RATE_LIMITS === "true" && !rateLimiter) {
+      throw new Error("Distributed rate limiting is required but unavailable.");
+    }
     runtime = createRuntimeAuth(env, {
       ...(clock ? { clock } : {}),
       ...(revocationStore ? { revocationStore } : {})
