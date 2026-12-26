@@ -13,6 +13,7 @@ function common(env) {
 export function loadAsymmetricVerifierConfig(env=process.env) {
   const base=common(env), pem=pemValue(env.TITAN_AUTH_PUBLIC_KEY_PEM);
   if(!pem) throw new Error("Missing TITAN_AUTH_PUBLIC_KEY_PEM.");
+  if(!pem.includes("-----BEGIN PUBLIC KEY-----") || pem.includes("PRIVATE KEY")) throw new Error("TITAN_AUTH_PUBLIC_KEY_PEM must contain public-key PEM only; never place a private key in the API environment.");
   let publicKey; try{publicKey=createPublicKey(pem);}catch{throw new Error("Invalid TITAN_AUTH_PUBLIC_KEY_PEM.");}
   if(publicKey.asymmetricKeyType!=="rsa"||(publicKey.asymmetricKeyDetails?.modulusLength??0)<2048) throw new Error("Public key must be RSA 2048 bits or stronger.");
   return Object.freeze({...base,publicKey});
