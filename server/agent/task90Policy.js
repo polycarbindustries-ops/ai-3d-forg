@@ -1,0 +1,1 @@
+export function decideRetry(input = {}) { const attempts=Number.isInteger(input.attempts)&&input.attempts>=0?input.attempts:0; const retry=input.transient!==false&&attempts<3; return {retry,nextAttempt:retry?attempts+1:null,maxAttempts:3,reason:retry?"transient-retry-allowed":"retry-limit-or-non-transient"}; }
