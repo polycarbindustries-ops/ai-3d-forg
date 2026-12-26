@@ -11,6 +11,7 @@ import { buildAgentPlan } from "./agent/masterAgent.js";
 import { createRouteSecurity } from "./security/routeSecurity.js";
 import { createPostgresRevocationStore } from "./security/postgresRevocationStore.js";
 import { createPostgresGovernanceStore } from "./security/postgresGovernanceStore.js";
+import { createPostgresExecutionCoordinator } from "./security/postgresExecutionCoordinator.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -48,6 +49,7 @@ const MODEL_TTL = 15 * 60 * 1000;
 const modelFiles = new Map();
 let revocationStore = null;
 let governanceStore = null;
+let executionCoordinator = null;
 if (process.env.TITAN_DATABASE_URL) {
   const { Pool } = await import("pg");
   const pool = new Pool({
@@ -59,8 +61,9 @@ if (process.env.TITAN_DATABASE_URL) {
   pool.on("error", () => console.error("TITAN security database pool error."));
   revocationStore = createPostgresRevocationStore({ pool });
   governanceStore = createPostgresGovernanceStore({ pool });
+  executionCoordinator = createPostgresExecutionCoordinator({ pool });
 }
-const routeSecurity = createRouteSecurity({ revocationStore, governanceStore });
+const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator });
 
 function assertNotAborted(signal) {
   if (signal?.aborted) throw new Error("Generation cancelled by TITAN Emergency Stop.");
