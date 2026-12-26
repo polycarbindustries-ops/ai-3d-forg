@@ -576,15 +576,16 @@ const server = http.createServer(async (req, res) => {
     const owner = await routeSecurity.requireOwner(req);
     if (!owner.allowed) return send(res, owner.statusCode, { success: false, error: owner.reason });
 
-    const budgetMatch = url.pathname.match(/^\\/api\\/admin\\/providers\\/([a-z0-9][a-z0-9._-]{0,63})\\/budget$/i);
-    const usageMatch = url.pathname.match(/^\\/api\\/admin\\/providers\\/([a-z0-9][a-z0-9._-]{0,63})\\/usage$/i);
-    if (req.method === "PUT" && budgetMatch) {
+    const providerAdminPrefix = "/api/admin/providers/";
+    if (req.method === "PUT" && url.pathname.startsWith(providerAdminPrefix) && url.pathname.endsWith("/budget")) {
+      const providerId = url.pathname.slice(providerAdminPrefix.length, -"/budget".length);
       const body = await readBody(req, 16 * 1024);
-      const result = await routeSecurity.setProviderBudget(req, { ...body, providerId: budgetMatch[1] });
+      const result = await routeSecurity.setProviderBudget(req, { ...body, providerId });
       return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { budget: result.budget } : { error: result.reason }) });
     }
-    if (req.method === "GET" && usageMatch) {
-      const result = await routeSecurity.getProviderUsage(req, usageMatch[1]);
+    if (req.method === "GET" && url.pathname.startsWith(providerAdminPrefix) && url.pathname.endsWith("/usage")) {
+      const providerId = url.pathname.slice(providerAdminPrefix.length, -"/usage".length);
+      const result = await routeSecurity.getProviderUsage(req, providerId);
       return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { usage: result.usage } : { error: result.reason }) });
     }
     if (req.method === "POST" && url.pathname === "/api/admin/session/revoke") {
