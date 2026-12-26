@@ -132,3 +132,12 @@ test("reports provider suspension when actual usage exceeds the hard cap",async(
  assert.equal(result.success,true);
  assert.equal(result.providerSuspended,true);
 });
+
+test("passes a stable provider-scoped idempotency key to usage reservation",async()=>{
+ let seen;
+ const guard={reserve:async(args)=>(seen=args,{allowed:true,reservationId:"idem-test"}),settle:async()=>true,release:async()=>true};
+ const router=createMultiProviderRouter({usageGuard:guard,providers:[openai],fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:"ok"}}]})})});
+ await router.complete({messages,requestId:"job-123"});
+ assert.equal(seen.requestId,"job-123.openai");
+ await assert.rejects(router.complete({messages,requestId:"bad key"}),/safe idempotency key/);
+});
