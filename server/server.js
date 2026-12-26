@@ -59,7 +59,8 @@ let revocationStore = null;
 let governanceStore = null;
 let executionCoordinator = null;
 let usageMeter = null;
-let providerHealthStore = null;\nlet rateLimiter = null;
+let providerHealthStore = null;
+let rateLimiter = null;
 if (process.env.TITAN_DATABASE_URL) {
   const { Pool } = await import("pg");
   const pool = new Pool({
@@ -73,7 +74,10 @@ if (process.env.TITAN_DATABASE_URL) {
   governanceStore = createPostgresGovernanceStore({ pool });
   executionCoordinator = createPostgresExecutionCoordinator({ pool, maxActiveExecutions: Number(process.env.TITAN_MAX_ACTIVE_EXECUTIONS || 8) });
   usageMeter = createPostgresUsageMeter({ pool });
-  providerHealthStore = createPostgresProviderHealthStore({ pool });\n  if (typeof process.env.TITAN_RATE_LIMIT_KEY_SECRET === "string" && process.env.TITAN_RATE_LIMIT_KEY_SECRET.length >= 16) {\n    rateLimiter = createPostgresRateLimiter({ pool, keySecret: process.env.TITAN_RATE_LIMIT_KEY_SECRET });\n  }
+  providerHealthStore = createPostgresProviderHealthStore({ pool });
+  if (typeof process.env.TITAN_RATE_LIMIT_KEY_SECRET === "string" && process.env.TITAN_RATE_LIMIT_KEY_SECRET.length >= 16) {
+    rateLimiter = createPostgresRateLimiter({ pool, keySecret: process.env.TITAN_RATE_LIMIT_KEY_SECRET });
+  }
 }
 const providerProbeAdapters = createProviderProbeAdapters({ env: process.env });
 const providerHealthMonitor = createProviderHealthMonitor({
