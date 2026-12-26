@@ -1,0 +1,5 @@
+// Task 238: Compute lagged price-volume features and regime summaries from supplied history.
+// Evidence contract only; calculations and predictions must be validated separately.
+const REQUIRED_FIELDS=["observations","windowDefinitions","benchmark","dataCutoff"];const MAX_BYTES=1048576;
+export function validateTask238Input(input){const errors=[];if(!input||typeof input!=="object"||Array.isArray(input))return {ok:false,taskId:238,errors:["input must be an object"]};for(const k of REQUIRED_FIELDS)if(!(k in input))errors.push(`missing required field: ${k}`);let encoded;try{encoded=JSON.stringify(input)}catch{errors.push("input must be JSON serializable")}if(encoded&&Buffer.byteLength(encoded,"utf8")>MAX_BYTES)errors.push("input exceeds 1 MiB");if(input.externalCalls===true||input.paidSpend===true||input.productionWrites===true)errors.push("external calls, paid spend and production writes are disabled");return {ok:errors.length===0,taskId:238,errors,policy:{externalCalls:false,paidSpend:false,productionWrites:false,requiresSourceProvenance:true}}}
+export const TASK_238_REQUIRED_FIELDS=Object.freeze([...REQUIRED_FIELDS]);
