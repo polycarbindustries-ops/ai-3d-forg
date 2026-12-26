@@ -68,40 +68,63 @@ export async function fetchOfficialMetadata({
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let response;
   try {
-    response = await fetchImpl(endpoint.toString(), {
+    const response = await fetchImpl(endpoint.toString(), {
       method:"GET",
       headers:{ Accept:"application/json", "User-Agent":"TITAN-BRAIN-V50 metadata research connector" },
       redirect:"error",
       signal:controller.signal
     });
+    if (!response || response.redirected || !response.ok) throw new Error("Official metadata provider returned an unsuccessful response.");
+    const contentType = response.headers?.get?.("content-type") ?? "";
+    if (!/^(application\\/json|application\\/[^;]+\\+json)(;|$)/i.test(contentType)) throw new TypeError("Only JSON metadata responses are accepted.");
+    const declaredLength = Number(response.headers?.get?.("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) throw new RangeError("Metadata response exceeds the configured byte limit.");
+    let bytes;
+    if (response.body?.getReader) {
+      const reader = response.body.getReader();
+      const chunks = [];
+      let total = 0;
+      try {
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > maxBytes) {
+            await reader.cancel();
+            throw new RangeError("Metadata response exceeds the configured byte limit.");
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    } else {
+      bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.byteLength > maxBytes) throw new RangeError("Metadata response exceeds the configured byte limit.");
+    }
+    let metadata;
+    try { metadata = JSON.parse(new TextDecoder().decode(bytes)); }
+    catch { throw new TypeError("Provider response was not valid JSON."); }
+    if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) throw new TypeError("Provider response must be a JSON object.");
+    return Object.freeze({
+      sourceId,
+      sourceUrl:endpoint.toString(),
+      fetchedAt:now().toISOString(),
+      httpStatus:response.status,
+      contentType:"application/json",
+      responseBytes:bytes.byteLength,
+      contentHash:createHash("sha256").update(bytes).digest("hex"),
+      metadataOnly:true,
+      humanReviewRequired:true,
+      trainingEligible:false,
+      executable:false,
+      metadata:Object.freeze(metadata)
+    });
   } finally {
     clearTimeout(timer);
   }
-  if (!response || response.redirected || !response.ok) throw new Error("Official metadata provider returned an unsuccessful response.");
-  const contentType = response.headers?.get?.("content-type") ?? "";
-  if (!/^(application\\/json|application\\/[^;]+\\+json)(;|$)/i.test(contentType)) throw new TypeError("Only JSON metadata responses are accepted.");
-  const declaredLength = Number(response.headers?.get?.("content-length"));
-  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) throw new RangeError("Metadata response exceeds the configured byte limit.");
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > maxBytes) throw new RangeError("Metadata response exceeds the configured byte limit.");
-  let metadata;
-  try { metadata = JSON.parse(new TextDecoder().decode(bytes)); }
-  catch { throw new TypeError("Provider response was not valid JSON."); }
-  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) throw new TypeError("Provider response must be a JSON object.");
-  return Object.freeze({
-    sourceId,
-    sourceUrl:endpoint.toString(),
-    fetchedAt:now().toISOString(),
-    httpStatus:response.status,
-    contentType:"application/json",
-    responseBytes:bytes.byteLength,
-    contentHash:createHash("sha256").update(bytes).digest("hex"),
-    metadataOnly:true,
-    humanReviewRequired:true,
-    trainingEligible:false,
-    executable:false,
-    metadata:Object.freeze(metadata)
-  });
 }
