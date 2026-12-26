@@ -552,9 +552,10 @@ const server = http.createServer(async (req, res) => {
         ...(result.allowed ? { grant: result.grant } : { error: result.reason })
       });
     }
-    const revokeMatch = url.pathname.match(/^\\/api\\/admin\\/permissions\\/([a-f0-9-]+)$/i);
-    if (req.method === "DELETE" && revokeMatch) {
-      const result = await routeSecurity.revokePermission(req, revokeMatch[1]);
+    const revokePrefix = "/api/admin/permissions/";
+    const revokeId = url.pathname.startsWith(revokePrefix) ? url.pathname.slice(revokePrefix.length) : "";
+    if (req.method === "DELETE" && /^[a-f0-9-]+$/i.test(revokeId)) {
+      const result = await routeSecurity.revokePermission(req, revokeId);
       return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? {} : { error: result.reason }) });
     }
     if (req.method === "POST" && url.pathname === "/api/admin/emergency-stop") {
