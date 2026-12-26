@@ -65,8 +65,8 @@ export function createPostgresUsageMeter({pool,clock=()=>Date.now()}={}){
     if(!b||b.enabled!==true)return {allowed:false,reason:"provider_budget_disabled"};
     const estimate=costMicroUsd(inputTokens,Number(b.input_rate_micro_usd_per_million))+costMicroUsd(outputTokens,Number(b.output_rate_micro_usd_per_million));
     const usage=await client.query(`SELECT COUNT(*)::bigint AS requests,
-      COALESCE(SUM(reserved_tokens),0)::bigint AS tokens,
-      COALESCE(SUM(reserved_cost_micro_usd),0)::bigint AS cost
+      COALESCE(SUM(CASE WHEN status='settled' THEN input_tokens+output_tokens ELSE reserved_tokens END),0)::bigint AS tokens,
+      COALESCE(SUM(CASE WHEN status='settled' THEN actual_cost_micro_usd ELSE reserved_cost_micro_usd END),0)::bigint AS cost
       FROM titan_provider_usage WHERE provider_id=$1 AND created_at >= $2 AND status IN ('reserved','settled')`,
       [providerId,start]);
     const u=usage.rows?.[0]||{};
@@ -88,14 +88,33 @@ export function createPostgresUsageMeter({pool,clock=()=>Date.now()}={}){
    inputTokens=bounded(inputTokens,"inputTokens",10000000);
    outputTokens=bounded(outputTokens,"outputTokens",10000000);
    return transaction(pool,async client=>{
+    const lookup=await client.query("SELECT provider_id FROM titan_provider_usage WHERE reservation_id=$1",[reservationId]);
+    const providerId=lookup.rows?.[0]?.provider_id;
+    if(!providerId)return {settled:false,reason:"reservation_not_found"};
+    const budgetResult=await client.query("SELECT * FROM titan_provider_budgets WHERE provider_id=$1 FOR UPDATE",[providerId]);
+    const budget=budgetResult.rows?.[0];
+    if(!budget)return {settled:false,reason:"provider_budget_missing"};
     const selected=await client.query("SELECT * FROM titan_provider_usage WHERE reservation_id=$1 FOR UPDATE",[reservationId]);
     const row=selected.rows?.[0];
-    if(!row||row.status!=="reserved")return false;
+    if(!row||row.status!=="reserved")return {settled:false,reason:"reservation_not_open"};
     const actual=costMicroUsd(inputTokens,Number(row.input_rate_micro_usd_per_million))+costMicroUsd(outputTokens,Number(row.output_rate_micro_usd_per_million));
+    const now=clock(),start=dayStart(now);
     await client.query(`UPDATE titan_provider_usage SET status='settled',input_tokens=$2,output_tokens=$3,
       actual_cost_micro_usd=$4,updated_at=$5 WHERE reservation_id=$1`,
-      [reservationId,inputTokens,outputTokens,actual,clock()]);
-    return true;
+      [reservationId,inputTokens,outputTokens,actual,now]);
+    const totals=await client.query(`SELECT COUNT(*)::bigint AS requests,
+      COALESCE(SUM(input_tokens+output_tokens),0)::bigint AS tokens,
+      COALESCE(SUM(actual_cost_micro_usd),0)::bigint AS cost
+      FROM titan_provider_usage WHERE provider_id=$1 AND created_at >= $2 AND status='settled'`,
+      [providerId,start]);
+    const total=totals.rows?.[0]||{};
+    const overBudget=Number(total.requests)>Number(budget.max_requests)||
+      Number(total.tokens)>Number(budget.max_tokens)||
+      Number(total.cost)>Number(budget.max_cost_micro_usd);
+    if(overBudget){
+      await client.query("UPDATE titan_provider_budgets SET enabled=FALSE,updated_at=$2 WHERE provider_id=$1",[providerId,now]);
+    }
+    return {settled:true,overBudget,suspended:overBudget,actualTokens:inputTokens+outputTokens,actualCostMicroUsd:actual};
    });
   },
   async release(reservationId){
