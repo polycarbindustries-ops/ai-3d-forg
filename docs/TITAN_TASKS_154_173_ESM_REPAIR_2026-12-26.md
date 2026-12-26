@@ -1,0 +1,2 @@
+# Tasks 154–173 ESM Validation Repair
+The initial validation exposed a repository module-format mismatch: package.json declares type=module, while the new tests and policy modules initially used CommonJS. All 20 isolated task branches have been updated to ES module imports/exports. The full repository regression had 335 passing tests and one failing new Task154 module-format test; this is the same root cause, not an independent pre-existing product regression. A fresh workflow run is required to verify all repaired task branches and the repository suite.
