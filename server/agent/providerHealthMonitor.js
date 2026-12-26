@@ -27,6 +27,7 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
  if(new Set(configured.map(p=>p.id)).size!==configured.length)throw new TypeError("Provider IDs must be unique.");
  const state=new Map(configured.map(p=>[p.id,{providerId:p.id,status:"unknown",checkedAt:0,latencyMs:null,reason:"not_checked"}]));
  const checkVersions=new Map(configured.map(p=>[p.id,0]));
+ let initialized=false,initializationPromise=null;
  async function persist(record,version){
   if(!store)return record;
   try{
@@ -52,11 +53,18 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
  }
  async function initialize(){
   if(!store)return getStatus();
-  const records=await store.loadAll();
-  if(!Array.isArray(records)||records.length>MAX_PROVIDERS)throw new Error("Persisted provider health snapshot is invalid.");
-  const allowedIds=new Set(configured.map(p=>p.id));
-  for(const item of records){const record=normalizeStoredRecord(item,allowedIds);if(record)state.set(record.providerId,record);}
-  return getStatus();
+  if(initialized)return getStatus();
+  if(initializationPromise)return initializationPromise;
+  initializationPromise=(async()=>{
+   const records=await store.loadAll();
+   if(!Array.isArray(records)||records.length>MAX_PROVIDERS)throw new Error("Persisted provider health snapshot is invalid.");
+   const allowedIds=new Set(configured.map(p=>p.id));
+   for(const item of records){const record=normalizeStoredRecord(item,allowedIds);if(record)state.set(record.providerId,record);}
+   initialized=true;
+   return getStatus();
+  })();
+  try{return await initializationPromise;}
+  finally{if(!initialized)initializationPromise=null;}
  }
  async function checkOne(provider){
   if(!provider.enabled)return {...state.get(provider.id),providerId:provider.id,status:"unknown",reason:"provider_disabled"};
@@ -78,6 +86,7 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
   }finally{clearTimeout(timer);}
  }
  async function runChecks({providerIds}={}){
+  if(initializationPromise)await initializationPromise;
   const selected=providerIds===undefined?configured.filter(p=>p.enabled):providerIds.map(id=>{const p=configured.find(x=>x.id===safeId(id));if(!p)throw new TypeError("Unknown provider.");return p;});
   const results=new Array(selected.length);let cursor=0;
   async function worker(){while(true){const index=cursor++;if(index>=selected.length)return;results[index]=await checkOne(selected[index]);}}
