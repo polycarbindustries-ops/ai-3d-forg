@@ -12,6 +12,7 @@ import { createRouteSecurity } from "./security/routeSecurity.js";
 import { createPostgresRevocationStore } from "./security/postgresRevocationStore.js";
 import { createPostgresGovernanceStore } from "./security/postgresGovernanceStore.js";
 import { createPostgresExecutionCoordinator } from "./security/postgresExecutionCoordinator.js";
+import { createPostgresUsageMeter } from "./security/postgresUsageMeter.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -50,6 +51,7 @@ const modelFiles = new Map();
 let revocationStore = null;
 let governanceStore = null;
 let executionCoordinator = null;
+let usageMeter = null;
 if (process.env.TITAN_DATABASE_URL) {
   const { Pool } = await import("pg");
   const pool = new Pool({
@@ -62,8 +64,9 @@ if (process.env.TITAN_DATABASE_URL) {
   revocationStore = createPostgresRevocationStore({ pool });
   governanceStore = createPostgresGovernanceStore({ pool });
   executionCoordinator = createPostgresExecutionCoordinator({ pool });
+  usageMeter = createPostgresUsageMeter({ pool });
 }
-const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator });
+const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator, usageMeter });
 
 function assertNotAborted(signal) {
   if (signal?.aborted) throw new Error("Generation cancelled by TITAN Emergency Stop.");
@@ -573,6 +576,17 @@ const server = http.createServer(async (req, res) => {
     const owner = await routeSecurity.requireOwner(req);
     if (!owner.allowed) return send(res, owner.statusCode, { success: false, error: owner.reason });
 
+    const budgetMatch = url.pathname.match(/^\\/api\\/admin\\/providers\\/([a-z0-9][a-z0-9._-]{0,63})\\/budget$/i);
+    const usageMatch = url.pathname.match(/^\\/api\\/admin\\/providers\\/([a-z0-9][a-z0-9._-]{0,63})\\/usage$/i);
+    if (req.method === "PUT" && budgetMatch) {
+      const body = await readBody(req, 16 * 1024);
+      const result = await routeSecurity.setProviderBudget(req, { ...body, providerId: budgetMatch[1] });
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { budget: result.budget } : { error: result.reason }) });
+    }
+    if (req.method === "GET" && usageMatch) {
+      const result = await routeSecurity.getProviderUsage(req, usageMatch[1]);
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { usage: result.usage } : { error: result.reason }) });
+    }
     if (req.method === "POST" && url.pathname === "/api/admin/session/revoke") {
       const result = await routeSecurity.revokeCurrentSession(req);
       return send(res, result.statusCode, {
