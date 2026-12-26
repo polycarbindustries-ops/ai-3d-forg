@@ -79,7 +79,7 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     if (!execution.allowed) {
       const statusCode =
         execution.reason === "emergency-stop-active" ? 423 :
-        execution.reason === "authentication-required" ? 401 : 403;
+        execution.reason === "authentication-required" ? 401 :\n        execution.reason === "execution-capacity-exceeded" ? 429 : 403;
       return { ...execution, statusCode };
     }
     return execution;
