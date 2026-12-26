@@ -71,7 +71,7 @@ if (process.env.TITAN_DATABASE_URL) {
   pool.on("error", () => console.error("TITAN security database pool error."));
   revocationStore = createPostgresRevocationStore({ pool });
   governanceStore = createPostgresGovernanceStore({ pool });
-  executionCoordinator = createPostgresExecutionCoordinator({ pool });
+  executionCoordinator = createPostgresExecutionCoordinator({ pool, maxActiveExecutions: Number(process.env.TITAN_MAX_ACTIVE_EXECUTIONS || 8) });
   usageMeter = createPostgresUsageMeter({ pool });
   providerHealthStore = createPostgresProviderHealthStore({ pool });\n  if (typeof process.env.TITAN_RATE_LIMIT_KEY_SECRET === "string" && process.env.TITAN_RATE_LIMIT_KEY_SECRET.length >= 16) {\n    rateLimiter = createPostgresRateLimiter({ pool, keySecret: process.env.TITAN_RATE_LIMIT_KEY_SECRET });\n  }
 }
