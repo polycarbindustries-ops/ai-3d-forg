@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {buildHierarchy} from "../../www/js/viewer/task141.js";test("141 hierarchy builds and rejects cycles",()=>{assert.equal(buildHierarchy([{id:"a"},{id:"b",parentId:"a"}])[0].children[0].id,"b");assert.throws(()=>buildHierarchy([{id:"a",parentId:"b"},{id:"b",parentId:"a"}]));});
