@@ -35,6 +35,3 @@ The script does not create/provision the signing secret and does not authenticat
 
 ## Explicit exclusions
 No main merge, production deployment, Render settings changes, secret creation/rotation, account/permission changes, paid services, HF inference or spend.
-
-
-CI trigger note: This documentation commit is an intentional follow-up push so the branch-scoped workflow can run after the workflow file is present on the branch.
