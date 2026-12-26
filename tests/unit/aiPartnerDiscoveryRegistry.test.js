@@ -1,12 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
-  assessPartnerEligibility,
-  isSafeHttpsOrigin,
-  validatePartnerManifest
-} = require('../../server/agent/aiPartnerDiscoveryRegistry');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assessPartnerEligibility, isSafeHttpsOrigin, validatePartnerManifest } from '../../server/agent/aiPartnerDiscoveryRegistry.js';
 
 const validPartner = () => ({
   partnerId: 'partner-demo',
