@@ -70,7 +70,7 @@ test("emergency stop aborts active work and blocks new work", async () => {
   assert.equal(execution.signal.aborted, true);
   assert.equal((await control.authorize({ session: "user-session" }, scope)).allowed, false);
   execution.finish();
-  assert.equal(control.getStatus().emergencyStopped, true);
+  assert.equal((await control.getStatus()).emergencyStopped, true);
 });
 
 test("emergency stop cannot be reset by non-owner or without acknowledgement", async () => {
@@ -88,7 +88,7 @@ test("audit log records grants, denials, revocations and stop events", async () 
   await control.authorize({ session: "user-session" }, scope);
   await control.revokePermission({ session: "owner-session" }, grant.grant.id);
   await control.emergencyStop({ session: "owner-session" });
-  const types = control.getAuditLog().map((entry) => entry.type);
+  const types = (await control.getAuditLog()).map((entry) => entry.type);
   assert.ok(types.includes("permission.granted"));
   assert.ok(types.includes("authorization.allowed"));
   assert.ok(types.includes("permission.revoked"));
