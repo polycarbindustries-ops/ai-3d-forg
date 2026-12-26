@@ -31,3 +31,28 @@ test("limits worker concurrency",async()=>{
  const monitor=createProviderHealthMonitor({providers:ids.map(id=>({id})),probes,concurrency:2});
  const results=await monitor.runChecks();assert.equal(results.length,5);assert.equal(peak,2);
 });
+
+test("restores valid persisted snapshots and ignores unconfigured providers",async()=>{
+ const store={loadAll:async()=>[
+  {providerId:"openai",status:"healthy",checkedAt:1500,latencyMs:25,reason:"ok"},
+  {providerId:"other",status:"healthy",checkedAt:1500,latencyMs:1,reason:"ignored"},
+  {providerId:"gemini",status:"invalid",checkedAt:1500,latencyMs:1,reason:"bad"}
+ ],save:async()=>{}};
+ const monitor=createProviderHealthMonitor({providers:[{id:"openai"},{id:"gemini"}],store,clock:()=>1600});
+ await monitor.initialize();
+ assert.deepEqual(monitor.getStatus().map(x=>x.status),["healthy","stale"]);
+});
+test("persists manual probe results and fails closed when persistence fails",async()=>{
+ const saved=[];
+ const store={loadAll:async()=>[],save:async record=>{saved.push(record);}};
+ const monitor=createProviderHealthMonitor({providers:[{id:"openai"}],probes:{openai:async()=>true},store,clock:()=>2000});
+ await monitor.initialize();
+ const [result]=await monitor.runChecks();
+ assert.equal(result.status,"healthy");assert.equal(saved.length,1);assert.equal(saved[0].providerId,"openai");
+ const failing=createProviderHealthMonitor({providers:[{id:"gemini"}],probes:{gemini:async()=>true},store:{loadAll:async()=>[],save:async()=>{throw new Error("db down");}},clock:()=>3000});
+ const [failed]=await failing.runChecks();assert.equal(failed.status,"unavailable");assert.equal(failed.reason,"health_persistence_failed");
+});
+test("rejects invalid persisted snapshot collections",async()=>{
+ const monitor=createProviderHealthMonitor({providers:[{id:"openai"}],store:{loadAll:async()=>({}),save:async()=>{}}});
+ await assert.rejects(monitor.initialize(),/snapshot is invalid/);
+});
