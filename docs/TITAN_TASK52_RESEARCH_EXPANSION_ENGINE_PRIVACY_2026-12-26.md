@@ -2,7 +2,7 @@
 
 Date: 2026-12-26
 Branch: `titan-v50/task-52-research-expansion-engine-privacy`
-Status: implementation committed to a draft branch; CI result pending.
+Status: draft implementation; follow-up CI exposed one outdated integration assertion, corrected in Task 53.
 
 ## Goals
 1. Keep internal model/provider/engine identifiers, endpoint URLs, routing alternatives, fallback internals and tokens out of public API responses and the normal user UI.
@@ -32,3 +32,7 @@ Catalog entries are candidates only. Every source remains disabled until exact e
 - Automated CI workflow: `.github/workflows/task52-research-expansion-engine-privacy-tests.yml`
 - Expected checks: `npm test`, `npm run build`.
 - CI status: pending at documentation creation; update this report after workflow completion.
+
+
+## Follow-up validation note
+The final Task 52 run (51951737424) exposed one outdated integration test that expected the internal `HF_TOKEN` configuration detail. The public response was intentionally changed to a generic message. Task 53 updates the assertion to verify the generic message instead.
