@@ -744,7 +744,7 @@ const server = http.createServer(async (req, res) => {
       if (!process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
-          error: "HF_TOKEN is not configured on the server."
+          error: "3D generation is temporarily unavailable."
         });
       }
 
@@ -782,7 +782,7 @@ const server = http.createServer(async (req, res) => {
       if (!process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
-          error: "HF_TOKEN is not configured on the server."
+          error: "3D generation is temporarily unavailable."
         });
       }
 
@@ -813,7 +813,7 @@ const server = http.createServer(async (req, res) => {
       if (!process.env.HF_TOKEN) {
         return send(res, 500, {
           success: false,
-          error: "HF_TOKEN is not configured on the server."
+          error: "3D generation is temporarily unavailable."
         });
       }
 
