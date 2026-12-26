@@ -39,7 +39,7 @@ Health state remains process-local and checks remain Owner-triggered/manual. Dur
 
 ## Verification
 
-CI is required on the final documentation commit. Record the exact run, job, test count and build outcome here only after checking GitHub Actions.
+The first CI run (51935567196) exposed one backward-compatibility assertion: the legacy no-capability error message had changed. The router was corrected to preserve the previous message when health gating is disabled. A fresh CI run on the corrected final head is required before completion can be claimed.
 
 ## Completion decision
 
