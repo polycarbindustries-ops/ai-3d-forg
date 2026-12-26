@@ -19,6 +19,7 @@ import { createProviderProbeAdapters } from "./agent/providerProbeAdapters.js";
 import { createPostgresProviderHealthStore } from "./security/postgresProviderHealthStore.js";
 import { downloadProviderFile, validateProviderUrl } from "./security/providerDownloadGuard.js";
 import { createPostgresRateLimiter } from "./security/postgresRateLimiter.js";
+import { toPublicAgentPlan, toPublicGenerationResult } from "./security/publicResponsePolicy.js";
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_API_ORIGIN = resolvePublicApiOrigin(process.env);
@@ -728,7 +729,7 @@ const server = http.createServer(async (req, res) => {
         plan.status === "engine-unavailable" ? 503 :
         200;
 
-      return send(res, statusCode, plan);
+      return send(res, statusCode, toPublicAgentPlan(plan));
       } finally { action.finish(); }
     }
 
@@ -766,7 +767,7 @@ const server = http.createServer(async (req, res) => {
         action.signal
       );
 
-      return send(res, 200, output);
+      return send(res, 200, toPublicGenerationResult(output));
       } finally { action.finish(); }
     }
 
@@ -797,7 +798,7 @@ const server = http.createServer(async (req, res) => {
 
       const output = await generateShapeModel(parsed.blob, req, action.signal);
 
-      return send(res, 200, output);
+      return send(res, 200, toPublicGenerationResult(output));
       } finally { action.finish(); }
     }
 
@@ -833,7 +834,7 @@ const server = http.createServer(async (req, res) => {
         action.signal
       );
 
-      return send(res, 200, output);
+      return send(res, 200, toPublicGenerationResult(output));
       } finally { action.finish(); }
     }
 
