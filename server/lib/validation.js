@@ -9,7 +9,7 @@ export function parseImageBlob(body) {
   }
 
   const match = imageDataUrl.match(
-    /^data:(image\\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
+    /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
   );
   if (!match) {
     return { error: "Only PNG, JPEG and WEBP images are supported." };
