@@ -1,0 +1,25 @@
+name: TITAN V50 Integrated Tasks 63-72
+
+on:
+  push:
+    branches:
+      - titan-v50/integration/tasks-63-72
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
