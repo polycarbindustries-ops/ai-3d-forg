@@ -1,6 +1,7 @@
 
 import { titanApi } from "./apiClient.js";
 import { renderAgentBlueprint } from "./agentBlueprint.js";
+import { prepareImageFor3D } from "./imageOptimizer.js";
 
 const agentState = {
   inputType: "image",
@@ -77,6 +78,13 @@ function createAgentUI() {
       <p id="agentImageStatus" class="status-text">
         No image selected.
       </p>
+      <label class="field-label" for="agentOptimizationMode">Compute profile</label>
+      <select id="agentOptimizationMode" class="compute-select">
+        <option value="balanced" selected>Balanced · up to 1536 px</option>
+        <option value="lightweight">Lightweight · up to 1024 px</option>
+        <option value="original">Original · no resizing</option>
+      </select>
+      <p id="agentOptimizationStatus" class="field-hint">Local image optimization can reduce upload size. Original is always preserved when optimization is unavailable or would increase file size.</p>
     </div>
 
     <button
@@ -449,7 +457,15 @@ async function generateAgentModel() {
   result.textContent = "Preparing your image...";
 
   try {
-    const imageData = await imageToDataURL(agentState.imageFile);
+    const mode = document.getElementById("agentOptimizationMode")?.value || "balanced";
+    const prepared = await prepareImageFor3D(agentState.imageFile, mode);
+    const imageData = await imageToDataURL(prepared.file);
+    const optimizationStatus = document.getElementById("agentOptimizationStatus");
+    if (optimizationStatus) {
+      optimizationStatus.textContent = prepared.optimized
+        ? `Prepared locally: ${(prepared.originalBytes / 1024).toFixed(0)} KB → ${(prepared.preparedBytes / 1024).toFixed(0)} KB.`
+        : "Original image used; optimization was unnecessary or unavailable.";
+    }
 
     const selectedEngine = agentState.plan.selectedEngine;
     let activeEngine = selectedEngine;
