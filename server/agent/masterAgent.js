@@ -321,7 +321,6 @@ export async function buildAgentPlan({
   designBlueprint.researchInsights = {
     status: research.status,
     query: research.query,
-    provider: research.provider || "Wikipedia",
     sourceCount: Array.isArray(research.sources)
       ? research.sources.length
       : 0,
@@ -347,7 +346,7 @@ export async function buildAgentPlan({
         "recovery-planning",
         "online-research",
 "research-informed-planning",
-"detailed-research-summary"
+"multi-source-publication-discovery"
 ]
     },
 
@@ -398,6 +397,6 @@ export async function buildAgentPlan({
     ],
 
     note:
-      "TITAN BRAIN 2.2 combines rule-based planning with Wikipedia research. Actual generation, fallback execution and model validation are handled by separate backend modules."
+      "TITAN BRAIN combines rule-based planning with multi-source publication metadata discovery. Actual generation, fallback execution and model validation are handled by separate backend modules."
   };
 }
