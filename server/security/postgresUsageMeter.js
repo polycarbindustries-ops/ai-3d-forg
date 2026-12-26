@@ -64,6 +64,8 @@ export function createPostgresUsageMeter({pool,clock=()=>Date.now()}={}){
     const b=selected.rows?.[0];
     if(!b||b.enabled!==true)return {allowed:false,reason:"provider_budget_disabled"};
     const estimate=costMicroUsd(inputTokens,Number(b.input_rate_micro_usd_per_million))+costMicroUsd(outputTokens,Number(b.output_rate_micro_usd_per_million));
+    const duplicate=await client.query("SELECT reservation_id,status FROM titan_provider_usage WHERE provider_id=$1 AND request_id=$2",[providerId,requestId]);
+    if(duplicate.rows?.length)return {allowed:false,reason:"duplicate_request_id",existingStatus:duplicate.rows[0].status};
     const usage=await client.query(`SELECT COUNT(*)::bigint AS requests,
       COALESCE(SUM(CASE WHEN status='settled' THEN input_tokens+output_tokens ELSE reserved_tokens END),0)::bigint AS tokens,
       COALESCE(SUM(CASE WHEN status='settled' THEN actual_cost_micro_usd ELSE reserved_cost_micro_usd END),0)::bigint AS cost
@@ -77,10 +79,13 @@ export function createPostgresUsageMeter({pool,clock=()=>Date.now()}={}){
     await client.query(`INSERT INTO titan_provider_usage
       (reservation_id,request_id,provider_id,status,reserved_tokens,reserved_cost_micro_usd,
        input_rate_micro_usd_per_million,output_rate_micro_usd_per_million,created_at,updated_at)
-      VALUES($1,$2,$3,'reserved',$4,$5,$6,$7,$8,$8)`,
+      VALUES($1,$2,$3,'reserved',$4,$5,$6,$7,$8,$8)
+      ON CONFLICT (provider_id,request_id) DO NOTHING`,
       [reservationId,requestId,providerId,inputTokens+outputTokens,estimate,
        Number(b.input_rate_micro_usd_per_million),Number(b.output_rate_micro_usd_per_million),now]);
-    return {allowed:true,reservationId,providerId,estimatedCostMicroUsd:estimate};
+    const inserted=await client.query("SELECT reservation_id FROM titan_provider_usage WHERE provider_id=$1 AND request_id=$2",[providerId,requestId]);
+    if(!inserted.rows?.length)return {allowed:false,reason:"duplicate_request_id"};
+    return {allowed:true,reservationId:inserted.rows[0].reservation_id,providerId,estimatedCostMicroUsd:estimate};
    });
   },
   async settle({reservationId,inputTokens=0,outputTokens=0}={}){
