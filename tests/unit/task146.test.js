@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {sceneObjectMetadata} from "../../www/js/viewer/task146.js";test("146 metadata is validated and tags deduplicated",()=>{assert.deepEqual(sceneObjectMetadata({id:"o",type:"mesh",name:"Cube",tags:["hero","hero"]}).tags,["hero"]);assert.throws(()=>sceneObjectMetadata({id:"",type:"mesh",name:"x"}));});
