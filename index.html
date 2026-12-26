@@ -152,7 +152,13 @@
         </div>
 
         <div class="control-group">
-          <span class="field-label">Generation Settings</span>
+          <label class="field-label" for="imageOptimizationMode">Compute profile</label>
+          <select id="imageOptimizationMode" class="compute-select">
+            <option value="balanced" selected>Balanced · up to 1536 px</option>
+            <option value="lightweight">Lightweight · up to 1024 px</option>
+            <option value="original">Original · no resizing</option>
+          </select>
+          <p id="imageOptimizationStatus" class="field-hint" role="status" aria-live="polite">Local image optimization can reduce upload size. Your original file is never overwritten.</p>
           <p class="status-text">Generate a basic 3D shape or a textured 3D model.</p>
         </div>
 
