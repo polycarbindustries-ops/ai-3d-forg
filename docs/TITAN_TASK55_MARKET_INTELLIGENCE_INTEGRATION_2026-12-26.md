@@ -2,7 +2,7 @@
 
 Date: 2026-12-26
 Branch: titan-v50/task-55-market-intelligence-integration
-Status: draft implementation; CI validation pending.
+Status: draft implementation committed; CI passed.
 
 ## Delivered
 - Dedicated Market Intelligence UI in index.html, backed by www/js/market-intelligence.js.
@@ -27,7 +27,8 @@ Status: draft implementation; CI validation pending.
 - Unit tests cover report construction, low-evidence behavior and query validation.
 - Integration tests cover unauthenticated/guest denial, missing grant denial, owner grant and Emergency Stop enforcement without external API calls.
 - Workflow: .github/workflows/task55-market-intelligence-integration-tests.yml.
-- CI result: pending.
+- CI PASS — run 51956508503; 260/260 tests passed and npm run build passed.
+- Earlier run 51956308117 exposed a query-normalization regex issue in the new unit test; corrected before the successful run.
 
 ## Not done
 - No merge to main, production deployment, Render environment changes, migration, paid service or credential changes.
