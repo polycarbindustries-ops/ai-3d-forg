@@ -1,0 +1,18 @@
+name: TITAN Tasks 275-294 Universal Knowledge Discovery
+on:
+  push:
+    branches: [titan-v50/validation/tasks-275-294]
+  pull_request:
+    branches: [titan-v50/integration/tasks-174-194]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/universalKnowledgeDiscovery275294.test.js
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
