@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {evaluateIntegrationGate} from "../../server/integration/safeIntegrationGate.js";
+test("requires all test and review gates",()=>assert.equal(evaluateIntegrationGate({}).ready,false));
+test("ready report still does not authorize merge or deploy",()=>{const r=evaluateIntegrationGate({unitTests:true,build:true,securityReview:true,licenseReview:true,ownerReview:true,branchIsolated:true});assert.equal(r.ready,true);assert.equal(r.mergeAuthorized,false);assert.equal(r.deployAuthorized,false)});
+test("blocks critical findings and production changes",()=>assert.equal(evaluateIntegrationGate({unitTests:true,build:true,securityReview:true,licenseReview:true,ownerReview:true,branchIsolated:true,knownCriticalFindings:1}).ready,false));
