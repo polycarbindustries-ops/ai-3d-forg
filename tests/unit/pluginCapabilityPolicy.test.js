@@ -43,6 +43,10 @@ test("rejects wildcards, invalid scopes, unknown fields and executable payloads"
 test("rejects unsafe source URLs, private egress hosts and unsafe resource quotas", () => {
   const source = manifestInput(); source.source.url = "http://example.com/plugin";
   assert.throws(() => validatePluginManifest(source), /HTTPS/);
+  const localSource = manifestInput(); localSource.source.url = "https://127.0.0.1/plugin";
+  assert.throws(() => validatePluginManifest(localSource), /public HTTPS hostname/);
+  const badCommit = manifestInput(); badCommit.source.commit = "not-a-hash";
+  assert.throws(() => validatePluginManifest(badCommit), /hexadecimal Git revision/);
   const egress = manifestInput(); egress.egressHosts = ["localhost"];
   assert.throws(() => validatePluginManifest(egress), /Egress hosts/);
   const quota = manifestInput(); quota.quotas.maxExecutionMs = 999999;
