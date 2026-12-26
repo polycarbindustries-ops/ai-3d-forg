@@ -1,0 +1,32 @@
+name: Task 60 Live Official Metadata Connectors Tests
+on:
+  push:
+    branches:
+      - titan-v50/task-60-live-official-connectors
+    paths:
+      - "server/agent/liveOfficialMetadataConnector.js"
+      - "tests/unit/liveOfficialMetadataConnector.test.js"
+      - ".github/workflows/task60-live-official-connectors-tests.yml"
+      - "server/agent/openDeveloperEcosystemRegistry.js"
+      - "server/agent/globalKnowledgeNetworkPolicy.js"
+      - "tests/unit/openDeveloperEcosystemRegistry.test.js"
+      - "tests/unit/globalKnowledgeNetworkPolicy.test.js"
+      - "server/security/postgresMarketResearchStore.js"
+      - "tests/unit/postgresMarketResearchStore.test.js"
+      - "server/agent/educationLearningPath.js"
+      - "tests/unit/educationLearningPath.test.js"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  task60:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/liveOfficialMetadataConnector.test.js tests/unit/openDeveloperEcosystemRegistry.test.js tests/unit/educationLearningPath.test.js
+      - run: npm test
+      - run: npm run build
