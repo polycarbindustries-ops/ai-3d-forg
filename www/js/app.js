@@ -1,6 +1,7 @@
 
 import { initViewer } from "./viewer/scene.js";
 import { titanApi } from "./apiClient.js";
+import { prepareImageFor3D } from "./imageOptimizer.js";
 
 // Live Render Backend
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
@@ -34,6 +35,8 @@ const imageUpload = document.getElementById("imageUpload");
 const imagePreviewWrap = document.getElementById("imagePreviewWrap");
 const imagePreview = document.getElementById("imagePreview");
 const imageFileName = document.getElementById("imageFileName");
+const imageOptimizationMode = document.getElementById("imageOptimizationMode");
+const imageOptimizationStatus = document.getElementById("imageOptimizationStatus");
 const imageGenerateBtn = document.getElementById("imageGenerateBtn");
 const imageProgressWrap = document.getElementById("imageProgressWrap");
 const imageProgressFill = document.getElementById("imageProgressFill");
@@ -411,7 +414,14 @@ async function runImageTo3D({
   setStatus(`CONNECTING TO HUGGING FACE (${label})...`);
 
   try {
-    const imageData = await imageToDataURL(imageFile);
+    const prepared = await prepareImageFor3D(imageFile, imageOptimizationMode?.value || "balanced");
+    const imageData = await imageToDataURL(prepared.file);
+    if (imageOptimizationStatus) {
+      const saved = Math.max(0, prepared.originalBytes - prepared.preparedBytes);
+      imageOptimizationStatus.textContent = prepared.optimized
+        ? `Optimized locally: ${(prepared.originalBytes / 1024).toFixed(0)} KB → ${(prepared.preparedBytes / 1024).toFixed(0)} KB (${Math.round(saved / prepared.originalBytes * 100)}% smaller).`
+        : "Original image used; local optimization was unnecessary or unavailable.";
+    }
 
     if (progressFill) {
       progressFill.style.width = "25%";
