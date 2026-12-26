@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {orbitControlPolicy} from "../../www/js/viewer/task138.js";test("138 orbit defaults avoid autorotation",()=>{assert.equal(orbitControlPolicy().autoRotate,false);assert.throws(()=>orbitControlPolicy({minDistance:10,maxDistance:2}));});
