@@ -136,11 +136,13 @@ export function createControlPlane({ ownerSubject, authenticate, clock = () => D
     const stopReason = String(reason).slice(0, 240), stoppedAt = clock();
     localEmergencyStopped = true;
     let abortRequests = 0;
+    const abortedIds = [];
     for (const [executionId, controller] of active) if (!controller.signal.aborted) {
       controller.abort(new Error("TITAN emergency stop activated."));
-      abortRequests++; await appendAudit("execution.abort-requested", { executionId });
+      abortRequests++; abortedIds.push(executionId);
     }
     await store.setEmergencyStop({ stopped: true, reason: stopReason, stoppedAt });
+    for (const executionId of abortedIds) await appendAudit("execution.abort-requested", { executionId });
     await appendAudit("emergency-stop.activated", { by: owner.subject, reason: stopReason });
     return { allowed: true, stopped: true, abortRequests };
   }
