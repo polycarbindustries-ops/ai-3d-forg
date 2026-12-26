@@ -3,29 +3,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#091322" />
+  <meta name="description" content="AI 3D FORGE — create, preview and manage 3D projects with AI-powered tools." />
   <title>AI 3D FORGE - AI Powered 3D Creation Studio</title>
   <link rel="stylesheet" href="./www/css/main.css" />
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
   <div class="app-shell">
 
-    <header class="header">
+    <header class="header" aria-label="AI 3D FORGE header">
       <div class="brand">
         <h1>AI 3D <span>FORGE</span></h1>
         <p>AI Powered 3D Creation Studio</p>
       </div>
-      <span class="badge">Phase 6</span>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="#textTo3DPanel">Create</a>
+        <a href="#viewer">3D Viewer</a>
+        <a href="#titanSecurityPanel">Owner Controls</a>
+      </nav>
+      <span class="badge">AI 3D STUDIO</span>
     </header>
 
-    <main class="main-content">
+    <main id="mainContent" class="main-content">
 
       <section class="hero">
         <h2>Create Anything in 3D</h2>
         <p>Transform your imagination into 3D models.</p>
       </section>
 
-      <section class="mode-actions">
+      <section class="mode-actions" aria-label="Choose a creation mode">
         <button id="btnTextTo3D" class="mode-btn active" type="button">TEXT TO 3D</button>
         <button id="btnImageTo3D" class="mode-btn" type="button">IMAGE TO 3D</button>
         <button id="btnVideoTo3D" class="mode-btn" type="button" disabled>VIDEO TO 3D</button>
@@ -41,7 +49,7 @@
           <button id="titanSignOutBtn" type="button">SIGN OUT</button>
           <button id="titanRefreshSecurityBtn" type="button">REFRESH STATUS & AUDIT</button>
         </div>
-        <p id="titanSessionStatus" class="status-text" aria-live="polite">No active owner session.</p>
+        <p id="titanSessionStatus" class="status-text" role="status" aria-live="polite">No active owner session.</p>
         <pre id="titanSecurityDetails" class="security-output">No active session.</pre>
         <h4>Temporary permission</h4>
         <label class="field-label" for="titanGrantScope">Permission scope</label>
@@ -80,13 +88,14 @@
         <pre id="titanAuditLog" class="security-output">Sign in and refresh to view events.</pre>
       </section>
 
-      <section id="textTo3DPanel" class="card studio-panel">
+      <section id="textTo3DPanel" class="card studio-panel" aria-labelledby="textStudioTitle">
         <div class="panel-header">
-          <h3>Text-to-3D Studio</h3>
+          <h3 id="textStudioTitle">Text-to-3D Studio</h3>
           <span class="chip-info">UI Preview</span>
         </div>
 
-        <label for="promptInput" class="field-label">Describe your 3D model</label>
+        <label for="promptInput" class="field-label">1. Describe your 3D model</label>
+        <p class="field-hint">Tell the AI what you want to create. Be clear about the shape, style and important details.</p>
         <textarea id="promptInput" class="prompt-input" rows="3" maxlength="300" placeholder="Example: Create a realistic white lion standing proudly"></textarea>
 
         <div class="prompt-meta">
@@ -124,9 +133,9 @@
         </div>
       </section>
 
-      <section id="imageTo3DPanel" class="card studio-panel hidden">
+      <section id="imageTo3DPanel" class="card studio-panel hidden" aria-labelledby="imageStudioTitle">
         <div class="panel-header">
-          <h3>Image-to-3D Studio</h3>
+          <h3 id="imageStudioTitle">Image-to-3D Studio</h3>
           <span class="chip-info">Hugging Face</span>
         </div>
 
@@ -167,17 +176,19 @@
         </p>
       </section>
 
-      <section class="card upload-card">
-        <h3>UPLOAD YOUR 3D MODEL</h3>
+      <section class="card upload-card" aria-labelledby="uploadTitle">
+        <h3 id="uploadTitle">Open an existing 3D model</h3>
+        <p class="field-hint">Choose a GLB or GLTF file from your device to preview it in the viewer.</p>
         <label class="file-upload-label" for="glbUpload">
           <input type="file" id="glbUpload" accept=".glb,.gltf" />
         </label>
       </section>
 
-      <section class="viewer-section">
+      <section id="viewerSection" class="viewer-section" aria-labelledby="viewerTitle">
+        <div class="viewer-heading"><h3 id="viewerTitle">3D Preview Workspace</h3><p class="field-hint">Drag to rotate, scroll or pinch to zoom.</p></div>
         <div id="viewer" class="viewer-box"></div>
         <div class="viewer-footer">
-          <p id="status" class="status-text">3D ENGINE READY</p>
+          <p id="status" class="status-text" role="status" aria-live="polite">3D ENGINE READY</p>
           <button id="downloadBtn" class="download-btn" type="button" disabled>Download GLB</button>
         </div>
       </section>
