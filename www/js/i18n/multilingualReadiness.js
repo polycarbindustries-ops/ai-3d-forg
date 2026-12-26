@@ -1,0 +1,3 @@
+// Task 173: multilingual-integration-readiness. Pure policy foundation; no provider calls or training.
+function evaluateMultilingualReadiness({detection=false,translation=false,localization=false,rtl=false,qualityTests=false,safetyReview=false,providerConfigured=false}={}){const checks={detection,translation,localization,rtl,qualityTests,safetyReview,providerConfigured};const missing=Object.keys(checks).filter(k=>!checks[k]);return {ready:missing.length===0,missing,productionReady:false,reason:"Human approval and live-provider verification remain required"};}
+module.exports = { evaluateMultilingualReadiness };
