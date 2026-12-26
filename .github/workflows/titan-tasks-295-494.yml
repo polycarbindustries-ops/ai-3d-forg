@@ -1,0 +1,27 @@
+name: TITAN Universal Program Tasks 295-494
+on:
+  push:
+    branches: [titan-v50/task-295-494-universal-program]
+  pull_request:
+    branches: [titan-v50/integration/tasks-174-194]
+permissions:
+  contents: read
+jobs:
+  focused-295-314:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/unit/researchSourceDiscovery295314.test.js
+  repository-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
