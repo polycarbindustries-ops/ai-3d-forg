@@ -29,7 +29,7 @@ export function validateKnowledgeConnector(input) {
   if(input.authorization.mode==="user_export"&&input.authorization.userConfirmed!==true) throw new TypeError("User-confirmed export is required.");
   if(!plainObject(input.quotas)||!Number.isSafeInteger(input.quotas.requestsPerHour)||input.quotas.requestsPerHour<1||input.quotas.requestsPerHour>1000||!Number.isSafeInteger(input.quotas.maxBytes)||input.quotas.maxBytes<1024||input.quotas.maxBytes>10*1024*1024) throw new TypeError("Connector quotas are outside bounded limits.");
   const capabilities=Array.isArray(input.capabilities)?input.capabilities.filter(x=>typeof x==="string"&&x.length<=80).slice(0,30):[];
-  return Object.freeze({schemaVersion:1,connectorId,provider,access:input.access,endpoint,dataClasses:Object.freeze([...new Set(input.dataClasses)]),license,termsReviewed:true,authorization:Object.freeze({...input.authorization}),capabilities:Object.freeze(capabilities),quotas:Object.freeze({...input.quotas}),enabled:false,humanReviewRequired:true,trainingEligible:false,privateMemoryAccess:false,hiddenReasoningAccess:false});
+  return Object.freeze({schemaVersion:1,connectorId,provider,access:input.access,endpoint,dataClasses:Object.freeze([...new Set(input.dataClasses)]),license:input.license,termsReviewed:true,authorization:Object.freeze({...input.authorization}),capabilities:Object.freeze(capabilities),quotas:Object.freeze({...input.quotas}),enabled:false,humanReviewRequired:true,trainingEligible:false,privateMemoryAccess:false,hiddenReasoningAccess:false});
 }
 
 export function assessKnowledgeImport({connector,contentType,contentBytes,licenseEvidence,consentValid=false}={}) {
