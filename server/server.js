@@ -74,7 +74,7 @@ const providerHealthMonitor = createProviderHealthMonitor({
   ]
 });
 
-const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator, usageMeter });
+const routeSecurity = createRouteSecurity({ revocationStore, governanceStore, executionCoordinator, usageMeter, providerHealthMonitor });
 
 function assertNotAborted(signal) {
   if (signal?.aborted) throw new Error("Generation cancelled by TITAN Emergency Stop.");
@@ -584,6 +584,15 @@ const server = http.createServer(async (req, res) => {
     const owner = await routeSecurity.requireOwner(req);
     if (!owner.allowed) return send(res, owner.statusCode, { success: false, error: owner.reason });
 
+    if (req.method === "GET" && url.pathname === "/api/admin/providers/health") {
+      const result = await routeSecurity.getProviderHealth(req);
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { providers: result.providers } : { error: result.reason }) });
+    }
+    if (req.method === "POST" && url.pathname === "/api/admin/providers/health/check") {
+      const body = await readBody(req, 4 * 1024);
+      const result = await routeSecurity.checkProviderHealth(req, body?.providerIds);
+      return send(res, result.statusCode, { success: result.allowed, ...(result.allowed ? { providers: result.providers } : { error: result.reason }) });
+    }
     const providerAdminPrefix = "/api/admin/providers/";
     if (req.method === "PUT" && url.pathname.startsWith(providerAdminPrefix) && url.pathname.endsWith("/budget")) {
       const providerId = url.pathname.slice(providerAdminPrefix.length, -"/budget".length);
