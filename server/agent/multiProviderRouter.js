@@ -172,6 +172,7 @@ export function createMultiProviderRouter({
         maxOutputTokens
       });
       if (!reservation || reservation.allowed !== true || !reservation.reservationId) {
+        if (reservation?.reason === "duplicate_request_id") throw new Error("Duplicate request ID rejected; provider fallback is blocked to prevent duplicate work.");
         errors.push({ provider: provider.id, message: reservation?.reason || "Provider budget denied." });
         continue;
       }
