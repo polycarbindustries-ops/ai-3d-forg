@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {cameraDefaults} from "../../www/js/viewer/task137.js";test("137 camera defaults validate clipping planes",()=>{assert.equal(cameraDefaults().fov,45);assert.deepEqual(cameraDefaults().position,[4,3,5]);assert.throws(()=>cameraDefaults({near:5,far:2}));});
