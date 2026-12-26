@@ -1,7 +1,7 @@
 # TITAN BRAIN V50 — Task 21: Idempotent Provider Reservations
 
 Date: 2026-12-26
-Status: Implementation drafted; CI verification pending.
+Status: CI verified on final implementation code.
 
 ## Changes
 - Migration 006 adds a unique provider/request idempotency index and an index for pending-reservation review.
@@ -18,4 +18,8 @@ Status: Implementation drafted; CI verification pending.
 - No real database, external provider calls, paid spend, Render changes, secrets, main merge or deployment.
 
 ## Verification
-- Pending isolated GitHub Actions run.
+- Successful GitHub Actions run: `51931342036`.
+- `npm install --no-audit --no-fund`: passed.
+- `npm test`: 104/104 passed, 0 failed.
+- `npm run build`: passed (Vite 7.3.8; 1.24 seconds).
+- Final tested code commit: `0e0d0524257601b431cc9827596cbe75719e44a1`.
