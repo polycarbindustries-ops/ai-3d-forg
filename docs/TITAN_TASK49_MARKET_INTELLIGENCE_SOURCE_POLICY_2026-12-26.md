@@ -33,4 +33,4 @@ Prepare safe source-specific authorization, quota and provenance contracts for T
 - Provenance and human review before product-opportunity scoring or model use.
 
 ## Verification
-Pending GitHub Actions run.
+Final GitHub Actions run: `51950752163` — success. All unit/integration tests passed and `npm run build` succeeded.
