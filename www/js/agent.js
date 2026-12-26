@@ -1,5 +1,6 @@
 
 import { titanApi } from "./apiClient.js";
+import { renderAgentBlueprint } from "./agentBlueprint.js";
 
 const agentState = {
   inputType: "image",
@@ -99,6 +100,7 @@ function createAgentUI() {
       Agent ready.
     </div>
 
+    <div id="agentBlueprintReport" class="status-text" aria-live="polite"></div>
     <div id="agentResearchReport" class="status-text" aria-live="polite"></div>
   `;
 
@@ -162,6 +164,9 @@ function resetAgentPlan() {
 
   const generateButton = document.getElementById("agentGenerateBtn");
   if (generateButton) generateButton.disabled = true;
+
+  const blueprintReport = document.getElementById("agentBlueprintReport");
+  if (blueprintReport) blueprintReport.innerHTML = "";
 
   const researchReport = document.getElementById("agentResearchReport");
   if (researchReport) researchReport.innerHTML = "";
@@ -350,6 +355,9 @@ async function createAgentPlan() {
           : "<p>This input type is not ready for generation yet.</p>"
       }
     `;
+
+    const blueprintReport = document.getElementById("agentBlueprintReport");
+    if (blueprintReport) blueprintReport.innerHTML = renderAgentBlueprint(data);
 
     renderResearchReport(data.research);
 
