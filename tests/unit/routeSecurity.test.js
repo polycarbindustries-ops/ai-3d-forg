@@ -94,3 +94,24 @@ test("distributed execution requirement fails closed without a coordinator", asy
   assert.equal(security.isConfigured(), false);
   assert.equal((await security.beginAction(ownerReq(), "agentPlan")).statusCode, 503);
 });
+
+test("provider budget controls require authenticated owner and an injected usage meter", async () => {
+ const calls=[];
+ const usageMeter={
+  async setBudget(input){calls.push(input);return {provider_id:input.providerId,enabled:input.enabled};},
+  async getUsage(id){return {provider_id:id,requests:2};}
+ };
+ const security=createRouteSecurity({env:ENV,clock:()=>NOW,usageMeter});
+ assert.equal((await security.setProviderBudget(guestReq(),{providerId:"openai",enabled:true})).statusCode,403);
+ const saved=await security.setProviderBudget(ownerReq(),{providerId:"openai",enabled:false,maxRequests:0,maxTokens:0,maxCostMicroUsd:0});
+ assert.equal(saved.allowed,true);
+ assert.equal(calls.length,1);
+ assert.equal((await security.getProviderUsage(guestReq(),"openai")).statusCode,403);
+ assert.equal((await security.getProviderUsage(ownerReq(),"openai")).usage.requests,2);
+});
+
+test("provider budget controls fail closed when no persistent usage meter exists", async () => {
+ const security=createRouteSecurity({env:ENV,clock:()=>NOW});
+ assert.equal((await security.setProviderBudget(ownerReq(),{providerId:"openai",enabled:true})).statusCode,503);
+ assert.equal((await security.getProviderUsage(ownerReq(),"openai")).statusCode,503);
+});
