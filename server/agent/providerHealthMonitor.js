@@ -1,4 +1,5 @@
 const MAX_PROVIDERS=50;
+const HEALTH_STATUSES=new Set(["unknown","healthy","degraded","unavailable"]);
 function safeId(value){
  if(typeof value!=="string"||! /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(value))throw new TypeError("Provider ID must be a safe identifier.");
  return value;
@@ -7,14 +8,40 @@ function bounded(value,label,min,max){
  if(!Number.isSafeInteger(value)||value<min||value>max)throw new RangeError(label+" is outside allowed bounds.");
  return value;
 }
-export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Date.now(),timeoutMs=3000,concurrency=4,staleAfterMs=60000}={}){
+function normalizeStoredRecord(record,allowedIds){
+ const providerId=safeId(record?.providerId);
+ if(!allowedIds.has(providerId)||!HEALTH_STATUSES.has(record?.status))return null;
+ const checkedAt=Number(record.checkedAt);
+ if(!Number.isSafeInteger(checkedAt)||checkedAt<0)return null;
+ const latencyMs=record.latencyMs===null?null:Number(record.latencyMs);
+ if(latencyMs!==null&&(!Number.isSafeInteger(latencyMs)||latencyMs<0||latencyMs>3600000))return null;
+ return {providerId,status:record.status,checkedAt,latencyMs,reason:String(record.reason||"restored").slice(0,120)};
+}
+export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Date.now(),timeoutMs=3000,concurrency=4,staleAfterMs=60000,store}={}){
  if(!Array.isArray(providers)||providers.length>MAX_PROVIDERS)throw new TypeError("providers must be a bounded array.");
  timeoutMs=bounded(timeoutMs,"timeoutMs",100,15000);
  concurrency=bounded(concurrency,"concurrency",1,8);
  staleAfterMs=bounded(staleAfterMs,"staleAfterMs",1000,3600000);
+ if(store!==undefined&&(!store||typeof store.loadAll!=="function"||typeof store.save!=="function"))throw new TypeError("Health store must implement loadAll and save.");
  const configured=providers.map(p=>({id:safeId(p.id),enabled:p.enabled!==false}));
  if(new Set(configured.map(p=>p.id)).size!==configured.length)throw new TypeError("Provider IDs must be unique.");
- const state=new Map(configured.map(p=>[p.id,{status:"unknown",checkedAt:0,latencyMs:null,reason:"not_checked"}]));
+ const state=new Map(configured.map(p=>[p.id,{providerId:p.id,status:"unknown",checkedAt:0,latencyMs:null,reason:"not_checked"}]));
+ async function persist(record){
+  if(!store)return record;
+  try{await store.save({...record});return record;}
+  catch{
+   const failed={...record,status:"unavailable",reason:"health_persistence_failed"};
+   state.set(record.providerId,failed);return failed;
+  }
+ }
+ async function initialize(){
+  if(!store)return getStatus();
+  const records=await store.loadAll();
+  if(!Array.isArray(records)||records.length>MAX_PROVIDERS)throw new Error("Persisted provider health snapshot is invalid.");
+  const allowedIds=new Set(configured.map(p=>p.id));
+  for(const item of records){const record=normalizeStoredRecord(item,allowedIds);if(record)state.set(record.providerId,record);}
+  return getStatus();
+ }
  async function checkOne(provider){
   const probe=probes[provider.id];
   if(typeof probe!=="function")return {...state.get(provider.id),providerId:provider.id,status:"unknown",reason:"no_probe_adapter"};
@@ -26,10 +53,10 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
    ]);
    const healthy=result===true||result?.healthy===true;
    const record={providerId:provider.id,status:healthy?"healthy":"degraded",checkedAt:clock(),latencyMs:Math.max(0,clock()-started),reason:healthy?"ok":String(result?.reason||"probe_unhealthy").slice(0,120)};
-   state.set(provider.id,record);return {...record};
+   state.set(provider.id,record);return await persist(record);
   }catch(error){
    const record={providerId:provider.id,status:"unavailable",checkedAt:clock(),latencyMs:Math.max(0,clock()-started),reason:String(error?.message||error).slice(0,120)};
-   state.set(provider.id,record);return {...record};
+   state.set(provider.id,record);return await persist(record);
   }finally{clearTimeout(timer);}
  }
  async function runChecks({providerIds}={}){
@@ -46,5 +73,5 @@ export function createProviderHealthMonitor({providers=[],probes={},clock=()=>Da
    return {providerId:provider.id,enabled:provider.enabled,status:stale?"stale":current.status,checkedAt:current.checkedAt,latencyMs:current.latencyMs,reason:stale?"health_data_stale":current.reason};
   });
  }
- return Object.freeze({runChecks,getStatus});
+ return Object.freeze({initialize,runChecks,getStatus});
 }
