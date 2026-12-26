@@ -95,7 +95,7 @@ test("HTTP routes enforce owner authentication, scoped permissions and Emergency
   const generateGrantBody = await generateGrant.json();
   const generateNoProvider = await post("/api/image-to-3d", ownerHeaders, {});
   assert.equal(generateNoProvider.status, 500);
-  assert.match((await generateNoProvider.json()).error, /HF_TOKEN/);
+  assert.equal((await generateNoProvider.json()).error, "3D generation is temporarily unavailable.");
 
   const revoked = await fetch(base + `/api/admin/permissions/${generateGrantBody.grant.id}`, {
     method: "DELETE",
