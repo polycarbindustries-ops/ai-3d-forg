@@ -74,7 +74,7 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
   }
 
   async function beginAction(req, routeKey) {
-    const owner = await requireOwner(req);
+    const owner = await requireOwner(req, routeKey);
     if (!owner.allowed) return owner;
     const scope = ROUTE_SCOPES[routeKey];
     if (!scope) return { allowed: false, statusCode: 404, reason: "unknown-protected-route" };
@@ -82,7 +82,8 @@ export function createRouteSecurity({ env = process.env, clock, revocationStore,
     if (!execution.allowed) {
       const statusCode =
         execution.reason === "emergency-stop-active" ? 423 :
-        execution.reason === "authentication-required" ? 401 :\n        execution.reason === "execution-capacity-exceeded" ? 429 : 403;
+        execution.reason === "authentication-required" ? 401 :
+        execution.reason === "execution-capacity-exceeded" ? 429 : 403;
       return { ...execution, statusCode };
     }
     return execution;
