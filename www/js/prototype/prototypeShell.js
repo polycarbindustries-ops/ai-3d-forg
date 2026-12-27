@@ -1,3 +1,4 @@
+import {setAccessCode,getAccessCode} from "../apiClient.js";
 import {initStudioWorkspace} from "./studioIntegration.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
@@ -14,6 +15,24 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   home.innerHTML='<h2>TITAN BRAIN V50</h2><p>Your unified AI creation workspace.</p><div class="titan-status-grid"><div><strong>AI Chat</strong><span>Local workspace and history</span></div><div><strong>3D Studio</strong><span>Existing viewer and upload tools</span></div><div><strong>AI Agents</strong><span>Bounded local mock tasks and public-source review</span></div><div><strong>Files</strong><span>Local file preview</span></div></div><p class="titan-demo-note">Local demo mode: no paid API, no cloud AI calls, and no automatic external actions.</p>';
   const chat=document.createElement("section");chat.id="titanChat";chat.className="card titan-workspace-card hidden";
   chat.innerHTML='<div class="titan-chat-heading"><div><span class="titan-dashboard-kicker">YOUR AI WORKSPACE</span><h2>AI Chat</h2><p>Local chat history and offline demo mode. Live provider calls are locked by the zero-spend policy.</p></div><button id="titanNewChat" type="button" class="pill-btn">＋ New chat</button></div><div class="titan-chat-layout"><aside class="titan-chat-sidebar"><input id="titanChatSearch" type="search" placeholder="Search conversations" aria-label="Search chat history"><div id="titanConversationList" class="titan-conversation-list" aria-label="Conversation history"></div><button id="titanCreateProject" type="button" class="pill-btn">＋ New project</button><select id="titanProjectSelect" aria-label="Assign project"><option value="">No project</option></select><button id="titanRenameChat" type="button" class="pill-btn">Rename chat</button><button id="titanExport" type="button" class="pill-btn">Export workspace</button><label class="pill-btn titan-import-label">Import workspace<input id="titanImport" type="file" accept="application/json" hidden></label></aside><div class="titan-chat-main"><div id="titanChatHistory" class="titan-chat-history" aria-live="polite" aria-relevant="additions text"></div><form id="titanChatForm" class="titan-chat-form"><textarea id="titanChatInput" rows="3" maxlength="4000" placeholder="Message TITAN... (Enter to send, Shift+Enter for new line)" required></textarea><div class="titan-composer-footer"><span>Gemini connected through secure backend</span><button type="submit" class="primary-action-btn">Send ↑</button></div></form><p id="titanWorkspaceStatus" class="titan-demo-note" role="status" aria-live="polite">Checking AI provider connection…</p></div></div>';
+  const accessForm=document.createElement("form");
+  accessForm.className="titan-access";
+  accessForm.innerHTML='<label for="titanAccessCode">Private owner access code</label><input id="titanAccessCode" type="password" minlength="16" maxlength="256" autocomplete="current-password" placeholder="Enter server access code" required><button type="submit" class="pill-btn">Save access code</button><button id="titanClearAccessCode" type="button" class="pill-btn">Clear</button><span id="titanAccessStatus" role="status" aria-live="polite"></span>';
+  chat.querySelector(".titan-chat-heading").after(accessForm);
+  const accessInput=accessForm.querySelector("#titanAccessCode");
+  accessInput.value=getAccessCode();
+  accessForm.addEventListener("submit",event=>{
+    event.preventDefault();
+    const value=accessInput.value.trim();
+    if(value.length<16){document.getElementById("titanAccessStatus").textContent="Access code must be at least 16 characters.";return;}
+    setAccessCode(value);
+    document.getElementById("titanAccessStatus").textContent="Saved on this device. The server will validate it on the next protected request.";
+  });
+  accessForm.querySelector("#titanClearAccessCode").addEventListener("click",()=>{
+    setAccessCode("");
+    accessInput.value="";
+    document.getElementById("titanAccessStatus").textContent="Access code cleared from this device.";
+  });
   const files=document.createElement("section");files.id="titanFiles";files.className="card titan-workspace-card hidden";
   files.innerHTML='<h2>Files workspace</h2><p>Select a supported file for a local metadata preview. Files are not uploaded.</p><input id="titanLocalFile" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.glb,.gltf"><p id="titanFileStatus" class="status-text" aria-live="polite">No file selected.</p>';
   nav.after(home,chat,files);
