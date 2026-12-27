@@ -1,5 +1,6 @@
 import {initStudioWorkspace} from "./studioIntegration.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
+import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
 import {WORKSPACE_ROUTES,createConversation,appendMessage,createMockReply,validateWorkspaceRoute,validateFileMetadata} from "./workspaceCore.js";
 import {searchConversations,updateConversationTitle,editMessage,regenerateLastAssistant,assignProject,groupByProject,createProject,validateSettings,exportWorkspace,importWorkspace,deleteConversation,filePreviewMetadata,storageEnvelope,readStorageEnvelope} from "./chatWorkspaceCore.js";
 const main=document.querySelector(".main-content");
@@ -17,6 +18,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   nav.after(home,chat,files);
   initStudioWorkspace(main);
   initAgentResearchWorkspace(main);
+  initFileWorkspace(main);
   const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});
   const active=()=>conversations.find(c=>c.id===activeId);
   const status=t=>{document.getElementById("titanWorkspaceStatus").textContent=t;};
