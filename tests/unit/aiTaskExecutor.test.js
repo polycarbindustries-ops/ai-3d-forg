@@ -15,6 +15,8 @@ test("proposal validator rejects traversal, protected files, duplicate paths and
   const bad = [
     { summary: "x", files: [{ path: "../escape.js", content: "x" }] },
     { summary: "x", files: [{ path: "server/package.json", content: "{}" }] },
+    { summary: "x", files: [{ path: "server/.env.development", content: "SECRET=x" }] },
+    { summary: "x", files: [{ path: "server/runner/worker.js", content: "unsafe" }] },
     { summary: "x", files: [{ path: "server/a.js", content: "x" }, { path: "server/a.js", content: "y" }] },
     { summary: "x", files: [{ path: "server/a.js", content: "12345" }] }
   ];
@@ -67,4 +69,19 @@ test("executor refuses symbolic-link destinations", async t => {
   });
   await assert.rejects(() => execute({ id: 9, title: "Symlink test" }), /Symbolic links/);
   assert.equal(await readFile(join(outside, "secret.txt"), "utf8"), "do not touch");
+});
+
+test("executor rejects a symbolic-link workspace root", async t => {
+  const parent = await mkdtemp(join(tmpdir(), "titan-agent-root-"));
+  const actual = join(parent, "actual");
+  const alias = join(parent, "alias");
+  await mkdir(actual);
+  const { symlink } = await import("node:fs/promises");
+  await symlink(actual, alias);
+  t.after(() => rm(parent, { recursive: true, force: true }));
+  const execute = createAiTaskExecutor({
+    workspaceRoot: alias,
+    modelAdapter: async () => ({ summary: "Should not write", files: [{ path: "server/file.js", content: "x" }] })
+  });
+  await assert.rejects(() => execute({ id: 10, title: "Reject symlink root" }), /Workspace root/);
 });
