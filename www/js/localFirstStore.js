@@ -68,8 +68,20 @@ export async function enqueueChat(item){
   }
 }
 export async function listQueuedChats(){let indexed=[];try{indexed=(await allEntries()).filter(x=>x.kind==="chat-queue");}catch{}const merged=new Map([...indexed,...readQueueFallback()].map(item=>[item.id,item]));return [...merged.values()].sort((a,b)=>a.createdAt-b.createdAt);}
+export async function updateQueuedChat(id,patch={}){
+  const safe={attempts:Math.max(0,Math.min(100,Number(patch.attempts)||0)),nextAttemptAt:Math.max(0,Number(patch.nextAttemptAt)||0),lastAttemptAt:Math.max(0,Number(patch.lastAttemptAt)||0)};
+  let updated=false;
+  try{const item=await withStore("readonly",store=>requestValue(store.get(id)));if(item?.kind==="chat-queue"){await withStore("readwrite",store=>store.put({...item,...safe}));updated=true;}}catch{}
+  const fallback=readQueueFallback().map(item=>{if(item.id!==id)return item;updated=true;return {...item,...safe};});
+  writeQueueFallback(fallback);
+  return updated;
+}
 export async function removeQueuedChat(id){try{await withStore("readwrite",store=>store.delete(id));}catch{}writeQueueFallback(readQueueFallback().filter(item=>item.id!==id));}
+export function queueRetryDelayMs(attempts){
+  const n=Math.max(0,Math.min(10,Number(attempts)||0));
+  return Math.min(5*60*1000,10000*(2**n));
+}
 export async function localCacheStats(){const entries=await allEntries();const assets=entries.filter(x=>x.kind==="asset");const queue=entries.filter(x=>x.kind==="chat-queue");return {assetCount:assets.length,assetBytes:assets.reduce((n,x)=>n+x.bytes,0),queuedChats:queue.length,queueBytes:queue.reduce((n,x)=>n+x.bytes,0),limitBytes:LOCAL_CACHE_LIMIT};}
 export function createQueuedChat(conversationId,messages){
-  return {id:globalThis.crypto?.randomUUID?.()||"queue-"+Date.now()+"-"+Math.random().toString(36).slice(2),conversationId,messages:messages.slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,4000)})),createdAt:Date.now(),attempts:0};
+  return {id:globalThis.crypto?.randomUUID?.()||"queue-"+Date.now()+"-"+Math.random().toString(36).slice(2),conversationId,messages:messages.slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,4000)})),createdAt:Date.now(),attempts:0,nextAttemptAt:0,lastAttemptAt:0};
 }
