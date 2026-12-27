@@ -85,6 +85,8 @@ function updateDownloadState(url, filename, objectUrl = false) {
   }
 }
 
+window.titanDownloadModel = updateDownloadState;
+
 // Safe filename
 function createSafeFilename(name, suffix = "") {
   const base =
