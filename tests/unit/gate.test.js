@@ -20,6 +20,13 @@ test("accepts only the correct bearer code", () => {
   assert.equal(gate.authorize(request("wrong")).status, 401);
 });
 
+test("trims surrounding whitespace and rejects whitespace-only owner codes", () => {
+  const normalized = createGate({ TITAN_ACCESS_CODE: "  " + code + "  " });
+  assert.equal(normalized.authorize(request()).ok, true);
+  const whitespaceOnly = createGate({ TITAN_ACCESS_CODE: "                    " });
+  assert.equal(whitespaceOnly.authorize(request()).code, "ACCESS_CODE_NOT_CONFIGURED");
+});
+
 test("limits failed code attempts and ignores spoofed forwarded IP", () => {
   const gate = createGate({ TITAN_ACCESS_CODE: code });
   for (let i = 0; i < 5; i++) assert.equal(gate.authorize(request("Bearer wrong", `spoof-${i}`)).status, 401);

@@ -52,3 +52,15 @@ test("HF environment quota claims are not reported as independently verified", (
   assert.equal(result.features.huggingFace3D.freeQuotaClaimed, true);
   assert.equal(result.features.huggingFace3D.enabled, false);
 });
+
+
+test("owner access diagnostics report only configuration state, never the secret", () => {
+  const missing = inspectEnvironment({ TITAN_ACCESS_CODE: "short" });
+  assert.equal(missing.ownerAccess.configured, false);
+  assert.equal(missing.ownerAccess.minimumLength, 16);
+  assert.equal(JSON.stringify(missing).includes("short"), false);
+
+  const configured = inspectEnvironment({ TITAN_ACCESS_CODE: "a-valid-long-owner-code" });
+  assert.equal(configured.ownerAccess.configured, true);
+  assert.equal(JSON.stringify(configured).includes("a-valid-long-owner-code"), false);
+});
