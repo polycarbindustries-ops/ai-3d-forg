@@ -108,6 +108,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
     let conversation=active();
     if(!conversation){newChat();conversation=active();}
     const conversationId=conversation.id;
+    const conversationStillExists=()=>conversations.some(item=>item?.id===conversationId);
     if(pendingChatIds.has(conversationId)){status("A reply is already being prepared for this conversation.");return;}
     pendingChatIds.add(conversationId);
     chatSendButton.disabled=true;
@@ -128,6 +129,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
         if(result.advisories||result.advisory)renderAdvisories(result.advisories||[result.advisory]);
         if(!response.ok)throw new Error(result.error||"AI provider unavailable");
         if(typeof result.text!=="string"||!result.text.trim())throw new Error("The chat service returned an empty response.");
+        if(!conversationStillExists()){if(activeId===conversationId)status("This conversation was removed before its reply arrived.");return;}
         conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant",result.text));
         if(activeId===conversationId)status("Response received · "+(result.provider||"provider")+" / "+(result.model||"configured model"));
       }else{
