@@ -150,7 +150,10 @@ promptInput?.addEventListener("input", () => {
 });
 
 // Quick prompts
-document.querySelectorAll(".pill-btn").forEach((pill) => {
+// Keep this handler scoped to the prompt chips. Do not force-focus the
+// textarea: Android WebView may open the soft keyboard and stall rendering
+// while the Three.js canvas is active.
+document.querySelectorAll(".quick-prompts [data-prompt]").forEach((pill) => {
   pill.addEventListener("click", () => {
     if (!promptInput) return;
 
@@ -160,7 +163,7 @@ document.querySelectorAll(".pill-btn").forEach((pill) => {
       charCount.textContent = `${promptInput.value.length} / 300`;
     }
 
-    promptInput.focus();
+    setStatus("PROMPT ADDED — TAP GENERATE 3D MODEL WHEN READY");
   });
 });
 
