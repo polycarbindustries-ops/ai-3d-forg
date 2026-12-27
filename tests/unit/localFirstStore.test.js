@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {cacheEvictionPlan,createQueuedChat,LOCAL_CACHE_LIMIT,LOCAL_ASSET_LIMIT,LOCAL_QUEUE_LIMIT} from "../www/js/localFirstStore.js";
+import {cacheEvictionPlan,createQueuedChat,LOCAL_CACHE_LIMIT,LOCAL_ASSET_LIMIT,LOCAL_QUEUE_LIMIT} from "../../www/js/localFirstStore.js";
 
 test("local cache evicts least-recently-used entries first",()=>{
   const plan=cacheEvictionPlan([
