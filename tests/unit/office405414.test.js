@@ -1,0 +1,14 @@
+import test from "node:test";import assert from "node:assert/strict";import * as m from "../../server/files/office405414.js";
+const mem={id:"m",ownerId:"u",kind:"fact",content:"old",createdAt:"2026-01-01T00:00:00.000Z",visibility:"private"};
+test("405 owner can edit memory",()=>assert.equal(m.editMemory(mem,{ownerId:"u",content:"new"}).content,"new"));
+test("405 another owner cannot edit memory",()=>assert.throws(()=>m.editMemory(mem,{ownerId:"x",content:"new"})));
+test("405 confirmed owner deletion removes memory",()=>assert.equal(m.deleteMemory([mem],"m",{ownerId:"u",confirmed:true}).records.length,0));
+test("406 memory access denies other users",()=>assert.equal(m.authorizeMemoryRead(mem,{userId:"x"}).allowed,false));
+test("407 past chat search scopes by owner",()=>assert.equal(m.searchPastChats([{userId:"u",title:"A",messages:[]},{userId:"v",title:"A",messages:[]}],"A",{ownerId:"u"}).length,1));
+test("408 DOCX structure preserves sections",()=>assert.equal(m.buildDocxDocument({title:"T",sections:[{heading:"H"}]}).sections.length,1));
+test("409 XLSX sanitizes formula-like strings as text",()=>assert.equal(m.buildXlsxWorkbook({sheets:[{name:"S",rows:[["=1+1"]]}]}).sheets[0].formulaInjectionEscaped,true));
+test("410 PPTX limits slide count",()=>assert.throws(()=>m.buildPptxDeck({title:"T",slides:[]})));
+test("411 PDF export preserves citations",()=>assert.deepEqual(m.buildPdfDocument({title:"T",pages:[{text:"x",citations:["c"]}]}).pages[0].citations,["c"]));
+test("412 export validator rejects active content",()=>assert.throws(()=>m.validateOfficeExport({format:"pdf",requiresRenderer:"pdf",payload:"<script>x</script>"})));
+test("413 deletion manifest never claims remote deletion",()=>assert.equal(m.buildDeletionPropagation({ownerId:"u",resourceIds:["x"],confirmed:true}).remoteDeletionClaimed,false));
+test("414 file-memory regression plan includes renderer checks",()=>assert.equal(m.runFileMemoryRegressionPlan().requiresRendererTests,true));
