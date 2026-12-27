@@ -1,14 +1,17 @@
-const ALLOWED_HOST_SUFFIXES = Object.freeze([
-  "huggingface.co",
-  "hf.co",
-  "hf.space",
+const TRUSTED_CDN_SUFFIXES = Object.freeze([
+  "cdn-lfs.huggingface.co",
+  "cdn-lfs.hf.co",
   "huggingfaceusercontent.com",
   "xethub.hf.co"
 ]);
 
-export function isAllowedHuggingFaceHost(hostname) {
+export function isAllowedHuggingFaceHost(hostname, baseUrl) {
   const host = String(hostname || "").toLowerCase().replace(/\\.$/, "");
-  return ALLOWED_HOST_SUFFIXES.some(
+  let baseHost = "";
+  try { baseHost = baseUrl ? new URL(baseUrl).hostname.toLowerCase() : ""; } catch {}
+  if (baseHost && host === baseHost) return true;
+  if (host === "huggingface.co" || host === "hf.co") return true;
+  return TRUSTED_CDN_SUFFIXES.some(
     suffix => host === suffix || host.endsWith("." + suffix)
   );
 }
@@ -29,7 +32,7 @@ export function validateHuggingFaceFileUrl(value, baseUrl) {
     url.username ||
     url.password ||
     (url.port && url.port !== "443") ||
-    !isAllowedHuggingFaceHost(url.hostname)
+    !isAllowedHuggingFaceHost(url.hostname, baseUrl)
   ) {
     const error = new Error("Hugging Face returned a file URL outside the approved HTTPS host allowlist.");
     error.code = "HF_FILE_URL_BLOCKED";
@@ -47,11 +50,17 @@ export async function fetchHuggingFaceFile(value, options = {}) {
     maxRedirects = 5
   } = options;
   let current = validateHuggingFaceFileUrl(value, baseUrl);
+  let baseOrigin = "";
+  try { baseOrigin = new URL(baseUrl).origin; } catch {}
 
   for (let redirect = 0; redirect <= maxRedirects; redirect += 1) {
+    const requestHeaders = new Headers(headers);
+    // Never forward the private HF bearer token to a different origin, including CDNs.
+    if (current.origin !== baseOrigin) requestHeaders.delete("authorization");
+
     const response = await fetchImpl(current, {
       method: "GET",
-      headers,
+      headers: requestHeaders,
       redirect: "manual"
     });
     const location = response.headers?.get?.("location");
