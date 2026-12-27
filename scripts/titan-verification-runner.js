@@ -88,7 +88,8 @@ async function main() {
       ...process.env,
       PORT: String(port),
       FRONTEND_ORIGIN: "http://localhost",
-      TITAN_AI_CALLS_ENABLED: "true"
+      TITAN_AI_CALLS_ENABLED: "true",
+      HF_TOKEN: "ci-placeholder-token"
     },
     stdio: ["ignore", "pipe", "pipe"]
   });
@@ -108,6 +109,10 @@ async function main() {
       providersBody.providers.every(provider => provider.enabled === false);
     record("Provider zero-spend lock", providersResponse.status === 200 && allDisabled,
       "provider live calls must remain disabled in CI");
+    record("Hugging Face quota lock", providersResponse.status === 200 &&
+      providersBody.huggingFace3DQuota?.enabled === false &&
+      providersBody.huggingFace3DQuota?.mode === "locked-unverified-free-quota",
+      "configured HF token without verified free quota must remain blocked");
 
     const invalidStyle = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
@@ -124,6 +129,16 @@ async function main() {
     });
     record("Agent plan blank prompt HTTP 400", invalidPrompt.status === 400,
       `received HTTP ${invalidPrompt.status}`);
+
+    const hfLocked = await fetch(`${baseUrl}/api/image-to-3d`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII=" })
+    });
+    const hfBody = await hfLocked.json();
+    record("Hugging Face generation blocked without verified free quota",
+      hfLocked.status === 503 && hfBody.code === "HF_FREE_QUOTA_LOCKED",
+      `received HTTP ${hfLocked.status}; no upstream provider call allowed`);
 
     const malformed = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
