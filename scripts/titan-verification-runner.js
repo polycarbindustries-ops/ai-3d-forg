@@ -118,7 +118,7 @@ async function main() {
 
     const unauthenticated = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
-      headers: accessHeaders,
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ inputType: "image", outputStyle: "standard", prompt: "auth test" })
     });
     const unauthenticatedBody = await unauthenticated.json();
