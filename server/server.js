@@ -543,8 +543,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Fail closed: all AI/compute POST routes require the owner access code.
-  if (req.method === "POST" && PROTECTED_AI_ROUTES.has(url.pathname)) {
-    const access = gate.authorize(req);
+  if ((req.method === "POST" && PROTECTED_AI_ROUTES.has(url.pathname)) ||
+      (req.method === "GET" && url.pathname === "/api/advisories")) {
+    const access = req.method === "POST" ? gate.authorize(req) : gate.authenticate(req);
     if (!access.ok) {
       return send(res, access.status, { success: false, code: access.code, error: access.error });
     }
@@ -662,7 +663,6 @@ const server = http.createServer(async (req, res) => {
 
       return send(res, statusCode, {
         ...plan,
-        advisories: getAdvisories(process.env, 20),
         decisionPolicy: "advisory-only",
         autoApply: false
       });
@@ -796,7 +796,6 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, {
         success: true,
         providers: getProviderStatuses(),
-        advisories: getAdvisories(process.env, 30),
         decisionPolicy: "advisory-only",
         autoApply: false,
         huggingFace3DQuota: getHuggingFaceQuotaStatus(),
