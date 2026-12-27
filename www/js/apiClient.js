@@ -1,5 +1,6 @@
 const KEY = "titan-access-code";
 const DEFAULT_TIMEOUT_MS = 25_000;
+const MAX_TIMEOUT_MS = 600_000;
 const MAX_GET_RETRIES = 2;
 const RETRYABLE_STATUS = new Set([408, 425, 429, 502, 503, 504]);
 let memory = "";
@@ -73,7 +74,7 @@ export async function apiFetch(url, options = {}) {
   const retryLimit = canRetry
     ? Math.max(0, Math.min(MAX_GET_RETRIES, Number.isInteger(retries) ? retries : 1))
     : 0;
-  const timeout = Math.max(1, Math.min(120_000, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
+  const timeout = Math.max(1, Math.min(MAX_TIMEOUT_MS, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
   const baseDelay = Math.max(0, Math.min(2000, Number(retryBaseDelayMs) || 0));
   const headers = new Headers(requestOptions.headers || {});
   const code = getAccessCode();
@@ -135,6 +136,7 @@ export async function apiFetch(url, options = {}) {
 
 export const API_CLIENT_POLICY = Object.freeze({
   timeoutMs: DEFAULT_TIMEOUT_MS,
+  maxTimeoutMs: MAX_TIMEOUT_MS,
   maxGetRetries: MAX_GET_RETRIES,
   mutatingRequestRetries: 0,
   retriesOnlyFor: "GET",
