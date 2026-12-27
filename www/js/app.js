@@ -100,6 +100,9 @@ function updateDownloadState(url, filename, objectUrl = false) {
   currentModelUrl = url;
   currentModelName = filename || "ai-3d-forge-model.glb";
   isObjectUrl = objectUrl;
+  if(objectUrl&&typeof url==="string"&&url.startsWith("blob:")){
+    fetch(url).then(response=>{if(!response.ok)throw new Error("Local model blob unavailable");return response.blob();}).then(blob=>putAsset("model-"+Date.now()+"-"+blob.size,blob,{name:currentModelName})).catch(error=>console.warn("Local model cache skipped:",error.message));
+  }
 
   if (downloadBtn) {
     downloadBtn.disabled = !currentModelUrl;
