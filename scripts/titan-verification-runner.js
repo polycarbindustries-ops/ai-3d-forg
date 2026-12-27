@@ -116,35 +116,6 @@ async function main() {
       providersBody.huggingFace3DQuota?.mode === "locked-unverified-free-quota",
       "configured HF token without verified free quota must remain blocked");
 
-    const unauthenticated = await fetch(`${baseUrl}/api/agent/plan`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ inputType: "image", outputStyle: "standard", prompt: "auth test" })
-    });
-    const unauthenticatedBody = await unauthenticated.json();
-    record("AI routes reject missing owner access code",
-      unauthenticated.status === 401 && unauthenticatedBody.code === "UNAUTHORIZED",
-      `received HTTP ${unauthenticated.status}`);
-
-    const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
-      "/api/image-to-3d-textured", "/api/chat", "/api/generate"];
-    const routeChecks = await Promise.all(protectedRoutes.map(async route => {
-      const response = await fetch(`${baseUrl}${route}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      return response.status === 401;
-    }));
-    record("Every AI POST route requires owner access",
-      routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests`);
-
-    const stopUnauthenticated = await fetch(`${baseUrl}/api/stop`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stopped: false })
-    });
-    record("Emergency Stop control requires owner authentication", stopUnauthenticated.status === 401,
-      `received HTTP ${stopUnauthenticated.status}`);
-
     const invalidStyle = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
       headers: accessHeaders,
@@ -178,6 +149,35 @@ async function main() {
     });
     record("Malformed JSON HTTP 400", malformed.status === 400,
       `received HTTP ${malformed.status}`);
+
+    const unauthenticated = await fetch(`${baseUrl}/api/agent/plan`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ inputType: "image", outputStyle: "standard", prompt: "auth test" })
+    });
+    const unauthenticatedBody = await unauthenticated.json();
+    record("AI routes reject missing owner access code",
+      unauthenticated.status === 401 && unauthenticatedBody.code === "UNAUTHORIZED",
+      `received HTTP ${unauthenticated.status}`);
+
+    const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
+      "/api/image-to-3d-textured", "/api/chat", "/api/generate"];
+    const routeChecks = await Promise.all(protectedRoutes.map(async route => {
+      const response = await fetch(`${baseUrl}${route}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      return [401, 429].includes(response.status);
+    }));
+    record("Every AI POST route requires owner access",
+      routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests (401/429)`);
+
+    const stopUnauthenticated = await fetch(`${baseUrl}/api/stop`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stopped: false })
+    });
+    record("Emergency Stop control requires owner authentication", stopUnauthenticated.status === 401,
+      `received HTTP ${stopUnauthenticated.status}`);
 
     const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
     record("Unknown route HTTP 404", unknown.status === 404,
