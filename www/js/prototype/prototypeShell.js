@@ -158,8 +158,14 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
         conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant",result.text));
         if(activeId===conversationId)status("Response received · "+(result.provider||"provider")+" / "+(result.model||"configured model"));
       }else{
-        status(navigator.onLine===false?"Device is offline. Showing a clearly labelled local demo reply.":"No AI backend configured. Showing offline demo reply.");
-        conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\n"+createMockReply(value)));
+        try{
+          const queued=await enqueueChat(createQueuedChat(conversationId,conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —"))));
+          conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for backend availability]"));
+          if(activeId===conversationId)status((navigator.onLine===false?"Device offline. ":"No backend configured. ")+"Saved to "+queued.storage+" queue · position "+queued.position+".");
+        }catch(queueError){
+          conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
+          if(activeId===conversationId)status("Local queue unavailable: "+queueError.message);
+        }
       }
     }catch(error){
       const retryable=!error.status||[401,429,502,503,504].includes(error.status);
