@@ -53,7 +53,7 @@ test("three providers contribute independently and chair synthesizes shared resp
   assert.equal(result.contributions.filter(x => x.status === "success").length, 3);
   assert.equal(result.synthesis.provider, "gemini");
   assert.equal(calls.length, 4);
-  const synthesisRequest = JSON.parse(calls.find(x => x.url.includes("generativelanguage.googleapis.com")).options.body);
+  const synthesisRequest = JSON.parse(calls.filter(x => x.url.includes("generativelanguage.googleapis.com")).at(-1).options.body);
   assert.ok(synthesisRequest.contents[0].parts[0].text.includes("Claude analysis"));
   assert.ok(synthesisRequest.contents[0].parts[0].text.includes("ChatGPT analysis"));
   assert.ok(synthesisRequest.contents[0].parts[0].text.includes("Gemini analysis"));
