@@ -1,0 +1,65 @@
+const DB_NAME="titan-local-first-v1",DB_VERSION=1,STORE="entries";
+export const LOCAL_CACHE_LIMIT=24*1024*1024;
+export const LOCAL_ASSET_LIMIT=12*1024*1024;
+export const LOCAL_QUEUE_LIMIT=100;
+function openDb(){
+  if(!globalThis.indexedDB)return Promise.reject(new Error("IndexedDB unavailable"));
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(DB_NAME,DB_VERSION);
+    request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(STORE)){const store=db.createObjectStore(STORE,{keyPath:"id"});store.createIndex("kind","kind",{unique:false});store.createIndex("lastUsedAt","lastUsedAt",{unique:false});}};
+    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("IndexedDB open failed"));
+  });
+}
+async function withStore(mode,work){
+  const db=await openDb();
+  try{return await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,mode),store=tx.objectStore(STORE);let result;try{result=work(store,tx);}catch(error){reject(error);return;}tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||new Error("IndexedDB transaction failed"));tx.onabort=()=>reject(tx.error||new Error("IndexedDB transaction aborted"));});}
+  finally{db.close();}
+}
+function requestValue(request){return new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
+export function cacheEvictionPlan(items,incomingBytes,limit=LOCAL_CACHE_LIMIT){
+  const rows=Array.isArray(items)?items.map(x=>({...x})).sort((a,b)=>(a.lastUsedAt||a.createdAt||0)-(b.lastUsedAt||b.createdAt||0)):[];
+  let total=rows.reduce((sum,x)=>sum+Math.max(0,Number(x.bytes)||0),0),evict=[];
+  while(total+incomingBytes>limit&&rows.length){const item=rows.shift();total-=Math.max(0,Number(item.bytes)||0);evict.push(item.id);}
+  return {evict,canFit:incomingBytes<=limit&&total+incomingBytes<=limit,remainingBytes:total};
+}
+async function allEntries(){return withStore("readonly",store=>requestValue(store.getAll()));}
+async function putEntry(entry){
+  const entries=await allEntries(),assets=entries.filter(x=>x.kind==="asset");
+  const plan=cacheEvictionPlan(assets.filter(x=>x.id!==entry.id),entry.bytes||0);
+  if(!plan.canFit)throw new Error("Local cache budget exceeded");
+  await withStore("readwrite",store=>{for(const id of plan.evict)store.delete(id);store.put(entry);});
+  return {saved:true,evicted:plan.evict.length};
+}
+export async function putAsset(id,blob,metadata={}){
+  if(!(blob instanceof Blob)||!id||typeof id!=="string")throw new Error("Invalid local asset");
+  if(blob.size>LOCAL_ASSET_LIMIT)throw new Error("3D preview exceeds 12 MB local cache limit");
+  const entries=(await allEntries()).filter(x=>x.kind==="asset"&&x.id!==id);
+  const plan=cacheEvictionPlan(entries,blob.size);
+  if(!plan.canFit)throw new Error("Local cache is full; remove an older preview first");
+  await withStore("readwrite",store=>{for(const key of plan.evict)store.delete(key);store.put({id,kind:"asset",blob,bytes:blob.size,name:String(metadata.name||id).slice(0,160),mime:String(blob.type||"application/octet-stream"),createdAt:Date.now(),lastUsedAt:Date.now()});});
+  return {saved:true,evicted:plan.evict.length,bytes:blob.size};
+}
+export async function getAsset(id){
+  const item=(await withStore("readonly",store=>requestValue(store.get(id))));
+  if(!item||item.kind!=="asset")return null;
+  item.lastUsedAt=Date.now();
+  await withStore("readwrite",store=>store.put(item));
+  return item;
+}
+export async function listAssets(){return (await allEntries()).filter(x=>x.kind==="asset").sort((a,b)=>b.lastUsedAt-a.lastUsedAt).map(({id,name,bytes,mime,lastUsedAt})=>({id,name,bytes,mime,lastUsedAt}));}
+export async function removeAsset(id){return withStore("readwrite",store=>store.delete(id));}
+export async function enqueueChat(item){
+  if(!item||typeof item.id!=="string"||typeof item.conversationId!=="string"||!Array.isArray(item.messages))throw new Error("Invalid queued chat request");
+  const entries=await allEntries(),queue=entries.filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);
+  if(queue.length>=LOCAL_QUEUE_LIMIT)throw new Error("Offline queue is full (100 requests)");
+  const bytes=new TextEncoder().encode(JSON.stringify(item)).length;
+  if(bytes>256*1024)throw new Error("Queued chat payload exceeds 256 KB");
+  await putEntry({id:item.id,kind:"chat-queue",...item,bytes,createdAt:Date.now(),lastUsedAt:Date.now()});
+  return {queued:true,position:queue.length+1};
+}
+export async function listQueuedChats(){return (await allEntries()).filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);}
+export async function removeQueuedChat(id){return withStore("readwrite",store=>store.delete(id));}
+export async function localCacheStats(){const entries=await allEntries();const assets=entries.filter(x=>x.kind==="asset");const queue=entries.filter(x=>x.kind==="chat-queue");return {assetCount:assets.length,assetBytes:assets.reduce((n,x)=>n+x.bytes,0),queuedChats:queue.length,queueBytes:queue.reduce((n,x)=>n+x.bytes,0),limitBytes:LOCAL_CACHE_LIMIT};}
+export function createQueuedChat(conversationId,messages){
+  return {id:globalThis.crypto?.randomUUID?.()||"queue-"+Date.now()+"-"+Math.random().toString(36).slice(2),conversationId,messages:messages.slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,4000)})),createdAt:Date.now(),attempts:0};
+}
