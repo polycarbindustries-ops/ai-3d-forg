@@ -1,0 +1,32 @@
+name: TITAN 100-task batch orchestrator validation
+on:
+  push:
+    branches: [titan-v50/coding-batch-orchestrator]
+    paths:
+      - 'server/runner/**'
+      - 'tests/unit/**'
+      - 'docs/TITAN_100_TASK_CODING_BATCH_ORCHESTRATOR.md'
+      - '.github/workflows/coding-batch-orchestrator.yml'
+  pull_request:
+    branches: [titan-v50/coding-runtime-sandbox-integration]
+    paths:
+      - 'server/runner/**'
+      - 'tests/unit/**'
+      - '.github/workflows/coding-batch-orchestrator.yml'
+permissions:
+  contents: read
+concurrency:
+  group: titan-coding-batch-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  batch-and-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
