@@ -7,6 +7,9 @@
 - Writes are staged and rolled back on a commit failure.
 - Tests cover safe writes, traversal, protected files, duplicates, size limits, no-partial-write on invalid proposals, and symlink refusal.
 
+## Validation status
+- CI is required on the latest PR head before this foundation can be considered accepted.
+
 ## Not enabled yet
 - No model provider is connected or called by default. No API key, paid service, or external network call is used by this module.
 - This executor is not registered as a queue handler yet. It must be integrated only after a disposable isolated checkout/workspace, sandbox limits, review gates, and post-change validation are available.
