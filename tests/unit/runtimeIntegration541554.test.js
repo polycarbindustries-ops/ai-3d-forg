@@ -1,0 +1,15 @@
+import test from "node:test";import assert from "node:assert/strict";import * as o from "../../server/integration/runtime541554.js";
+test("541 queue persistence reports adapter boundary",()=>assert.equal(o.validateJobPersistence({queueId:"q"}).adapterConnected,false));
+test("542 health diagnostics degrade on critical failure",()=>assert.equal(o.buildHealthDiagnostics({services:[{name:"db",critical:true,healthy:false}]}).status,"degraded"));
+test("543 feature flags are evaluated per user",()=>assert.equal(o.evaluateFeatureFlags([{key:"x",enabled:true,allowUsers:["a"]}],{userId:"b"})[0].enabled,false));
+test("544 rate limiter blocks at limit",()=>assert.equal(o.rateLimitDecision({events:[{key:"u",time:9}],key:"u",now:10,limit:1}).allowed,false));
+test("545 audit middleware excludes payload",()=>assert.equal(o.buildAuditMiddlewareEvent({requestId:"r",action:"read",resource:"x"}).payloadLogged,false));
+test("546 consent is required",()=>assert.equal(o.enforceConsent({userId:"u",purpose:"mic"}).allowed,false));
+test("547 CORS denies unknown origin",()=>assert.equal(o.corsPolicy({origin:"https://evil",allowedOrigins:["https://good"]}).allowed,false));
+test("548 webhook verification fails closed",()=>assert.equal(o.validateWebhookSignature({signature:"x"}).verifiable,false));
+test("549 schedules require separate activation",()=>assert.equal(o.validateScheduleActivation({schedule:{enabled:false},ownerId:"u",confirmed:true}).executionStarted,false));
+test("550 telemetry filters private content",()=>assert.equal(o.validateTelemetryPayload({prompt:"private",count:1}).attributes.prompt,undefined));
+test("551 integration E2E plan requires device test",()=>assert.equal(o.buildE2EIntegrationPlan().requiresDeviceTest,true));
+test("552 manual sync conflict requires user choice",()=>assert.equal(o.resolveOfflineSyncConflict({updatedAt:"2026-01-01"},{updatedAt:"2026-01-02"},{ownerId:"u"}).requiresUserChoice,true));
+test("553 integration readiness lists blockers",()=>assert.ok(o.buildIntegrationReadiness().blockers.length>0));
+test("554 integration manifest cannot authorize deployment",()=>assert.equal(o.createIntegrationManifest({version:"v1",modules:["chat"],checks:[{name:"test",passed:true}]}).deploymentAuthorized,false));

@@ -1,0 +1,28 @@
+// TITAN Tasks 521-540 — app-domain integration adapters.
+import { lexicalRetrieve, hybridRank, measureEvidenceCoverage, shouldAbstain } from "../knowledge/retrieval355374.js";
+import { validateConversation, appendMessage, validateProject } from "../chat/chatIdentity375394.js";
+import { validateAttachmentIntent, createFilePreview, validateDocumentAnswerCitations } from "../files/memory395404.js";
+import { validateSceneInterchange, create3DPreviewRequest } from "../creative/multimodal455474.js";
+import { createCodeWorkspace, validatePatch } from "../coding/codingAgent415434.js";
+const need=(v,m)=>{if(!v)throw new TypeError(m)};const text=v=>typeof v==="string"&&v.trim().length>0;
+export function providerReadiness(providers=[]){need(Array.isArray(providers),"providers required");return providers.map(p=>({id:String(p.id??""),configured:p.configured===true,available:p.available===true&&p.configured===true,paid:p.paid===true,reason:p.configured!==true?"NOT_CONFIGURED":p.available!==true?"UNAVAILABLE":"READY"}))}
+export function chatAdapterAppend(conversation,message){return appendMessage(validateConversation(conversation),message)}
+export function projectWorkspaceAdapter(project){return validateProject(project)}
+export function fileIntakeAdapter(input){return validateAttachmentIntent(input)}
+export function composeDocumentPipeline({file,extractedText=null,sourceId=null,consent=false}={}){need(file&&consent===true,"file and consent required");const preview=createFilePreview(file,{extractedText});return{fileId:file.id,preview,document:{id:file.id,text:typeof extractedText==="string"?extractedText:"",sourceId:sourceId??file.id,ingestion:"adapter_only"},binaryParserInvoked:false}}
+export function answerFromEvidence({question,documents=[],citations=[]}={}){need(text(question)&&Array.isArray(documents),"question and docs required");const ranked=lexicalRetrieve(question,documents);const coverage=measureEvidenceCoverage([{citations}]);const gate=shouldAbstain({coverage:coverage.coverage,confidence:ranked[0]?.score??0,threshold:0.1,minCoverage:1});return{question,ranked,coverage,abstain:gate.abstain,reason:gate.reason,answer:gate.abstain?null:"Evidence candidates found; model synthesis required",providerRequired:true}}
+export function retrieveEvidenceAdapter({query,lexical=[],vector=[]}={}){need(text(query),"query required");const lex=lexicalRetrieve(query,lexical);return{results:vector.length?hybridRank(lex,vector):lex,query,vectorProviderUsed:vector.length>0}}
+export function validateCitationBinding(answer,citations){return validateDocumentAnswerCitations(answer,citations)}
+export function researchRunAdapter({question,sourceRecords=[],maxSources=20}={}){need(text(question)&&Array.isArray(sourceRecords),"research inputs required");return{question,sources:sourceRecords.slice(0,maxSources),steps:["discover","normalize","compare","cite","review"],liveFetch:false}}
+export function studioSceneAdapter(scene){return validateSceneInterchange(scene)}
+export function studioPreviewAdapter(asset){return create3DPreviewRequest(asset)}
+export function validateGlbHeader(bytes){need(bytes instanceof Uint8Array||Buffer.isBuffer(bytes),"GLB bytes required");const b=Buffer.from(bytes);const valid=b.length>=12&&b.toString("ascii",0,4)==="glTF"&&b.readUInt32LE(4)===2&&b.readUInt32LE(8)===b.length;return{valid,version:valid?b.readUInt32LE(4):null,byteLength:b.length}}
+export function createAssetManifest({assets=[]}={}){need(Array.isArray(assets)&&assets.length<=1000,"assets invalid");const seen=new Set();return assets.map(a=>{need(text(a.id)&&text(a.name)&&!seen.has(a.id),"asset ids must be unique");seen.add(a.id);return{id:a.id,name:a.name.slice(0,180),format:String(a.format??"unknown"),license:String(a.license??"unknown"),sourceId:a.sourceId??null}})}
+export function createSceneExport({scene,format="gltf"}={}){need(scene&&text(scene.id)&&["gltf","glb"].includes(format),"scene export invalid");return{sceneId:scene.id,format,serialized:false,rendererRequired:true,assetReferences:(scene.nodes??[]).map(n=>n.assetId).filter(text)}}
+export function codingWorkspaceAdapter(input){return createCodeWorkspace(input)}
+export function reviewPatchAdapter(patch,workspace){return validatePatch(patch,workspace)}
+export function runnerBridgeRequest({taskId,handler,proposalOnly=true}={}){need(text(taskId)&&text(handler)&&proposalOnly===true,"runner bridge is proposal-only");return{taskId,handler,mode:"proposal",externalExecution:false,requiresApproval:true}}
+export function buildJobStatus({id,status,progress=0,updatedAt=Date.now()}={}){need(text(id)&&["queued","running","waiting_approval","succeeded","failed","cancelled"].includes(status),"job status invalid");need(Number.isFinite(progress)&&progress>=0&&progress<=1,"progress must be 0..1");return{id,status,progress,updatedAt:new Date(updatedAt).toISOString()}}
+export function createQueuePersistenceEnvelope({queueId,items=[],version=1}={}){need(text(queueId)&&Array.isArray(items)&&Number.isInteger(version)&&version>0,"queue envelope invalid");return{queueId,version,items:items.slice(0,1000),durability:"adapter_required",encryptedAtRestRequired:true}}
+export function cancelJobRequest({jobId,ownerId,confirmed=false}={}){need(text(jobId)&&text(ownerId)&&confirmed===true,"job cancellation requires owner and confirmation");return{jobId,ownerId,action:"cancel",requestedAt:new Date().toISOString(),executionNotInvoked:true}}
+export function applyCostGate({estimate=0,budget=0,approved=false}={}){need(Number.isFinite(estimate)&&estimate>=0&&Number.isFinite(budget)&&budget>=0,"cost gate invalid");return{allowed:estimate<=budget&&approved===true,reason:estimate>budget?"BUDGET_EXCEEDED":approved?"APPROVED":"APPROVAL_REQUIRED",autoPurchase:false}}
