@@ -41,7 +41,7 @@ Status: engineering checklist; release is **not certified** until every applicab
 - [ ] Local GLB preview cache obeys the 24 MiB total / 12 MiB per-file cap and evicts least-recently-used assets.
 - [ ] Service worker caches only same-origin shell/static GET assets; API routes are never cached.
 - [ ] Offline → online queue replay, duplicate handling, and pending status are tested on a physical Android device.
-- [ ] Queue replay uses a stable per-item idempotency key; server rejects same-key/different-payload reuse with HTTP 409.
+- [ ] Queue item is persisted before the first network send when local history is enabled; the same `X-Titan-Queue-Id` is used for the initial POST and all retries.\n- [ ] Queue replay uses a stable per-item idempotency key; server rejects same-key/different-payload reuse with HTTP 409.
 - [ ] Concurrent retries are deduplicated within one backend process; transient 5xx responses are not cached.
 - [ ] Cross-tab retry uses the Web Locks API where supported; fallback remains protected by server idempotency.
 - [ ] Retry backoff is persisted per queued item and capped at five minutes.
