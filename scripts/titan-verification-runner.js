@@ -122,7 +122,7 @@ async function main() {
       "provider live calls must remain disabled in CI");
     record("Hugging Face quota lock", providersResponse.status === 200 &&
       providersBody.huggingFace3DQuota?.enabled === false &&
-      providersBody.huggingFace3DQuota?.mode === "locked-unverified-free-quota",
+      providersBody.huggingFace3DQuota?.mode === "locked-independent-verification-required",
       "configured HF token without verified free quota must remain blocked");
 
     const invalidStyle = await fetch(`${baseUrl}/api/agent/plan`, {
@@ -158,35 +158,6 @@ async function main() {
     });
     record("Malformed JSON HTTP 400", malformed.status === 400,
       `received HTTP ${malformed.status}`);
-
-    const unauthenticated = await fetch(`${baseUrl}/api/agent/plan`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ inputType: "image", outputStyle: "standard", prompt: "auth test" })
-    });
-    const unauthenticatedBody = await unauthenticated.json();
-    record("AI routes reject missing owner access code",
-      unauthenticated.status === 401 && unauthenticatedBody.code === "UNAUTHORIZED",
-      `received HTTP ${unauthenticated.status}`);
-
-    const stopUnauthenticated = await fetch(`${baseUrl}/api/stop`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stopped: false })
-    });
-    record("Emergency Stop control requires owner authentication", stopUnauthenticated.status === 401,
-      `received HTTP ${stopUnauthenticated.status}`);
-
-    const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
-      "/api/image-to-3d-textured", "/api/chat", "/api/generate", "/api/advisories"];
-    const routeChecks = await Promise.all(protectedRoutes.map(async route => {
-      const response = await fetch(`${baseUrl}${route}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      return [401, 429].includes(response.status);
-    }));
-    record("Every AI POST route requires owner access",
-      routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests (401/429)`);
 
     const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
     record("Unknown route HTTP 404", unknown.status === 404,
@@ -246,6 +217,35 @@ async function main() {
     const policyOk = configBody.decisionPolicy === "advisory-only" && configBody.autoApply === false;
     record("Safe configuration diagnostics", [200, 503].includes(configResponse.status) && !leaked && policyOk,
       `HTTP ${configResponse.status}; no test secret leaked; advisory-only`);
+    const unauthenticated = await fetch(`${baseUrl}/api/agent/plan`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ inputType: "image", outputStyle: "standard", prompt: "auth test" })
+    });
+    const unauthenticatedBody = await unauthenticated.json();
+    record("AI routes reject missing owner access code",
+      unauthenticated.status === 401 && unauthenticatedBody.code === "UNAUTHORIZED",
+      `received HTTP ${unauthenticated.status}`);
+
+    const stopUnauthenticated = await fetch(`${baseUrl}/api/stop`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stopped: false })
+    });
+    record("Emergency Stop control requires owner authentication", stopUnauthenticated.status === 401,
+      `received HTTP ${stopUnauthenticated.status}`);
+
+    const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
+      "/api/image-to-3d-textured", "/api/chat", "/api/generate", "/api/advisories"];
+    const routeChecks = await Promise.all(protectedRoutes.map(async route => {
+      const response = await fetch(`${baseUrl}${route}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      return [401, 429].includes(response.status);
+    }));
+    record("Every AI POST route requires owner access",
+      routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests (401/429)`);
+
   } catch (error) {
     record("Backend HTTP smoke suite", false, error.message);
     console.error(serverLogs.slice(-4000));
