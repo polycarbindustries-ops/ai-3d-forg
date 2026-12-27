@@ -59,11 +59,14 @@ async function request(path, { method = "GET", body } = {}) {
       }
       if (!response.ok) {
         const text = await response.text();
-        throw new Error(`GitHub API ${response.status}: ${text.slice(0, 300)}`);
+        const error = new Error(`GitHub API ${response.status}: ${text.slice(0, 300)}`);
+        error.status = response.status;
+        throw error;
       }
       return response.status === 204 ? null : response.json();
     } catch (error) {
       lastError = error;
+      if (error?.status && error.status < 500 && error.status !== 429) throw error;
       if (attempt < 2) await sleep(500 * (2 ** attempt));
     }
   }
@@ -131,44 +134,62 @@ async function writeSummary(lines) {
 async function main() {
   const manifest = JSON.parse(await fs.readFile(MANIFEST_PATH, "utf8"));
   const summary = ["## TITAN non-blocking continuation", "", `- Branch: ${BRANCH}`, "- Spend policy: ₹0; no provider generation calls", ""];
+  let sha = "";
   try {
     const ref = await request(`/git/ref/heads/${BRANCH}`);
-    const sha = ref.object.sha;
+    sha = ref.object.sha;
     summary.push(`- Main commit: ${sha}`);
-    const regressionId = manifest.workflows.fullRegression;
-    const apkId = manifest.workflows.androidApk;
-    const regressionRun = await latestRunForCommit(regressionId, sha);
-    const regressionDecision = chooseTaskAction({
-      run: regressionRun, maxAttempts: manifest.maxAttempts, backoffMinutes: manifest.retryBackoffMinutes
-    });
-    summary.push(`- Full regression: **${regressionDecision.action.toUpperCase()}** — ${regressionDecision.reason}`);
-    if (["dispatch", "retry_failed_jobs"].includes(regressionDecision.action)) {
-      await applyAction(regressionId, regressionRun, regressionDecision, sha);
-      summary.push("- Next action: regression queued/retried; independent Render probe continues below.");
-    } else if (regressionDecision.action === "verified") {
-      const apkRun = await latestRunForCommit(apkId, sha);
-      const apkDecision = chooseTaskAction({
-        run: apkRun, maxAttempts: manifest.maxAttempts, backoffMinutes: manifest.retryBackoffMinutes
+  } catch (error) {
+    summary.push(`- GitHub queue status: **PENDING / RETRYING** — ${String(error.message || error).slice(0, 200)}`);
+  }
+
+  if (sha) {
+    try {
+      const regressionId = manifest.workflows.fullRegression;
+      const apkId = manifest.workflows.androidApk;
+      const regressionRun = await latestRunForCommit(regressionId, sha);
+      const regressionDecision = chooseTaskAction({
+        run: regressionRun, maxAttempts: manifest.maxAttempts, backoffMinutes: manifest.retryBackoffMinutes
       });
-      summary.push(`- Android APK: **${apkDecision.action.toUpperCase()}** — ${apkDecision.reason}`);
-      if (["dispatch", "retry_failed_jobs"].includes(apkDecision.action)) {
-        await applyAction(apkId, apkRun, apkDecision, sha);
+      summary.push(`- Full regression: **${regressionDecision.action.toUpperCase()}** — ${regressionDecision.reason}`);
+      if (["dispatch", "retry_failed_jobs"].includes(regressionDecision.action)) {
+        await applyAction(regressionId, regressionRun, regressionDecision, sha);
+        summary.push("- Regression dispatch/retry requested; this runner does not wait for completion.");
+      } else if (regressionDecision.action === "verified") {
+        try {
+          const apkRun = await latestRunForCommit(apkId, sha);
+          const apkDecision = chooseTaskAction({
+            run: apkRun, maxAttempts: manifest.maxAttempts, backoffMinutes: manifest.retryBackoffMinutes
+          });
+          summary.push(`- Android APK: **${apkDecision.action.toUpperCase()}** — ${apkDecision.reason}`);
+          if (["dispatch", "retry_failed_jobs"].includes(apkDecision.action)) {
+            await applyAction(apkId, apkRun, apkDecision, sha);
+            summary.push("- APK dispatch/retry requested; Render checks continue independently.");
+          }
+        } catch (error) {
+          summary.push(`- Android APK: **PENDING / RETRYING** — ${String(error.message || error).slice(0, 180)}`);
+        }
+      } else {
+        summary.push("- Android APK: PENDING — regression is not verified yet.");
       }
-    } else {
-      summary.push("- Android APK: PENDING — regression must verify first.");
+    } catch (error) {
+      summary.push(`- Build queue: **PENDING / RETRYING** — ${String(error.message || error).slice(0, 200)}`);
     }
-    const renderChecks = await probeRender(manifest.render.baseUrl, manifest.render.ownerProbePath);
+  }
+
+  try {
+    const baseUrl = process.env.TITAN_RENDER_BASE_URL || manifest.render.baseUrl;
+    const renderChecks = await probeRender(baseUrl, manifest.render.ownerProbePath);
     for (const check of renderChecks) {
       summary.push(`- Render ${check.name}: **${check.state.toUpperCase()}** (HTTP ${check.status}${check.code ? `, ${check.code}` : ""})`);
     }
-    summary.push("", "Manual release gates remain manual: physical Android acceptance, owner-gate 401 evidence, and release-owner approval.");
   } catch (error) {
-    summary.push(`- Orchestrator API status: **PENDING / RETRYING** — ${String(error.message || error).slice(0, 240)}`);
-    summary.push("- No secrets were printed; no provider or paid API was called.");
+    summary.push(`- Render probe: **PENDING / RETRYING** — ${String(error.message || error).slice(0, 180)}`);
   }
+  summary.push("", "Manual release gates remain manual: physical Android acceptance, owner-gate 401 evidence, and release-owner approval.");
+  summary.push("Pending external actions never block this runner from evaluating independent checks.");
   await writeSummary(summary);
 }
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(async (error) => {
     await writeSummary([`## TITAN continuation pending\n- ${String(error.message || error).slice(0, 240)}`]);
