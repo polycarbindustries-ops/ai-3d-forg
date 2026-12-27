@@ -27,7 +27,7 @@ export const approvedHandlers = Object.freeze({
     return runFixed(process.execPath, ["--test", ...files], "Unit tests (" + files.length + " files)");
   },
   "repo.build": async () => runFixed("npm", ["run", "build"], "Vite production build"),
-  "repo.runner-tests": async () => runFixed(process.execPath, ["--test", "tests/unit/secureTaskRunner.test.js", "tests/unit/durableWorker.test.js"], "Runner test suite")
+  "repo.runner-tests": async () => runFixed(process.execPath, ["--test", "tests/unit/secureTaskRunner.test.js"], "Runner test suite")
 });
 
 export function registeredHandlerNames() {
