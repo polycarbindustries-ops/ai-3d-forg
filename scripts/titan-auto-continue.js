@@ -80,7 +80,7 @@ async function latestRunForCommit(workflowId, sha) {
 async function applyAction(workflowId, run, decision, sha) {
   if (decision.action === "dispatch") {
     await request(`/actions/workflows/${workflowId}/dispatches`, {
-      method: "POST", body: { ref: BRANCH, inputs: { target_sha: sha } }
+      method: "POST", body: { ref: BRANCH }
     });
   } else if (decision.action === "retry_failed_jobs") {
     await request(`/actions/runs/${run.id}/rerun-failed-jobs`, { method: "POST" });
