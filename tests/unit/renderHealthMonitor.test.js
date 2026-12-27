@@ -29,6 +29,9 @@ function readyFetch(url, options = {}) {
   if (url.endsWith("/api/advisories")) {
     return Promise.resolve(response(401, { success: false, code: "UNAUTHORIZED", error: "Access code is missing or incorrect." }));
   }
+  if (url.endsWith("/api/agent/plan") || (url.endsWith("/api/chat") && options.method === "POST")) {
+    return Promise.resolve(response(401, { success: false, code: "UNAUTHORIZED", error: "Access code is missing or incorrect." }));
+  }
   if (url.endsWith("/api/chat")) {
     return Promise.resolve(response(204, "", {
       "access-control-allow-origin": origin || "",
@@ -49,7 +52,7 @@ test("Render monitor verifies health, advisory policy, CORS and Pages while acce
     fetchImpl: readyFetch
   });
   assert.equal(result.status, "verified", JSON.stringify(result.checks));
-  assert.equal(result.checks.length, 7);
+  assert.equal(result.checks.length, 9);
   assert.equal(result.checks.every(item => item.ok), true);
   assert.match(result.checks.find(item => item.name === "Safe config diagnostics").detail, /HTTP 503/);
   assert.equal(result.checks.find(item => item.name === "Owner access-code configuration").ok, true);
@@ -115,4 +118,41 @@ test("missing or undersized owner access code prevents verified monitor status",
   const ownerCheck = result.checks.find(item => item.name === "Owner access-code configuration");
   assert.equal(ownerCheck.ok, false);
   assert.match(ownerCheck.detail, /ACCESS_CODE_NOT_CONFIGURED/);
+});
+
+test("Agent plan and Chat POST routes reject unauthenticated probes before doing work", async () => {
+  const seen = [];
+  const result = await checkRenderOnce({
+    renderBaseUrl: "https://render.test",
+    pagesUrl: "https://pages.test/",
+    frontendOrigin: "https://pages.test",
+    fetchImpl: async (url, options = {}) => {
+      if (url.endsWith("/api/agent/plan") || (url.endsWith("/api/chat") && options.method === "POST")) {
+        seen.push({ url, method: options.method, authorization: new Headers(options.headers).get("authorization"), body: options.body });
+        return response(401, { success: false, code: "UNAUTHORIZED", error: "Access code is missing or incorrect." });
+      }
+      return readyFetch(url, options);
+    }
+  });
+  assert.equal(seen.length, 2);
+  assert.equal(seen.every(item => item.method === "POST" && !item.authorization), true);
+  assert.equal(result.checks.find(item => item.name === "AI Agent plan owner gate").ok, true);
+  assert.equal(result.checks.find(item => item.name === "AI Chat owner gate").ok, true);
+});
+
+test("Agent and Chat route probes recognize missing server configuration as pending, not an open route", async () => {
+  const result = await checkRenderOnce({
+    renderBaseUrl: "https://render.test",
+    pagesUrl: "https://pages.test/",
+    frontendOrigin: "https://pages.test",
+    fetchImpl: async (url, options = {}) => {
+      if (url.endsWith("/api/agent/plan") || (url.endsWith("/api/chat") && options.method === "POST")) {
+        return response(503, { success: false, code: "ACCESS_CODE_NOT_CONFIGURED", error: "Owner access code is not configured." });
+      }
+      return readyFetch(url, options);
+    }
+  });
+  assert.equal(result.checks.find(item => item.name === "AI Agent plan owner gate").ok, true);
+  assert.equal(result.checks.find(item => item.name === "AI Chat owner gate").ok, true);
+  assert.equal(result.checks.find(item => item.name === "Owner access-code configuration").ok, false);
 });
