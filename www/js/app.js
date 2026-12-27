@@ -234,6 +234,7 @@ generateBtn?.addEventListener("click", async () => {
   try {
     const response = await apiFetch(`${API_BASE_URL}/api/generate`, {
       method: "POST",
+      timeoutMs: 300_000,
       headers: {
         "Content-Type": "application/json"
       },
@@ -430,6 +431,7 @@ async function runImageTo3D({
 
     const response = await apiFetch(`${API_BASE_URL}${endpoint}`, {
       method: "POST",
+      timeoutMs: 300_000,
       headers: {
         "Content-Type": "application/json"
       },
