@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { checkRenderOnce, runRenderMonitor, formatMonitorSummary } from "../../scripts/render-health-monitor.js";
 
 function response(status, body, headers = {}) {
-  return new Response(typeof body === "string" ? body : JSON.stringify(body), {
+  return new Response(status === 204 ? null : (typeof body === "string" ? body : JSON.stringify(body)), {
     status,
     headers: { "content-type": typeof body === "string" ? "text/html" : "application/json", ...headers }
   });
