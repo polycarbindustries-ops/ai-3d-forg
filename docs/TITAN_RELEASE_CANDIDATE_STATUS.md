@@ -1,28 +1,28 @@
 # TITAN BRAIN V50 — Release Candidate Status
 
-Status: **NOT RELEASE CERTIFIED**. This is an engineering status record, not a production approval.
+Status: **NOT RELEASE CERTIFIED**. PR #180 is merged; CI and the merged-commit APK build passed. Physical Android acceptance and owner-code 401 verification remain open.
 
 ## Candidate changes under review
-- Pull request: https://github.com/polycarbindustries-ops/ai-3d-forg/pull/180
-- Base commit: 0129257376b5006f4731d158ec0a1641d25671d9
-- Includes bounded device-local storage, advisory agent/storage routing, runtime status polling, server-side chat idempotency, and Android acceptance documentation.
-- Record the exact PR head and checks from GitHub at merge time.
+- Pull request: https://github.com/polycarbindustries-ops/ai-3d-forg/pull/180 (merged)
+- Merged main commit: f3a3ea90c12e34f579be49b5c172ffce6c42e3f5
+- Includes bounded device-local storage, advisory agent/storage routing, runtime status polling, stable client/server chat idempotency, and Android acceptance documentation.
+- PR checks: all passed (full regression, production build, Android web bundle, automated verification and task validations).
 
-## Latest verified baseline APK (before PR #180)
-- Workflow: 52152268955 — success
-- Artifact ID: 17991829595
-- Commit: 0129257376b5006f4731d158ec0a1641d25671d9
-- APK size: 4,987,674 bytes
-- SHA-256: da50c393ec1d6d81df89515154939859a8608396abfabd6e567ab854f38d28d7
-- This APK predates the PR #180 first-send idempotency persistence change. Build a fresh APK from the merged release commit before distributing the updated candidate.
+## Latest verified APK for merged commit
+- Workflow: 52154355163 — success
+- Artifact ID: 17993614528
+- Commit: f3a3ea90c12e34f579be49b5c172ffce6c42e3f5
+- APK size: 4,989,806 bytes
+- SHA-256: 4ed6cb6db50fba399e2b6070922e62bae5dbe93b7f27fb245ac700110cfa651c
+- APK archive extracted and SHA-256 verified. Physical device install/launch is still pending.
 
 ## Render owner gate — last observed baseline
-- Live deployment observed: dep-dcolgkmq1p3s73d92kb0
-- Deployed commit: 0129257376b5006f4731d158ec0a1641d25671d9
+- Live deployment observed: dep-dcolon61egvs73bpm1eg
+- Deployed commit: f3a3ea90c12e34f579be49b5c172ffce6c42e3f5
 - /health: HTTP 200
 - /api/health: HTTP 200
 - /api/providers: HTTP 200
-- Owner configuration: HTTP 503 ACCESS_CODE_NOT_CONFIGURED
+- Owner configuration: HTTP 503 ACCESS_CODE_NOT_CONFIGURED (latest monitor run 52154355173)
 - Unauthenticated Agent/Chat probes: HTTP 503 ACCESS_CODE_NOT_CONFIGURED
 - Expected after a valid server-side owner code is configured and redeployed: unauthenticated protected POST returns HTTP 401 UNAUTHORIZED.
 - Never place the owner code in source, URL, screenshots, CI logs, or chat. The monitor reads only safe HTTP status and response code.
@@ -51,9 +51,9 @@ Use docs/TITAN_ANDROID_DEVICE_ACCEPTANCE.md and record:
 - Offline → online retry, simulated lost response, cross-tab retry, touch controls, GLB replacement, WebGL recovery, low-memory cache eviction, export/import, and owner gate behavior.
 
 ## Release gates still open
-- [ ] PR #180 merged with all required checks passing.
-- [ ] New APK artifact built from the merged commit, downloaded, and SHA-256 verified.
-- [ ] Render deploy commit matches the merged release commit.
+- [x] PR #180 merged with all required checks passing.
+- [x] APK artifact built from the merged commit, downloaded, and SHA-256 verified.
+- [x] Render deploy for merged commit is LIVE.
 - [ ] Owner-code probe returns expected HTTP 401 after the secret is configured and deployment is live.
 - [ ] Physical Android acceptance runbook A–F completed.
 - [ ] No unresolved P0/P1 crash, data-loss, duplicate-send, or auth-bypass issue.
