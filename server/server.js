@@ -324,6 +324,7 @@ function buildModelUrl(req, modelId) {
 
 // Only quota and rate-limit errors trigger fallback.
 function isQuotaOrSwitchableError(error) {
+  if (["HF_FREE_QUOTA_LOCKED", "HF_TOKEN_MISSING"].includes(error?.code)) return false;
   const messages = [
     error?.message,
     error?.code,
@@ -335,7 +336,6 @@ function isQuotaOrSwitchableError(error) {
 
   return (
     error?.status === 429 ||
-    error?.status === 503 ||
     /zerogpu|quota|runs? limit|rate.?limit|too many requests|resource exhausted|capacity|queue full/.test(messages)
   );
 }
