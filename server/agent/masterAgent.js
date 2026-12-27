@@ -401,3 +401,10 @@ export async function buildAgentPlan({
       "TITAN BRAIN 2.2 combines rule-based planning with Wikipedia research. Actual generation, fallback execution and model validation are handled by separate backend modules."
   };
 }
+
+export function getAgentPlanHttpStatus(plan) {
+  if (!plan || typeof plan !== "object") return 400;
+  if (["invalid-input", "invalid-output-style", "invalid-prompt"].includes(plan.status)) return 400;
+  if (plan.status === "engine-unavailable") return 503;
+  return plan.success === false ? 422 : 200;
+}
