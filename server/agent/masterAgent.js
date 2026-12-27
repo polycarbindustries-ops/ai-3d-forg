@@ -256,11 +256,11 @@ export async function buildAgentPlan({
     };
   }
 
-  if (typeof prompt !== "string") {
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.trim().length > 4000) {
     return {
       success: false,
       status: "invalid-prompt",
-      message: "Prompt must be a text string."
+      message: "Prompt must contain between 1 and 4000 non-whitespace characters."
     };
   }
 
@@ -400,4 +400,11 @@ export async function buildAgentPlan({
     note:
       "TITAN BRAIN 2.2 combines rule-based planning with Wikipedia research. Actual generation, fallback execution and model validation are handled by separate backend modules."
   };
+}
+
+export function getAgentPlanHttpStatus(plan) {
+  if (!plan || typeof plan !== "object") return 400;
+  if (["invalid-input", "invalid-output-style", "invalid-prompt"].includes(plan.status)) return 400;
+  if (plan.status === "engine-unavailable") return 503;
+  return plan.success === false ? 422 : 200;
 }

@@ -7,8 +7,11 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { buildAgentPlan } from "./agent/masterAgent.js";
-import { getGeminiProviderStatus, generateGeminiReply, streamGeminiReply } from "./ai/geminiProvider.js";
+import { buildAgentPlan, getAgentPlanHttpStatus } from "./agent/masterAgent.js";
+import { getProviderStatuses, generateProviderReply, LIVE_CALLS_ENABLED } from "./ai/providerRegistry.js";
+import { inspectEnvironment, validateStartupEnvironment } from "./config/environment.js";
+import { getHuggingFaceQuotaStatus, reserveHuggingFaceFreeCall } from "./ai/huggingFaceQuotaGuard.js";
+import { streamGeminiReply } from "./ai/geminiProvider.js";
 import { createGate } from "./security/gate.js";
 
 const PORT = process.env.PORT || 3000;
@@ -336,19 +339,25 @@ function buildModelUrl(req, modelId) {
 }
 
 // Only quota and rate-limit errors trigger fallback.
-function isQuotaOrSwitchableError(errorMessage = "") {
-  const msg = String(errorMessage).toLowerCase();
+function isQuotaOrSwitchableError(error) {
+  if (["HF_FREE_QUOTA_LOCKED", "HF_TOKEN_MISSING"].includes(error?.code)) return false;
+  const messages = [
+    error?.message,
+    error?.code,
+    error?.name,
+    error?.details,
+    error?.response?.status,
+    error?.status
+  ].filter(value => value !== undefined && value !== null).join(" ").toLowerCase();
 
   return (
-    msg.includes("zerogpu") ||
-    msg.includes("quota") ||
-    msg.includes("runs limit") ||
-    msg.includes("rate limit") ||
-    msg.includes("too many requests")
+    error?.status === 429 ||
+    /zerogpu|quota|runs? limit|rate.?limit|too many requests|resource exhausted|capacity|queue full/.test(messages)
   );
 }
 
 async function generateShapeModel(imageBlob, req) {
+  reserveHuggingFaceFreeCall();
   const client = await Client.connect(HF_SPACE, {
     hf_token: process.env.HF_TOKEN,
     token: process.env.HF_TOKEN
@@ -403,6 +412,7 @@ async function generateShapeModel(imageBlob, req) {
 }
 
 async function generateTexturedModel(imageBlob, req) {
+  reserveHuggingFaceFreeCall();
   const client = await Client.connect(HF_TEXTURED_SPACE, {
     hf_token: process.env.HF_TOKEN,
     token: process.env.HF_TOKEN
@@ -474,7 +484,7 @@ async function generateWithAutoFallback(
       `Textured engine (${HF_TEXTURED_SPACE}) failed: ${errMsg}`
     );
 
-    if (!isQuotaOrSwitchableError(errMsg)) {
+    if (!isQuotaOrSwitchableError(texturedError)) {
       throw texturedError;
     }
 
@@ -500,9 +510,12 @@ async function generateWithAutoFallback(
       const shapeMsg =
         shapeError?.message || String(shapeError);
 
-      throw new Error(
+      const combinedError = new Error(
         `Both engines failed. Textured: ${errMsg} | Standard: ${shapeMsg}`
       );
+      combinedError.code = shapeError?.code || texturedError?.code || "HF_BOTH_ENGINES_FAILED";
+      combinedError.status = shapeError?.status || texturedError?.status || 502;
+      throw combinedError;
     }
   }
 }
@@ -533,8 +546,11 @@ const server = http.createServer(async (req, res) => {
       space: HF_SPACE,
       texturedSpace: HF_TEXTURED_SPACE,
       autoFallback: true,
+      huggingFace3DQuota: getHuggingFaceQuotaStatus(),
       mode: "image-to-3d",
-      status: "running"
+      status: "running",
+      configuration: inspectEnvironment(),
+      configurationWarnings: validateStartupEnvironment().errors
     });
   }
 
@@ -645,10 +661,7 @@ const server = http.createServer(async (req, res) => {
         prompt
       });
 
-      const statusCode =
-        ["invalid-input", "invalid-output-style", "invalid-prompt"].includes(plan.status) ? 400 :
-        plan.status === "engine-unavailable" ? 503 :
-        200;
+      const statusCode = getAgentPlanHttpStatus(plan);
 
       return send(res, statusCode, plan);
     }
@@ -744,11 +757,22 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, output);
     }
 
+    // Safe configuration diagnostics: names/status only, never secret values.
+    if (req.method === "GET" && url.pathname === "/api/config") {
+      const validation = validateStartupEnvironment();
+      return send(res, validation.ok ? 200 : 503, {
+        success: validation.ok,
+        configuration: validation.diagnostics,
+        errors: validation.errors
+      });
+    }
+
     // Provider readiness: exposes capabilities only, never credentials.
     if (req.method === "GET" && url.pathname === "/api/providers") {
       return send(res, 200, {
         success: true,
-        providers: [getGeminiProviderStatus()],
+        providers: getProviderStatuses(),
+        huggingFace3DQuota: getHuggingFaceQuotaStatus(),
         storage: { mode: "device-local", persistentServerDatabase: false },
         worker: { mode: "manual-process", persistent: false }
       });
@@ -758,7 +782,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/chat") {
       const body = await readBody(req, 64 * 1024);
       try {
-        const output = await generateGeminiReply(body, process.env);
+        const output = await generateProviderReply(body, process.env);
         return send(res, 200, { success: true, ...output });
       } catch (error) {
         const status = error.code === "PROVIDER_NOT_CONFIGURED" ? 503 :
@@ -788,6 +812,11 @@ const server = http.createServer(async (req, res) => {
         res.write(`data: ${JSON.stringify(data)}\n\n`);
       };
       try {
+        // The stream obeys the same zero-spend lock as /api/chat.
+        if (!LIVE_CALLS_ENABLED) {
+          throw Object.assign(new Error("Live provider calls are locked by the zero-spend policy."),
+            { code: "PROVIDER_CALLS_DISABLED", status: 503 });
+        }
         const info = await streamGeminiReply(body, (delta) => event({ delta }), process.env, fetch, abort.signal);
         event({ done: true, ...info });
       } catch (error) {
@@ -825,15 +854,24 @@ const server = http.createServer(async (req, res) => {
 
     const errorMessage =
       error.message || "Backend request failed.";
+    const statusCode =
+      errorMessage === "Invalid JSON request body." ? 400 :
+      errorMessage.includes("Maximum request size exceeded") ? 413 :
+      error.status || 500;
 
-    return send(res, 502, {
+    return send(res, statusCode, {
       success: false,
+      code: error.code || "BACKEND_REQUEST_ERROR",
       error: errorMessage,
       message: errorMessage
     });
   }
 });
 
+const startupValidation = validateStartupEnvironment();
+if (!startupValidation.ok) {
+  console.error("Environment configuration warnings:", startupValidation.errors.join(" "));
+}
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Shape Space: ${HF_SPACE}`);

@@ -1,0 +1,95 @@
+const OPTIONAL_PROVIDER_REQUIREMENTS = {
+  GEMINI_API_KEY: "Google Gemini",
+  GROQ_API_KEY: "Groq",
+  COHERE_API_KEY: "Cohere",
+  CLOUDFLARE_API_TOKEN: "Cloudflare Workers AI",
+  CLOUDFLARE_ACCOUNT_ID: "Cloudflare Workers AI"
+};
+
+const FEATURE_REQUIREMENTS = {
+  HF_TOKEN: "Hugging Face image-to-3D generation",
+  TRIPO_API_KEY: "Tripo 3D generation (only if enabled)"
+};
+
+const isPresent = (env, key) =>
+  typeof env[key] === "string" && env[key].trim().length > 0;
+
+export function inspectEnvironment(env = process.env) {
+  const cloudflareReady =
+    isPresent(env, "CLOUDFLARE_API_TOKEN") &&
+    isPresent(env, "CLOUDFLARE_ACCOUNT_ID");
+
+  const providers = {
+    gemini: { configured: isPresent(env, "GEMINI_API_KEY"), enabled: false },
+    groq: { configured: isPresent(env, "GROQ_API_KEY"), enabled: false },
+    cohere: {
+      configured: isPresent(env, "COHERE_API_KEY"),
+      enabled: false,
+      note: "Disabled by the free-only safety policy until eligibility and quota are verified."
+    },
+    cloudflare: {
+      configured: cloudflareReady,
+      enabled: false,
+      note: cloudflareReady
+        ? "Credentials are present; authentication and free quota have not been verified."
+        : "Both CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required."
+    }
+  };
+
+  const missingOptional = Object.entries(OPTIONAL_PROVIDER_REQUIREMENTS)
+    .filter(([key]) => !isPresent(env, key))
+    .map(([key, label]) => ({ key, label }));
+
+  const missingFeatures = Object.entries(FEATURE_REQUIREMENTS)
+    .filter(([key]) => !isPresent(env, key))
+    .map(([key, label]) => ({ key, label }));
+
+  return {
+    status: "configuration-inspected",
+    providers,
+    features: {
+      huggingFace3D: {
+        configured: isPresent(env, "HF_TOKEN"),
+        freeQuotaVerified: env.HF_FREE_QUOTA_VERIFIED === "true" &&
+          Number.isSafeInteger(Number(env.HF_FREE_QUOTA_REMAINING)) &&
+          Number(env.HF_FREE_QUOTA_REMAINING) > 0,
+        enabled: false,
+        note: "HF generation remains locked until a free-tier quota is verified and a positive HF_FREE_QUOTA_REMAINING count is configured."
+      },
+      tripo: { configured: isPresent(env, "TRIPO_API_KEY"), enabled: false }
+    },
+    missingOptional,
+    missingFeatures,
+    costPolicy: {
+      freeTierOnly: true,
+      paidCallsAllowed: false,
+      liveCallsEnabled: false,
+      defaultLiveCallsEnabled: false,
+      liveCallOverrideAccepted: false
+    }
+  };
+}
+
+export function validateStartupEnvironment(env = process.env) {
+  const rawPort = env.PORT ?? "3000";
+  const port = Number(rawPort);
+  const errors = [];
+
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    errors.push("PORT must be an integer between 1 and 65535.");
+  }
+
+  if (isPresent(env, "CLOUDFLARE_API_TOKEN") && !isPresent(env, "CLOUDFLARE_ACCOUNT_ID")) {
+    errors.push("CLOUDFLARE_ACCOUNT_ID is required when CLOUDFLARE_API_TOKEN is configured.");
+  }
+
+  if (isPresent(env, "CLOUDFLARE_ACCOUNT_ID") && !isPresent(env, "CLOUDFLARE_API_TOKEN")) {
+    errors.push("CLOUDFLARE_API_TOKEN is required when CLOUDFLARE_ACCOUNT_ID is configured.");
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    diagnostics: inspectEnvironment(env)
+  };
+}
