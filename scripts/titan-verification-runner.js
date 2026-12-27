@@ -126,6 +126,25 @@ async function main() {
       unauthenticated.status === 401 && unauthenticatedBody.code === "UNAUTHORIZED",
       `received HTTP ${unauthenticated.status}`);
 
+    const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
+      "/api/image-to-3d-textured", "/api/chat", "/api/generate"];
+    const routeChecks = await Promise.all(protectedRoutes.map(async route => {
+      const response = await fetch(`${baseUrl}${route}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      return response.status === 401;
+    }));
+    record("Every AI POST route requires owner access",
+      routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests`);
+
+    const stopUnauthenticated = await fetch(`${baseUrl}/api/stop`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stopped: false })
+    });
+    record("Emergency Stop control requires owner authentication", stopUnauthenticated.status === 401,
+      `received HTTP ${stopUnauthenticated.status}`);
+
     const invalidStyle = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
       headers: accessHeaders,
