@@ -1,7 +1,7 @@
 name: TITAN dependency-aware batch runner validation
 on:
   push:
-    branches: [titan-v50/coding-batch-orchestrator, titan-v50/task-10-batch-planner, titan-v50/dependency-aware-20-task-runner, titan-v50/runner-safety-harness-50]
+    branches: [titan-v50/coding-batch-orchestrator, titan-v50/task-10-batch-planner, titan-v50/dependency-aware-20-task-runner, titan-v50/runner-safety-harness-50, titan-v50/runner-execution-android-50]
     paths:
       - 'server/runner/**'
       - 'tests/unit/**'
