@@ -16,6 +16,7 @@ import { buildCorsHeaders, isProtectedRoute } from "./security/httpPolicy.js";
 import { getAdvisories, normalizeExternalAdvisory, recordAdvisory } from "./ai/advisory.js";
 import { fetchHuggingFaceFile } from "./ai/huggingFaceFileUrl.js";
 import { createIdempotencyRegistry } from "./security/idempotency.js";
+import { buildAgentMeshSnapshot } from "./agent/agentRouter.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -778,6 +779,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, {
         success: true,
         providers: getProviderStatuses(),
+        agentMesh: buildAgentMeshSnapshot(process.env),
         decisionPolicy: "advisory-only",
         autoApply: false,
         huggingFace3DQuota: getHuggingFaceQuotaStatus(),
