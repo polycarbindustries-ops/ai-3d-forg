@@ -609,13 +609,7 @@ glbUpload?.addEventListener("change", async (event) => {
     markViewerModelLoaded();
 
     updateDownloadState(objectUrl, file.name, true);
-    const cacheId="glb-"+file.size+"-"+file.lastModified+"-"+file.name.slice(0,80);
-    try{
-      const cached=await putAsset(cacheId,file,{name:file.name});
-      setStatus(`MODEL LOADED AND CACHED LOCALLY: ${file.name} · ${Math.round(cached.bytes/1024)} KB`);
-    }catch(cacheError){
-      setStatus(`MODEL LOADED: ${file.name} · local cache skipped (${cacheError.message})`);
-    }
+    setStatus(`MODEL LOADED: ${file.name} · saving local preview cache...`);
 
   } catch (error) {
     URL.revokeObjectURL(objectUrl);
