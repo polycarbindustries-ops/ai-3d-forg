@@ -66,7 +66,7 @@ export async function enqueueChat(item){
     return {queued:true,position:fallback.length+1,storage:"localstorage"};
   }
 }
-export async function listQueuedChats(){try{return (await allEntries()).filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);}catch{return readQueueFallback().sort((a,b)=>a.createdAt-b.createdAt);}}
+export async function listQueuedChats(){let indexed=[];try{indexed=(await allEntries()).filter(x=>x.kind==="chat-queue");}catch{}const merged=new Map([...indexed,...readQueueFallback()].map(item=>[item.id,item]));return [...merged.values()].sort((a,b)=>a.createdAt-b.createdAt);}
 export async function removeQueuedChat(id){try{await withStore("readwrite",store=>store.delete(id));}catch{}writeQueueFallback(readQueueFallback().filter(item=>item.id!==id));}
 export async function localCacheStats(){const entries=await allEntries();const assets=entries.filter(x=>x.kind==="asset");const queue=entries.filter(x=>x.kind==="chat-queue");return {assetCount:assets.length,assetBytes:assets.reduce((n,x)=>n+x.bytes,0),queuedChats:queue.length,queueBytes:queue.reduce((n,x)=>n+x.bytes,0),limitBytes:LOCAL_CACHE_LIMIT};}
 export function createQueuedChat(conversationId,messages){
