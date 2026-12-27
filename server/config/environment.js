@@ -18,6 +18,9 @@ export function inspectEnvironment(env = process.env) {
   const cloudflareReady =
     isPresent(env, "CLOUDFLARE_API_TOKEN") &&
     isPresent(env, "CLOUDFLARE_ACCOUNT_ID");
+  const ownerAccessCodeLength = typeof env.TITAN_ACCESS_CODE === "string"
+    ? env.TITAN_ACCESS_CODE.trim().length
+    : 0;
 
   const providers = {
     gemini: { configured: isPresent(env, "GEMINI_API_KEY"), enabled: false },
@@ -46,6 +49,13 @@ export function inspectEnvironment(env = process.env) {
 
   return {
     status: "configuration-inspected",
+    ownerAccess: {
+      configured: ownerAccessCodeLength >= 16,
+      minimumLength: 16,
+      note: ownerAccessCodeLength >= 16
+        ? "Owner-protected routes have a configured access code."
+        : "Set TITAN_ACCESS_CODE to a non-whitespace value of at least 16 characters in the server environment."
+    },
     providers,
     features: {
       huggingFace3D: {
