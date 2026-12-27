@@ -4,6 +4,8 @@
 - Node.js worker entrypoint with single-process lock, encrypted state loading, interrupted-task recovery, health status, polling, graceful stop, and one-cycle mode.
 - An explicit allowlist of fixed repository validation handlers: unit tests, Vite build, and runner tests. No arbitrary shell command or task-supplied code is executed.
 - Queue writer that accepts only registered handler names and stores queue state using the AES-256-GCM state envelope.
+- Serialized persistence updates to prevent concurrent task callbacks from racing encrypted-state replacements.
+- Race-safer stale-lock recovery using an atomic rename claim, plus cleanup of temporary encrypted-state files after failed replacements.
 - Automated tests for handler allowlisting and real runner-test execution.
 
 ## Requirements
