@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {safeText,isConversation,searchConversations,updateConversationTitle,editMessage,regenerateLastAssistant,assignProject,groupByProject,createProject,validateSettings,exportWorkspace,importWorkspace,deleteConversation,filePreviewMetadata,storageEnvelope,readStorageEnvelope} from "../../www/js/prototype/chatWorkspaceCore.js";
+import {safeText,isConversation,searchConversations,updateConversationTitle,editMessage,regenerateLastAssistant,assignProject,groupByProject,createProject,validateSettings,exportWorkspace,importWorkspace,deleteConversation,filePreviewMetadata,storageEnvelope,readStorageEnvelope,shouldRestoreWorkspaceHistory} from "../../www/js/prototype/chatWorkspaceCore.js";
 const c=(id="a",projectId=null)=>({id,title:"Alpha",projectId,messages:[{id:"u1",role:"user",content:"hello"},{id:"a1",role:"assistant",content:"world"}]});
 test("01 safe text trims",()=>assert.equal(safeText(" x "),"x"));
 test("02 safe text rejects nonstring",()=>assert.equal(safeText(2),""));
@@ -51,3 +51,7 @@ test("47 delete conversation",()=>assert.equal(deleteConversation([c(),c("b")],"
 test("48 preview PDF",()=>assert.equal(filePreviewMetadata({name:"a.pdf",size:10,type:"application/pdf"}).kind,"pdf"));
 test("49 preview rejects oversized",()=>assert.equal(filePreviewMetadata({name:"a",size:11*1024*1024,type:"text/plain"}).reason,"FILE_TOO_LARGE"));
 test("50 storage envelope roundtrip",()=>assert.deepEqual(readStorageEnvelope(JSON.stringify(storageEnvelope({ok:true}))),{ok:true}));
+
+test("51 history restores by default",()=>assert.equal(shouldRestoreWorkspaceHistory({}),true));
+test("52 history preference false prevents restore",()=>assert.equal(shouldRestoreWorkspaceHistory({saveHistory:false}),false));
+test("53 invalid history preference safely defaults to enabled",()=>assert.equal(shouldRestoreWorkspaceHistory({saveHistory:"false"}),true));

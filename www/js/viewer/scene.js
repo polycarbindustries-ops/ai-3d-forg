@@ -6,40 +6,37 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const gltfLoader = new GLTFLoader();
 
-function disposeMaterial(material) {
+function createDisposalRegistry() {
+  return { geometries: new Set(), materials: new Set(), textures: new Set() };
+}
+
+function disposeMaterial(material, registry = createDisposalRegistry()) {
   if (!material) return;
-
-  const materials = Array.isArray(material)
-    ? material
-    : [material];
-
+  const materials = Array.isArray(material) ? material : [material];
   for (const item of materials) {
-    if (!item) continue;
-
+    if (!item || registry.materials.has(item)) continue;
+    registry.materials.add(item);
     for (const key of Object.keys(item)) {
       const value = item[key];
-
-      if (value && value.isTexture) {
+      if (value && value.isTexture && !registry.textures.has(value)) {
+        registry.textures.add(value);
         value.dispose();
       }
     }
-
     item.dispose();
   }
 }
 
-function disposeObject3D(object) {
-  if (!object) return;
-
+function disposeObject3D(object, registry = createDisposalRegistry()) {
+  if (!object) return registry;
   object.traverse((child) => {
-    if (child.geometry) {
+    if (child.geometry && !registry.geometries.has(child.geometry)) {
+      registry.geometries.add(child.geometry);
       child.geometry.dispose();
     }
-
-    if (child.material) {
-      disposeMaterial(child.material);
-    }
+    if (child.material) disposeMaterial(child.material, registry);
   });
+  return registry;
 }
 
 function disposeGltfResources(gltf) {
@@ -183,6 +180,12 @@ export function initViewer(container) {
   controls.dampingFactor = 0.05;
   controls.enableZoom = true;
   controls.enablePan = true;
+  controls.touches.ONE = THREE.TOUCH.ROTATE;
+  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+  controls.minDistance = 1.5;
+  controls.maxDistance = 200;
+  const previousTouchAction = renderer.domElement.style.touchAction;
+  renderer.domElement.style.touchAction = "none";
   controls.autoRotate = false;
   controls.autoRotateSpeed = 1.5;
 
@@ -195,13 +198,25 @@ export function initViewer(container) {
 
   // ANIMATION LOOP
   function animate() {
-    if (isDisposed) return;
-
+    if (isDisposed || document.hidden) {
+      animationFrameId = null;
+      return;
+    }
     animationFrameId = requestAnimationFrame(animate);
     controls.update();
     renderer.render(scene, camera);
   }
 
+  function onVisibilityChange() {
+    if (document.hidden) {
+      if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+      animationFrameId = null;
+      return;
+    }
+    if (animationFrameId === null && !isDisposed) animate();
+  }
+
+  document.addEventListener("visibilitychange", onVisibilityChange);
   animate();
 
   // RESPONSIVE RESIZE
@@ -290,6 +305,8 @@ export function initViewer(container) {
     }
 
     resizeObserver.disconnect();
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    renderer.domElement.style.touchAction = previousTouchAction;
 
     if (currentModel) {
       scene.remove(currentModel);
@@ -316,7 +333,9 @@ export function initViewer(container) {
     environmentTarget.dispose();
 
     controls.dispose();
+    renderer.renderLists.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
 
     if (renderer.domElement.parentNode === container) {
       container.removeChild(renderer.domElement);
