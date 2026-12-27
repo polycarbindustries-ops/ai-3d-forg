@@ -19,4 +19,5 @@ test("403 provenance requires approved source type",()=>assert.throws(()=>f.atta
 test("403 attaches consented user provenance",()=>assert.equal(f.attachMemoryProvenance({id:"m"},{type:"user_statement",reference:"chat"}).provenance.type,"user_statement"));
 test("404 memory review filters to owner",()=>assert.equal(f.buildMemoryReview([{id:"a",ownerId:"u",kind:"fact",content:"x"},{id:"b",ownerId:"v",kind:"fact",content:"y"}],{viewerId:"u"}).count,1));
 test("404 memory review includes lifecycle controls",()=>assert.equal(f.buildMemoryReview([{id:"a",ownerId:"u",kind:"fact",content:"x"}],{viewerId:"u"}).deleteSupported,true));
-\ntest("402 rejects memory expiry before creation",()=>assert.throws(()=>f.validateMemoryRecord({id:"m",content:"x",ownerId:"u",kind:"fact",consent:true,createdAt:"2026-02-01",expiresAt:"2026-01-01"})));\n
+
+test("402 rejects memory expiry before creation",()=>assert.throws(()=>f.validateMemoryRecord({id:"m",content:"x",ownerId:"u",kind:"fact",consent:true,createdAt:"2026-02-01",expiresAt:"2026-01-01"})));
