@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile, chmod } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, realpath, rm, writeFile, chmod, rename } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 const SHA = /^[a-f0-9]{40}$/i;
@@ -59,6 +59,9 @@ export async function createIsolatedWorkspace({
   if (!Number.isInteger(maxFileBytes) || maxFileBytes < 1 || maxFileBytes > DEFAULT_MAX_TOTAL_BYTES) throw new Error("Invalid maxFileBytes limit");
   if (!Number.isInteger(maxTotalBytes) || maxTotalBytes < maxFileBytes || maxTotalBytes > 512 * 1024 * 1024) throw new Error("Invalid maxTotalBytes limit");
 
+  const repoInputInfo = await lstat(repositoryRoot);
+  const parentInputInfo = await lstat(workspaceParent);
+  if (repoInputInfo.isSymbolicLink() || parentInputInfo.isSymbolicLink()) throw new Error("Repository and workspace parent paths cannot be symbolic links");
   const repo = await realpath(repositoryRoot);
   const parent = await realpath(workspaceParent);
   const repoInfo = await lstat(repo);
@@ -67,7 +70,7 @@ export async function createIsolatedWorkspace({
     throw new Error("Repository and workspace parent must be real directories");
   }
   const parentFromRepo = relative(repo, parent);
-  if (!parentFromRepo.startsWith(".." + sep) && parentFromRepo !== ".." && parentFromRepo !== "." && !isAbsolute(parentFromRepo)) {
+  if (parentFromRepo === "." || (!parentFromRepo.startsWith(".." + sep) && parentFromRepo !== ".." && !isAbsolute(parentFromRepo))) {
     throw new Error("Workspace parent must be outside the source repository");
   }
 
@@ -101,7 +104,13 @@ export async function createIsolatedWorkspace({
       if (type !== "blob" || !["100644", "100755"].includes(mode) || !/^[a-f0-9]{40}$/i.test(objectId)) {
         throw new Error("Snapshot contains a symlink, submodule, or unsupported Git entry: " + path);
       }
-      const content = git(repo, ["cat-file", "blob", objectId], { encoding: "buffer", maxBuffer: maxFileBytes + 1 });
+      let content;
+      try {
+        content = git(repo, ["cat-file", "blob", objectId], { encoding: "buffer", maxBuffer: maxFileBytes + 1 });
+      } catch (error) {
+        if (error.code === "ENOBUFS") throw new Error("Snapshot file exceeds per-file size limit: " + path);
+        throw error;
+      }
       if (content.length > maxFileBytes) throw new Error("Snapshot file exceeds per-file size limit: " + path);
       totalBytes += content.length;
       if (totalBytes > maxTotalBytes) throw new Error("Snapshot exceeds total byte limit");
