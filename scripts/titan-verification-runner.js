@@ -167,7 +167,7 @@ async function main() {
       `received HTTP ${stopUnauthenticated.status}`);
 
     const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
-      "/api/image-to-3d-textured", "/api/chat", "/api/generate"];
+      "/api/image-to-3d-textured", "/api/chat", "/api/generate", "/api/advisories"];
     const routeChecks = await Promise.all(protectedRoutes.map(async route => {
       const response = await fetch(`${baseUrl}${route}`, {
         method: "POST",
@@ -183,11 +183,36 @@ async function main() {
     record("Unknown route HTTP 404", unknown.status === 404,
       `received HTTP ${unknown.status}`);
 
+    const advisoryRead = await fetch(`${baseUrl}/api/advisories`);
+    const advisoryReadBody = await advisoryRead.json();
+    record("Advisory endpoint is non-blocking and read-only", advisoryRead.status === 200 &&
+      advisoryReadBody.decisionPolicy === "advisory-only" && advisoryReadBody.autoApply === false,
+      `HTTP ${advisoryRead.status}; advisory-only policy`);
+
+    const advisoryWrite = await fetch(`${baseUrl}/api/advisories`, {
+      method: "POST",
+      headers: accessHeaders,
+      body: JSON.stringify({
+        source: "gemini",
+        severity: "warning",
+        code: "CI_ADVISORY_TEST",
+        title: "CI advisory",
+        message: "This is a test suggestion.",
+        suggestion: "Review manually; never apply automatically."
+      })
+    });
+    const advisoryWriteBody = await advisoryWrite.json();
+    record("External provider suggestions are stored as unapplied advisories",
+      advisoryWrite.status === 201 && advisoryWriteBody.applied === false &&
+      advisoryWriteBody.decision === "advisory-only",
+      `HTTP ${advisoryWrite.status}`);
+
     const configResponse = await fetch(`${baseUrl}/api/config`);
     const configBody = await configResponse.json();
     const leaked = JSON.stringify(configBody).includes("test-secret");
-    record("Safe configuration diagnostics", [200, 503].includes(configResponse.status) && !leaked,
-      `HTTP ${configResponse.status}; no test secret leaked`);
+    const policyOk = configBody.decisionPolicy === "advisory-only" && configBody.autoApply === false;
+    record("Safe configuration diagnostics", [200, 503].includes(configResponse.status) && !leaked && policyOk,
+      `HTTP ${configResponse.status}; no test secret leaked; advisory-only`);
   } catch (error) {
     record("Backend HTTP smoke suite", false, error.message);
     console.error(serverLogs.slice(-4000));
