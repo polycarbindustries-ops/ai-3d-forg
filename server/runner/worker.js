@@ -89,7 +89,8 @@ async function main() {
       if (once || stopping) break;
       await sleep(pollMs);
     } while (!stopping);
-    await writeHealth("stopped");
+    const finalState = await loadState();
+    await writeHealth("stopped", { total: finalState.tasks.length, passed: finalState.tasks.filter(t => t.status === "PASSED").length, failed: finalState.tasks.filter(t => t.status === "FAILED").length, blocked: finalState.tasks.filter(t => t.status === "BLOCKED").length });
   } finally {
     await rm(lockPath, { recursive: true, force: true });
   }
