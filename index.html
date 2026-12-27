@@ -64,6 +64,14 @@
       <section class="viewer-section"><div id="viewer" class="viewer-box"></div><div class="viewer-footer"><p id="status" class="status-text">3D ENGINE READY</p><button id="downloadBtn" class="download-btn" type="button" disabled>Download GLB</button></div></section>
     </main>
   </div>
+
+  <section id="titanStartupFallback" class="card titan-startup-fallback hidden" aria-live="polite">
+    <div class="titan-fallback-head"><div><span class="titan-dashboard-kicker">TITAN BRAIN V50</span><h2>AI Chat Workspace</h2><p id="titanFallbackStatus">Starting workspace…</p></div><button id="titanFallbackStudio" type="button" class="pill-btn">Open 3D Studio</button></div>
+    <div id="titanFallbackMessages" class="titan-fallback-messages"><article class="titan-message assistant"><strong>TITAN</strong><p>The main workspace is taking longer to start. You can use this lightweight offline chat while it recovers.</p></article></div>
+    <form id="titanFallbackForm" class="titan-chat-form"><textarea id="titanFallbackInput" rows="3" maxlength="2000" placeholder="Message TITAN…" required></textarea><button class="primary-action-btn" type="submit">Send ↑</button></form>
+    <p class="titan-demo-note">Fallback mode · Replies are local demo text, not live Gemini responses.</p>
+  </section>
+  <script src="./www/js/startupFallback.js"></script>
   <script type="module" src="./www/js/app.js"></script>
   <script type="module" src="./www/js/agent.js"></script>
   <script type="module" src="./www/js/prototype/prototypeShell.js"></script>
