@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { buildAgentPlan } from "./agent/masterAgent.js";
-import { getGeminiProviderStatus, generateGeminiReply } from "./ai/geminiProvider.js";
+import { getProviderStatuses, generateProviderReply } from "./ai/providerRegistry.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -713,7 +713,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/providers") {
       return send(res, 200, {
         success: true,
-        providers: [getGeminiProviderStatus()],
+        providers: getProviderStatuses(),
         storage: { mode: "device-local", persistentServerDatabase: false },
         worker: { mode: "manual-process", persistent: false }
       });
@@ -723,7 +723,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/chat") {
       const body = await readBody(req, 64 * 1024);
       try {
-        const output = await generateGeminiReply(body, process.env);
+        const output = await generateProviderReply(body, process.env);
         return send(res, 200, { success: true, ...output });
       } catch (error) {
         const status = error.code === "PROVIDER_NOT_CONFIGURED" ? 503 :
