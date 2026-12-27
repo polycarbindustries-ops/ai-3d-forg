@@ -13,7 +13,7 @@ import { inspectEnvironment, validateStartupEnvironment } from "./config/environ
 import { getHuggingFaceQuotaStatus, reserveHuggingFaceFreeCall } from "./ai/huggingFaceQuotaGuard.js";
 import { createGate } from "./security/gate.js";
 import { getAdvisories, normalizeExternalAdvisory, recordAdvisory } from "./ai/advisory.js";
-import { fetchHuggingFaceFile, validateHuggingFaceFileUrl } from "./ai/huggingFaceFileUrl.js";
+import { fetchHuggingFaceFile } from "./ai/huggingFaceFileUrl.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -238,17 +238,19 @@ function resolveFileUrl(fileData, baseSpaceUrl = HF_SPACE_URL) {
   );
 }
 
-async function downloadModel(fileUrl) {
+async function downloadModel(fileUrl, baseSpaceUrl) {
   const headers = {};
 
   if (process.env.HF_TOKEN) {
     headers.Authorization = `Bearer ${process.env.HF_TOKEN}`;
   }
 
-  const response = await fetch(fileUrl, {
-    method: "GET",
+  // Validate the initial URL and every redirect. The helper strips the private
+  // HF bearer token before any cross-origin CDN request.
+  const response = await fetchHuggingFaceFile(fileUrl, {
+    baseUrl: baseSpaceUrl,
     headers,
-    redirect: "follow"
+    maxRedirects: 5
   });
 
   if (!response.ok) {
@@ -390,7 +392,7 @@ async function generateShapeModel(imageBlob, req) {
 
   console.log("Downloading Standard GLB...");
 
-  const modelBuffer = await downloadModel(fileUrl);
+  const modelBuffer = await downloadModel(fileUrl, HF_SPACE_URL);
   const modelId = await saveModel(modelBuffer);
   const modelUrl = buildModelUrl(req, modelId);
 
@@ -444,7 +446,7 @@ async function generateTexturedModel(imageBlob, req) {
 
   console.log("Downloading textured GLB...");
 
-  const modelBuffer = await downloadModel(fileUrl);
+  const modelBuffer = await downloadModel(fileUrl, HF_TEXTURED_SPACE_URL);
   const modelId = await saveModel(modelBuffer);
   const modelUrl = buildModelUrl(req, modelId);
 
