@@ -8,7 +8,9 @@ const allEnv = {
   COHERE_API_KEY: "cohere-secret",
   CLOUDFLARE_API_TOKEN: "cf-secret",
   CLOUDFLARE_ACCOUNT_ID: "account-123",
-  TITAN_AI_CALLS_ENABLED: "true"
+  TITAN_AI_CALLS_ENABLED: "true",
+  TITAN_FREE_TIER_ONLY: "true",
+  TITAN_FREE_PROVIDERS: "gemini,groq,cohere,cloudflare"
 };
 
 test("provider status reports configured flags without exposing credentials", () => {
@@ -16,6 +18,8 @@ test("provider status reports configured flags without exposing credentials", ()
   assert.deepEqual(statuses.map(p => p.configured), [true, true, true, true]);
   assert.equal(JSON.stringify(statuses).includes("secret"), false);
   assert.equal(getProviderStatuses({}).every(p => !p.configured), true);
+  assert.equal(getProviderStatuses({ GEMINI_API_KEY: "x", TITAN_AI_CALLS_ENABLED: "true" })[0].freeTierAllowed, false);
+  assert.equal(getProviderStatuses({ GEMINI_API_KEY: "x", TITAN_AI_CALLS_ENABLED: "true", TITAN_FREE_TIER_ONLY: "true", TITAN_FREE_PROVIDERS: "groq" })[0].enabled, false);
   assert.equal(getProviderStatuses({ CLOUDFLARE_API_TOKEN: "x" }).find(p => p.id === "cloudflare").configured, false);
 });
 
@@ -101,4 +105,14 @@ test("live provider calls are disabled unless the zero-spend switch is explicitl
     }),
     error => error.code === "PROVIDER_CALLS_DISABLED"
   );
+});
+
+test("auto mode does not fall through to another provider after quota or auth rejection", async () => {
+  let calls = 0;
+  await assert.rejects(generateProviderReply(
+    { provider: "auto", messages: [{ role: "user", content: "Hi" }] },
+    allEnv,
+    async () => { calls++; return { ok: false, status: 429, json: async () => ({}) }; }
+  ), error => error.code === "PROVIDER_RATE_LIMIT");
+  assert.equal(calls, 1);
 });
