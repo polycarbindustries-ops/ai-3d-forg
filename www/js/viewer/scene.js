@@ -71,14 +71,15 @@ export function initViewer(container) {
 
   camera.position.set(4, 3, 5);
 
+  const lowMemoryDevice = (Number(navigator.deviceMemory) > 0 && Number(navigator.deviceMemory) <= 4) || window.matchMedia("(max-width: 768px)").matches;
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !lowMemoryDevice,
     alpha: false,
-    powerPreference: "high-performance"
+    powerPreference: lowMemoryDevice ? "low-power" : "high-performance"
   });
 
   renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, 2)
+    Math.min(window.devicePixelRatio || 1, lowMemoryDevice ? 1.25 : 2)
   );
 
   renderer.setSize(
@@ -90,7 +91,7 @@ export function initViewer(container) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
 
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !lowMemoryDevice;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   container.appendChild(renderer.domElement);
@@ -130,7 +131,7 @@ export function initViewer(container) {
   keyLight.position.set(5, 8, 6);
   keyLight.castShadow = true;
 
-  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.mapSize.set(lowMemoryDevice ? 512 : 1024, lowMemoryDevice ? 512 : 1024);
   keyLight.shadow.camera.near = 0.5;
   keyLight.shadow.camera.far = 30;
   keyLight.shadow.camera.left = -6;
@@ -284,9 +285,9 @@ export function initViewer(container) {
     scene.background.setHex(backgrounds[background]);
     if (currentModel) { currentModel.scale.setScalar(baseModelScale * scale); currentModel.rotation.y = rotation * Math.PI / 180; }
     const ratio = preset === "draft" ? 1 : preset === "detail" ? 1.75 : 1.4;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratio));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowMemoryDevice ? 1.25 : ratio));
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.shadowMap.enabled = preset !== "draft";
+    renderer.shadowMap.enabled = !lowMemoryDevice && preset !== "draft";
     return { background, scale, rotation, preset, modelLoaded: Boolean(currentModel) };
   }
 
