@@ -15,7 +15,8 @@ test("provider statuses report configuration without enabling live calls or expo
   const statuses = getProviderStatuses(configuredEnv);
   assert.deepEqual(statuses.map(provider => provider.configured), [true, true, true, true]);
   assert.equal(statuses.every(provider => provider.enabled === false), true);
-  assert.equal(statuses.every(provider => provider.mode === "disabled-by-zero-spend-policy"), true);
+  assert.equal(statuses.every(provider => provider.advisory.decision === "advisory-only" && provider.advisory.applied === false), true);
+  assert.equal(statuses.every(provider => provider.mode === "advisory-only-zero-spend"), true);
   assert.equal(JSON.stringify(statuses).includes("secret"), false);
   assert.equal(getProviderStatuses({}).every(provider => !provider.configured), true);
   assert.equal(getProviderStatuses({ CLOUDFLARE_API_TOKEN: "x" }).find(provider => provider.id === "cloudflare").configured, false);
@@ -44,5 +45,5 @@ test("Cloudflare credentials alone never imply authenticated or quota-verified r
   const status = getProviderStatuses(configuredEnv).find(provider => provider.id === "cloudflare");
   assert.equal(status.configured, true);
   assert.equal(status.enabled, false);
-  assert.equal(status.mode, "disabled-by-zero-spend-policy");
+  assert.equal(status.mode, "advisory-only-zero-spend");
 });
