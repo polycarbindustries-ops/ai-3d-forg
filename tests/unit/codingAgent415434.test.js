@@ -10,7 +10,7 @@ test("422 test runner command allowlist",()=>assert.throws(()=>c.createTestRunRe
 test("423 sandbox requires network disabled",()=>assert.throws(()=>c.sandboxPolicy({network:true})));
 test("424 sandbox has no network",()=>assert.equal(c.sandboxPolicy().network,false));
 test("425 execution budget detects timeout",()=>assert.equal(c.enforceExecutionBudget({startedAt:0,now:200000,maxSeconds:1}).timedOut,true));
-test("426 workspace paths reject traversal",()=>assert.equal(c.validateIsolatedPath("root","../secret").withinRoot,false));
+test("426 workspace paths reject traversal",()=>assert.throws(()=>c.validateIsolatedPath("root","../secret")));
 test("427 redacts secrets",()=>assert.match(c.redactSecrets("api_key=abc123"),/REDACTED/));
 test("428 terminal events redact secrets",()=>assert.doesNotMatch(c.createTerminalEvent({sessionId:"s",sequence:0,type:"stdout",data:"token=secret"}).data,/secret/));
 test("429 checkpoints require task identity",()=>assert.throws(()=>c.createCodingCheckpoint({})));
