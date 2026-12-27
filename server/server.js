@@ -610,8 +610,13 @@ const server = http.createServer(async (req, res) => {
         prompt
       });
 
+      const invalidPlanStatuses = new Set([
+        "invalid-input",
+        "invalid-output-style",
+        "invalid-prompt"
+      ]);
       const statusCode =
-        plan.status === "invalid-input" ? 400 :
+        invalidPlanStatuses.has(plan.status) ? 400 :
         plan.status === "engine-unavailable" ? 503 :
         200;
 
@@ -758,8 +763,12 @@ const server = http.createServer(async (req, res) => {
 
     const errorMessage =
       error.message || "Backend request failed.";
+    const statusCode =
+      errorMessage === "Invalid JSON request body." ? 400 :
+      errorMessage.includes("Maximum request size exceeded") ? 413 :
+      500;
 
-    return send(res, 502, {
+    return send(res, statusCode, {
       success: false,
       error: errorMessage,
       message: errorMessage
