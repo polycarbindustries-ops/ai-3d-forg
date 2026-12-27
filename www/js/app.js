@@ -1,3 +1,4 @@
+import { apiFetch } from "./apiClient.js";
 
 import { initViewer } from "./viewer/scene.js";
 
@@ -230,7 +231,7 @@ generateBtn?.addEventListener("click", async () => {
   setStatus("SENDING TEXT PROMPT...");
 
   try {
-    const response = await fetch(`${API_BASE_URL}/api/generate`, {
+    const response = await apiFetch(`${API_BASE_URL}/api/generate`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -426,7 +427,7 @@ async function runImageTo3D({
           : "Sending image to AI server...";
     }
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await apiFetch(`${API_BASE_URL}${endpoint}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"

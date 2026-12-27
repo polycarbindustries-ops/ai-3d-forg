@@ -2,6 +2,7 @@ import {initStudioWorkspace} from "./studioIntegration.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
 import {initPremiumShell} from "./premiumShell.js";
+import {getAccessCode,setAccessCode,apiFetch,streamChat} from "../apiClient.js";
 import {WORKSPACE_ROUTES,createConversation,appendMessage,createMockReply,validateWorkspaceRoute,validateFileMetadata} from "./workspaceCore.js";
 import {searchConversations,updateConversationTitle,editMessage,regenerateLastAssistant,assignProject,groupByProject,createProject,validateSettings,exportWorkspace,importWorkspace,deleteConversation,filePreviewMetadata,storageEnvelope,readStorageEnvelope} from "./chatWorkspaceCore.js";
 const main=document.querySelector(".main-content");
@@ -11,13 +12,15 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   WORKSPACE_ROUTES.forEach(route=>{const b=document.createElement("button");b.type="button";b.textContent=labels[route];b.dataset.route=route;b.addEventListener("click",()=>showRoute(route));nav.append(b);});
   main.prepend(nav);
   const home=document.createElement("section");home.id="titanDashboard";home.className="card titan-workspace-card";
-  home.innerHTML='<h2>TITAN BRAIN V50</h2><p>Your unified AI creation workspace.</p><div class="titan-status-grid"><div><strong>AI Chat</strong><span>Local workspace and history</span></div><div><strong>3D Studio</strong><span>Existing viewer and upload tools</span></div><div><strong>AI Agents</strong><span>Bounded local mock tasks and public-source review</span></div><div><strong>Files</strong><span>Local file preview</span></div></div><p class="titan-demo-note">Local demo mode: no paid API, no cloud AI calls, and no automatic external actions.</p>';
+  home.innerHTML='<h2>TITAN BRAIN V50</h2><p>Your unified AI creation workspace.</p><div class="titan-status-grid"><div><strong>AI Chat</strong><span>Local workspace and history</span></div><div><strong>3D Studio</strong><span>Existing viewer and upload tools</span></div><div><strong>AI Agents</strong><span>Bounded local mock tasks and public-source review</span></div><div><strong>Files</strong><span>Local file preview</span></div></div><p class="titan-demo-note">Local demo mode.</p>';
   const chat=document.createElement("section");chat.id="titanChat";chat.className="card titan-workspace-card hidden";
-  chat.innerHTML='<div class="panel-header"><h2>AI Chat</h2><button id="titanNewChat" type="button" class="pill-btn">New chat</button></div><div class="titan-chat-tools"><input id="titanChatSearch" type="search" placeholder="Search chats and messages" aria-label="Search chat history"><select id="titanProjectSelect" aria-label="Assign project"><option value="">No project</option></select><button id="titanRenameChat" type="button" class="pill-btn">Rename</button><button id="titanCreateProject" type="button" class="pill-btn">New project</button><button id="titanExport" type="button" class="pill-btn">Export</button><label class="pill-btn titan-import-label">Import<input id="titanImport" type="file" accept="application/json" hidden></label></div><div id="titanConversationList" class="titan-conversation-list" aria-label="Conversation history"></div><div id="titanChatHistory" class="titan-chat-history" aria-live="polite"></div><form id="titanChatForm" class="titan-chat-form"><textarea id="titanChatInput" rows="3" maxlength="4000" placeholder="Ask TITAN something..." required></textarea><button type="submit" class="primary-action-btn">Send</button></form><p id="titanWorkspaceStatus" class="titan-demo-note" aria-live="polite">Offline deterministic demo. Real AI responses are not enabled.</p>';
+  chat.innerHTML='<div class="panel-header"><h2>AI Chat</h2><button id="titanNewChat" type="button" class="pill-btn">New chat</button></div><div class="titan-chat-tools"><input id="titanChatSearch" type="search" placeholder="Search chats and messages" aria-label="Search chat history"><select id="titanProjectSelect" aria-label="Assign project"><option value="">No project</option></select><button id="titanRenameChat" type="button" class="pill-btn">Rename</button><button id="titanDeleteChat" type="button" class="pill-btn">Delete</button><button id="titanCreateProject" type="button" class="pill-btn">New project</button><button id="titanExport" type="button" class="pill-btn">Export</button><label class="pill-btn titan-import-label">Import<input id="titanImport" type="file" accept="application/json" hidden></label></div><div id="titanConversationList" class="titan-conversation-list" aria-label="Conversation history"></div><div id="titanChatHistory" class="titan-chat-history" aria-live="polite"></div><form id="titanChatForm" class="titan-chat-form"><textarea id="titanChatInput" rows="3" maxlength="4000" placeholder="Ask TITAN something..." required></textarea><button type="submit" class="primary-action-btn">Send</button></form><p id="titanWorkspaceStatus" class="titan-demo-note" aria-live="polite">Save your access code on Home to use live AI.</p>';
   const files=document.createElement("section");files.id="titanFiles";files.className="card titan-workspace-card hidden";
   files.innerHTML='<h2>Files workspace</h2><p>Select a supported file for a local metadata preview. Files are not uploaded.</p><input id="titanLocalFile" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.glb,.gltf"><p id="titanFileStatus" class="status-text" aria-live="polite">No file selected.</p>';
   nav.after(home,chat,files);
   initPremiumShell({nav,home,routes:WORKSPACE_ROUTES});
+  // Added after the premium shell, which replaces the dashboard markup.
+  home.insertAdjacentHTML("beforeend",'<p class="titan-demo-note">Chat and Image-to-3D use your server. Agents and Files are local demos.</p><div class="titan-access"><label for="titanAccessCode">Access code</label><input id="titanAccessCode" type="password" autocomplete="off" placeholder="Server access code"><button id="titanSaveCode" type="button" class="pill-btn">Save</button><button id="titanStop" type="button" class="pill-btn titan-stop">Emergency Stop</button><button id="titanResume" type="button" class="pill-btn">Resume</button></div><p id="titanAccessStatus" class="titan-demo-note" aria-live="polite"></p>');
   initStudioWorkspace(main);
   initAgentResearchWorkspace(main);
   initFileWorkspace(main);
@@ -33,46 +36,52 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   function persist(){if(!settings.saveHistory)return;try{localStorage.setItem(storeKey,JSON.stringify(storageEnvelope({conversations,projects,activeId,settings})));}catch{status("Local storage is full or unavailable. Export your workspace to keep a copy.");}}
   function renderList(){const root=document.getElementById("titanConversationList");root.replaceChildren();const q=document.getElementById("titanChatSearch").value;const visible=searchConversations(conversations,q);visible.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c.title||"New conversation";b.className="titan-history-item"+(c.id===activeId?" active":"");b.addEventListener("click",()=>{activeId=c.id;render();persist();});root.append(b);});if(!visible.length){const p=document.createElement("p");p.className="titan-demo-note";p.textContent="No matching conversations.";root.append(p);}}
   function renderProjects(){const select=document.getElementById("titanProjectSelect");select.replaceChildren();const none=document.createElement("option");none.value="";none.textContent="No project";select.append(none);projects.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;select.append(o);});select.value=active()?.projectId||"";}
-  function renderMessages(){const root=document.getElementById("titanChatHistory");root.replaceChildren();const c=active();if(!c)return;c.messages.forEach(m=>{const item=document.createElement("article");item.className="titan-message "+m.role;const label=document.createElement("strong");label.textContent=m.role==="user"?"You":"TITAN Demo";const body=document.createElement("p");body.textContent=m.content;item.append(label,body);if(m.role==="user"){const edit=document.createElement("button");edit.type="button";edit.className="titan-inline-action";edit.textContent="Edit";edit.addEventListener("click",()=>{const value=window.prompt("Edit your message",m.content);if(value===null)return;try{const updated=editMessage(active(),m.id,value);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(edit); }if(m.role==="assistant"){const regen=document.createElement("button");regen.type="button";regen.className="titan-inline-action";regen.textContent="Regenerate";regen.addEventListener("click",()=>{try{const updated=regenerateLastAssistant(active(),createMockReply);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(regen);}root.append(item);});root.scrollTop=root.scrollHeight;}
+  function renderMessages(){const root=document.getElementById("titanChatHistory");root.replaceChildren();const c=active();if(!c)return;c.messages.forEach(m=>{const item=document.createElement("article");item.className="titan-message "+m.role;const label=document.createElement("strong");label.textContent=m.role==="user"?"You":m.content.startsWith("[OFFLINE DEMO")?"TITAN Demo":"TITAN";const body=document.createElement("p");body.textContent=m.content;item.append(label,body);if(m.role==="user"){const edit=document.createElement("button");edit.type="button";edit.className="titan-inline-action";edit.textContent="Edit";edit.addEventListener("click",()=>{const value=window.prompt("Edit your message",m.content);if(value===null)return;try{const updated=editMessage(active(),m.id,value);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(edit); }if(m.role==="assistant"){if(m!==c.messages[c.messages.length-1]){root.append(item);return;}const regen=document.createElement("button");regen.type="button";regen.className="titan-inline-action";regen.textContent="Regenerate";regen.addEventListener("click",()=>{if(busy)return;const now=active();conversations=conversations.map(x=>x.id===now.id?{...now,messages:now.messages.slice(0,-1)}:x);render();reply(now.id);});item.append(regen);}root.append(item);});root.scrollTop=root.scrollHeight;}
   function render(){renderList();renderProjects();renderMessages();}
   function newChat(){const c=createConversation("local-"+Date.now()+"-"+Math.random().toString(36).slice(2,7));conversations.unshift(c);activeId=c.id;render();persist();}
-  document.getElementById("titanChatForm").addEventListener("submit",async event=>{
+  let busy=false;
+  async function reply(id){
+    const find=()=>conversations.find(c=>c.id===id);
+    const save=content=>{const c=find();if(!c)return;const updated=appendMessage(c,"assistant",content.slice(0,8000));conversations=conversations.map(x=>x.id===id?updated:x);render();persist();};
+    const history=find().messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")).slice(-20).map(m=>({role:m.role,content:m.content.slice(0,8000)}));
+    const question=history[history.length-1]?.content||"";
+    const apiBase=window.TITAN_API_BASE_URL;
+    let partial="";
+    busy=true;
+    status("TITAN is replying...");
+    const live=document.createElement("article");live.className="titan-message assistant";
+    const who=document.createElement("strong");who.textContent="TITAN";const text=document.createElement("p");text.textContent="…";live.append(who,text);
+    const root=document.getElementById("titanChatHistory");root.append(live);root.scrollTop=root.scrollHeight;
+    try{
+      if(!apiBase)throw new Error("No AI backend configured.");
+      const result=await streamChat(apiBase,history,t=>{partial=t;if(id!==activeId)return;if(!live.isConnected)root.append(live);text.textContent=t;root.scrollTop=root.scrollHeight;});
+      live.remove();save(result.text);status("Live AI response · "+result.model);
+    }catch(error){
+      live.remove();
+      if(partial){save(partial+"\n\n[Reply interrupted]");status(error.message);}
+      else if([400,401,429].includes(error.status)||["EMERGENCY_STOP","ACCESS_CODE_NOT_CONFIGURED"].includes(error.code)){render();status(error.message);}
+      else{status("Live AI unavailable ("+error.message+"). Showing labelled offline demo reply.");save("[OFFLINE DEMO — not a live AI response]\n"+createMockReply(question));}
+    }finally{busy=false;}
+  }
+  document.getElementById("titanChatForm").addEventListener("submit",event=>{
     event.preventDefault();
     const input=document.getElementById("titanChatInput");
     const value=input.value.trim();
-    if(!value)return;
-    let c=active();
-    if(!c){newChat();c=active();}
-    c=appendMessage(c,"user",value);
+    if(!value||busy)return;
+    if(!active())newChat();
+    const c=appendMessage(active(),"user",value);
     conversations=conversations.map(x=>x.id===activeId?c:x);
     input.value="";
     render();persist();
-    status("Connecting to configured AI provider...");
-    const apiBase=window.TITAN_API_BASE_URL;
-    if(apiBase){
-      try{
-        const response=await fetch(apiBase+"/api/chat",{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({messages:c.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")).slice(-20).map(m=>({role:m.role,content:m.content}))})
-        });
-        const result=await response.json().catch(()=>({}));
-        if(!response.ok)throw new Error(result.error||"AI provider unavailable");
-        c=appendMessage(active(),"assistant",result.text);
-        conversations=conversations.map(x=>x.id===activeId?c:x);
-        status("Live AI response · "+(result.provider||"provider")+" / "+(result.model||"configured model"));
-        render();persist();
-        return;
-      }catch(error){
-        status("Live AI unavailable ("+error.message+"). Showing clearly labelled offline demo reply.");
-      }
-    }else{
-      status("No AI backend configured. Showing offline demo reply.");
-    }
-    c=appendMessage(active(),"assistant","[OFFLINE DEMO — not a live AI response]\n"+createMockReply(value));
-    conversations=conversations.map(x=>x.id===activeId?c:x);
-    render();persist();
+    reply(c.id);
   });
+  const accessStatus=t=>{document.getElementById("titanAccessStatus").textContent=t;};
+  if(getAccessCode())accessStatus("Access code is saved on this device.");
+  document.getElementById("titanSaveCode").addEventListener("click",()=>{const input=document.getElementById("titanAccessCode");setAccessCode(input.value.trim());input.value="";accessStatus(getAccessCode()?"Access code saved on this device.":"Access code removed.");});
+  async function setStop(stopped){try{const r=await apiFetch(window.TITAN_API_BASE_URL+"/api/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({stopped})});const d=await r.json();accessStatus(r.ok?(d.stopped?"Emergency Stop is ON.":"AI calls are on."):d.error);}catch{accessStatus("Server not reachable.");}}
+  document.getElementById("titanStop").addEventListener("click",()=>setStop(true));
+  document.getElementById("titanResume").addEventListener("click",()=>setStop(false));
+  document.getElementById("titanDeleteChat").addEventListener("click",()=>{if(!active()||busy||!window.confirm("Delete this conversation?"))return;conversations=conversations.filter(x=>x.id!==activeId);activeId=conversations[0]?.id||null;if(!activeId)newChat();else{render();persist();}});
   document.getElementById("titanNewChat").addEventListener("click",newChat);
   document.getElementById("titanChatSearch").addEventListener("input",renderList);
   document.getElementById("titanProjectSelect").addEventListener("change",e=>{try{const c=assignProject(active(),e.target.value||null);conversations=conversations.map(x=>x.id===activeId?c:x);persist();renderList();}catch(err){status(err.message);}});

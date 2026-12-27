@@ -38,7 +38,7 @@ export function normalizeChatRequest(body) {
   return { ok: true, contents: normalized };
 }
 
-export async function generateGeminiReply(body, env = process.env, fetchImpl = fetch) {
+function prepare(body, env) {
   const status = getGeminiProviderStatus(env);
   if (!status.configured) {
     const error = new Error("Gemini provider is not configured on the server.");
@@ -57,8 +57,12 @@ export async function generateGeminiReply(body, env = process.env, fetchImpl = f
     error.code = "INVALID_PROVIDER_CONFIG";
     throw error;
   }
-  const response = await fetchImpl(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+  return { model, contents: normalized.contents };
+}
+
+function callGemini(fetchImpl, env, model, contents, method, signal) {
+  return fetchImpl(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${method}`,
     {
       method: "POST",
       headers: {
@@ -66,27 +70,64 @@ export async function generateGeminiReply(body, env = process.env, fetchImpl = f
         "x-goog-api-key": env.GEMINI_API_KEY
       },
       body: JSON.stringify({
-        contents: normalized.contents,
+        contents,
         generationConfig: { maxOutputTokens: 2048, temperature: 0.7 }
       }),
-      signal: AbortSignal.timeout(45000)
+      signal
     }
   );
+}
+
+function upstreamError(status) {
+  const error = new Error(`Gemini request failed (HTTP ${status}).`);
+  error.code = "UPSTREAM_PROVIDER_ERROR";
+  error.status = status === 429 ? 429 : 502;
+  return error;
+}
+
+function emptyError() {
+  const error = new Error("Gemini returned no text candidate.");
+  error.code = "EMPTY_PROVIDER_RESPONSE";
+  error.status = 502;
+  return error;
+}
+
+const textOf = (payload) => payload?.candidates?.[0]?.content?.parts
+  ?.map(part => typeof part.text === "string" ? part.text : "")
+  .join("") || "";
+
+export async function generateGeminiReply(body, env = process.env, fetchImpl = fetch) {
+  const { model, contents } = prepare(body, env);
+  const response = await callGemini(fetchImpl, env, model, contents, "generateContent", AbortSignal.timeout(45000));
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(`Gemini request failed (HTTP ${response.status}).`);
-    error.code = "UPSTREAM_PROVIDER_ERROR";
-    error.status = response.status === 429 ? 429 : 502;
-    throw error;
-  }
-  const text = payload?.candidates?.[0]?.content?.parts
-    ?.map(part => typeof part.text === "string" ? part.text : "")
-    .join("").trim();
-  if (!text) {
-    const error = new Error("Gemini returned no text candidate.");
-    error.code = "EMPTY_PROVIDER_RESPONSE";
-    error.status = 502;
-    throw error;
-  }
+  if (!response.ok) throw upstreamError(response.status);
+  const text = textOf(payload).trim();
+  if (!text) throw emptyError();
   return { text, provider: "gemini", model };
+}
+
+export async function streamGeminiReply(body, onDelta, env = process.env, fetchImpl = fetch, signal) {
+  const { model, contents } = prepare(body, env);
+  const limit = AbortSignal.timeout(90000);
+  const response = await callGemini(fetchImpl, env, model, contents, "streamGenerateContent?alt=sse",
+    signal ? AbortSignal.any([signal, limit]) : limit);
+  if (!response.ok) throw upstreamError(response.status);
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let received = false;
+  const handle = (line) => {
+    if (!line.startsWith("data:")) return;
+    let delta = "";
+    try { delta = textOf(JSON.parse(line.slice(5))); } catch { return; }
+    if (delta) { received = true; onDelta(delta); }
+  };
+  for await (const chunk of response.body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop();
+    lines.forEach(handle);
+  }
+  handle(buffer + decoder.decode());
+  if (!received) throw emptyError();
+  return { provider: "gemini", model };
 }

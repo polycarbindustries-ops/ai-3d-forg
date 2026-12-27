@@ -8,7 +8,8 @@ import os from "node:os";
 import path from "node:path";
 
 import { buildAgentPlan } from "./agent/masterAgent.js";
-import { getGeminiProviderStatus, generateGeminiReply } from "./ai/geminiProvider.js";
+import { getGeminiProviderStatus, generateGeminiReply, streamGeminiReply } from "./ai/geminiProvider.js";
+import { createGate } from "./security/gate.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -44,6 +45,16 @@ const MAX_MODEL_SIZE = 100 * 1024 * 1024;
 const MODEL_TTL = 15 * 60 * 1000;
 
 const modelFiles = new Map();
+const gate = createGate(process.env);
+
+const PROTECTED_ROUTES = new Set([
+  "/api/agent/plan",
+  "/api/agent/generate",
+  "/api/image-to-3d",
+  "/api/image-to-3d-textured",
+  "/api/chat",
+  "/api/chat/stream"
+]);
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -68,27 +79,31 @@ function cors(req, res) {
 
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type"
+    "Content-Type, Authorization"
   );
 
   res.setHeader("Vary", "Origin");
 }
 
 async function readBody(req, maxSize = 10 * 1024 * 1024) {
-  let body = "";
+  // Join bytes before decoding so Hindi and other multibyte text is not corrupted.
+  const chunks = [];
+  let size = 0;
 
   for await (const chunk of req) {
-    body += chunk;
+    size += chunk.length;
 
-    if (Buffer.byteLength(body) > maxSize) {
+    if (size > maxSize) {
       throw new Error(
         "Request is too large. Maximum request size exceeded."
       );
     }
+
+    chunks.push(chunk);
   }
 
   try {
-    return JSON.parse(body);
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
     throw new Error("Invalid JSON request body.");
   }
@@ -573,6 +588,26 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Emergency Stop: the owner can switch all AI calls off and on.
+  if (req.method === "POST" && url.pathname === "/api/stop") {
+    const auth = gate.authenticate(req);
+    if (!auth.ok) return send(res, auth.status, { success: false, code: auth.code, error: auth.error });
+    try {
+      const body = await readBody(req, 1024);
+      gate.setStopped(body?.stopped !== false);
+    } catch {
+      gate.setStopped(true);
+    }
+    return send(res, 200, { success: true, stopped: gate.isStopped() });
+  }
+
+  if (req.method === "POST" && PROTECTED_ROUTES.has(url.pathname)) {
+    const allowed = gate.authorize(req);
+    if (!allowed.ok) {
+      return send(res, allowed.status, { success: false, code: allowed.code, error: allowed.error });
+    }
+  }
+
   try {
     // AI Agent: Create generation plan
     if (
@@ -611,7 +646,7 @@ const server = http.createServer(async (req, res) => {
       });
 
       const statusCode =
-        plan.status === "invalid-input" ? 400 :
+        ["invalid-input", "invalid-output-style", "invalid-prompt"].includes(plan.status) ? 400 :
         plan.status === "engine-unavailable" ? 503 :
         200;
 
@@ -735,6 +770,38 @@ const server = http.createServer(async (req, res) => {
           error: error.message || "AI chat request failed."
         });
       }
+    }
+
+    // Streaming chat (Server-Sent Events).
+    if (req.method === "POST" && url.pathname === "/api/chat/stream") {
+      const body = await readBody(req, 64 * 1024);
+      const abort = new AbortController();
+      res.on("close", () => abort.abort());
+      const event = (data) => {
+        if (!res.headersSent) {
+          res.writeHead(200, {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Accel-Buffering": "no"
+          });
+        }
+        res.write(`data: ${JSON.stringify(data)}\n\n`);
+      };
+      try {
+        const info = await streamGeminiReply(body, (delta) => event({ delta }), process.env, fetch, abort.signal);
+        event({ done: true, ...info });
+      } catch (error) {
+        const status = error.code === "PROVIDER_NOT_CONFIGURED" ? 503 :
+          error.code === "INVALID_CHAT_REQUEST" ? 400 :
+          error.status || 502;
+        const failure = {
+          code: error.code || "CHAT_PROVIDER_ERROR",
+          error: error.code ? error.message : "AI chat request failed."
+        };
+        if (!res.headersSent) return send(res, status, { success: false, ...failure });
+        event(failure);
+      }
+      return res.end();
     }
 
     // Text-to-3D unavailable
