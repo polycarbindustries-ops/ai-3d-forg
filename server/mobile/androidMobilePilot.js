@@ -1,5 +1,5 @@
-const APP_ID = /^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$/;
-const ASSET_PATH = /^(?:\\.\\/|[A-Za-z0-9_-])/;
+const APP_ID = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/;
+const ASSET_PATH = /^(?:\.\/|[A-Za-z0-9_-])/;
 
 export function validateMobileBuildConfig(config = {}) {
   const issues = [];
@@ -17,11 +17,11 @@ export function validateMobileAssetBase(base) {
 
 export function inspectHtmlAssetReferences(html) {
   if (typeof html !== "string") throw new Error("HTML input must be a string");
-  const refs = [...html.matchAll(/(?:src|href)\\s*=\\s*["']([^"'#]+)["']/gi)].map(match => match[1]);
+  const refs = [...html.matchAll(/(?:src|href)\s*=\s*["']([^"'#]+)["']/gi)].map(match => match[1]);
   const issues = [];
   for (const ref of refs) {
-    if (/^(?:https?:)?\\/\\//i.test(ref) || /^data:/i.test(ref)) continue;
-    if (ref.startsWith("/") || ref.includes("\\\\") || ref.split("/").includes("..")) issues.push("UNSAFE_ASSET_REFERENCE:" + ref);
+    if (/^(?:https?:)?\/\//i.test(ref) || /^data:/i.test(ref)) continue;
+    if (ref.startsWith("/") || ref.includes("\\") || ref.split("/").includes("..")) issues.push("UNSAFE_ASSET_REFERENCE:" + ref);
     else if (!ASSET_PATH.test(ref)) issues.push("INVALID_ASSET_REFERENCE:" + ref);
   }
   return { ok: issues.length === 0, refs, issues };
