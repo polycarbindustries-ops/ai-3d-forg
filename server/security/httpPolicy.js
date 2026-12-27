@@ -19,7 +19,7 @@ export function isProtectedRoute(method, pathname) {
 export function buildCorsHeaders(origin, allowedOrigins) {
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Titan-Queue-Id",
     "Vary": "Origin"
   };
   if (typeof origin === "string" && origin && allowedOrigins?.has(origin)) {

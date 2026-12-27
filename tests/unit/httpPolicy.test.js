@@ -34,7 +34,7 @@ test("CORS echoes only explicitly allowed origins", () => {
   const accepted = buildCorsHeaders("capacitor://localhost", allowed);
   assert.equal(accepted["Access-Control-Allow-Origin"], "capacitor://localhost");
   assert.equal(accepted["Access-Control-Allow-Methods"], "GET, POST, OPTIONS");
-  assert.equal(accepted["Access-Control-Allow-Headers"], "Content-Type, Authorization");
+  assert.equal(accepted["Access-Control-Allow-Headers"], "Content-Type, Authorization, X-Titan-Queue-Id");
   assert.equal(accepted.Vary, "Origin");
   assert.equal(Object.hasOwn(accepted, "Access-Control-Allow-Credentials"), false);
 
