@@ -82,3 +82,28 @@ test("access code remains memory-backed when browser storage is unavailable", ()
   setAccessCode("memory-only");
   assert.equal(getAccessCode(), "memory-only");
 });
+
+
+test("supports a bounded long timeout for 3D generation requests", () => {
+  assert.equal(API_CLIENT_POLICY.maxTimeoutMs, 600_000);
+  assert.equal(API_CLIENT_POLICY.timeoutMs, 25_000);
+});
+
+test("converts a timed-out POST into a clear timeout error without retrying", async () => {
+  let calls = 0;
+  globalThis.fetch = (_url, options) => {
+    calls += 1;
+    return new Promise((_resolve, reject) => {
+      options.signal.addEventListener("abort", () => reject(new Error("aborted by timeout")), { once: true });
+    });
+  };
+  await assert.rejects(
+    apiFetch("/api/image-to-3d", {
+      method: "POST",
+      timeoutMs: 5,
+      body: "{}"
+    }),
+    error => error.name === "TimeoutError" && /5 ms/.test(error.message)
+  );
+  assert.equal(calls, 1);
+});
