@@ -6,7 +6,7 @@ test("405 confirmed owner deletion removes memory",()=>assert.equal(m.deleteMemo
 test("406 memory access denies other users",()=>assert.equal(m.authorizeMemoryRead(mem,{userId:"x"}).allowed,false));
 test("407 past chat search scopes by owner",()=>assert.equal(m.searchPastChats([{userId:"u",title:"A",messages:[]},{userId:"v",title:"A",messages:[]}],"A",{ownerId:"u"}).length,1));
 test("408 DOCX structure preserves sections",()=>assert.equal(m.buildDocxDocument({title:"T",sections:[{heading:"H"}]}).sections.length,1));
-test("409 XLSX escapes formula-like text",()=>assert.equal(m.buildXlsxWorkbook({sheets:[{name:"S",rows:[["=1+1"]]}]}).sheets[0].rows[0][0],"\\\'=1+1"));
+test("409 XLSX escapes formula-like text",()=>assert.equal(m.buildXlsxWorkbook({sheets:[{name:"S",rows:[["=1+1"]]}]}).sheets[0].rows[0][0],"\'=1+1"));
 test("410 PPTX limits slide count",()=>assert.throws(()=>m.buildPptxDeck({title:"T",slides:[]})));
 test("411 PDF export preserves citations",()=>assert.deepEqual(m.buildPdfDocument({title:"T",pages:[{text:"x",citations:["c"]}]}).pages[0].citations,["c"]));
 test("412 export validator rejects active content",()=>assert.throws(()=>m.validateOfficeExport({format:"pdf",requiresRenderer:"pdf",payload:"<script>x</script>"})));
