@@ -33,15 +33,15 @@ Pass: all workspaces open; no crash or persistent spinner.
 Pass: history obeys the toggle; export/import round-trip works; private content is not sent to telemetry.
 
 ## C. Offline queue and idempotency
-1. Enable history saving and create one harmless test prompt.
-2. Turn on Airplane mode before sending; verify a clear pending-sync message and no claim of a live AI answer.
-3. Close and relaunch while offline; verify the queued item remains.
-4. Restore connectivity; wait for the configured retry window.
-5. Confirm one assistant result at most is attached to the original conversation.
-6. Repeat while opening the app in two tabs/windows where supported; verify the same queue item does not create duplicate assistant messages.
-7. Repeat with backend unavailable; verify exponential retry and no rapid request loop.
+1. Enable history saving and create one harmless test prompt.\n2. Confirm the client persists a queue item and stable idempotency key before the first network send.\n3. Inspect the request in a local test proxy/devtools (do not capture secrets): the first POST and every retry must carry the same `X-Titan-Queue-Id`.
+4. Turn on Airplane mode before sending; verify a clear pending-sync message and no claim of a live AI answer.
+5. Close and relaunch while offline; verify the queued item remains.
+6. Restore connectivity; wait for the configured retry window.
+7. Confirm one assistant result at most is attached to the original conversation.
+8. Repeat while opening the app in two tabs/windows where supported; verify Web Locks prevents parallel replay where available and server idempotency prevents duplicate execution.
+9. Repeat with backend unavailable; verify exponential retry and no rapid request loop.
 
-Pass: one queue ID is reused for retries; same-key/same-payload server retries replay successful responses; different payload under the same key returns HTTP 409; transient 5xx responses are not cached.
+Pass: the queue item is written before first send; one queue ID is reused for the initial POST and all retries; same-key/same-payload retries replay successful responses; different payload under the same key returns HTTP 409; transient 5xx responses are not cached. A lost-response test must simulate server success followed by client connection loss, then confirm retry returns the cached response without a second provider execution.
 
 Note: server idempotency is in-memory and bounded to one running process (10-minute successful-response window, up to 500 keys). It does not guarantee cross-deploy deduplication because Render may restart or run multiple instances. Do not use this as a billing-grade exactly-once guarantee.
 
