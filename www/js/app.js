@@ -2,6 +2,7 @@ import { apiFetch } from "./apiClient.js";
 
 
 import { initViewer } from "./viewer/scene.js";
+import { createProceduralGlb } from "./procedural/textTo3d.js";
 
 // Live Render Backend
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
@@ -246,6 +247,18 @@ generateBtn?.addEventListener("click", async () => {
     });
 
     const data = await response.json().catch(() => ({}));
+
+    if (response.status === 501) {
+      if (genProgressFill) genProgressFill.style.width = "65%";
+      if (genProgressText) genProgressText.textContent = "Building a local procedural 3D model (no AI/API call)...";
+      const localModel = await createProceduralGlb(prompt, selectedStyle, selectedQuality);
+      await viewer.loadModel(localModel.url);
+      updateDownloadState(localModel.url, localModel.filename, true);
+      if (genProgressFill) genProgressFill.style.width = "100%";
+      if (genProgressText) genProgressText.textContent = "Offline procedural model ready · " + localModel.shape;
+      setStatus("OFFLINE PROCEDURAL MODEL READY — THIS IS TEMPLATE GEOMETRY, NOT AI-GENERATED");
+      return;
+    }
 
     if (!response.ok) {
       throw new Error(
