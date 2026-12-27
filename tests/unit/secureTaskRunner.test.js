@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encryptState, decryptState, runBatch } from "../../server/runner/secureTaskRunner.js";
+import { encryptState, decryptState, runBatch, saveEncryptedState } from "../../server/runner/secureTaskRunner.js";
+import { mkdtemp, readdir, mkdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 const KEY = "11".repeat(32);
 
@@ -52,4 +55,14 @@ test("failed handlers retry no more than three times", async () => {
   const result = await runBatch({ tasks: [{ id: 7, handler: "fail", maxAttempts: 99 }], retryBaseMs: 0, handlers: { fail: async () => { attempts++; throw new Error("expected"); } } });
   assert.equal(attempts, 3);
   assert.equal(result.tasks[0].status, "FAILED");
+});
+
+test("encrypted state save removes temporary files when final replacement fails", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "titan-state-write-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const targetDirectory = join(directory, "target-is-a-directory");
+  await mkdir(targetDirectory);
+  await assert.rejects(() => saveEncryptedState(targetDirectory, { tasks: [] }, KEY));
+  const files = await readdir(directory);
+  assert.deepEqual(files, ["target-is-a-directory"]);
 });
