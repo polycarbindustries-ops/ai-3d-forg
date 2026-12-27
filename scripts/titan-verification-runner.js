@@ -82,6 +82,7 @@ async function main() {
 
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
+  const accessHeaders = { "content-type": "application/json", authorization: "Bearer ci-test-owner-access-code-123" };
   const child = spawn(process.execPath, ["server/server.js"], {
     cwd: root,
     env: {
@@ -89,7 +90,8 @@ async function main() {
       PORT: String(port),
       FRONTEND_ORIGIN: "http://localhost",
       TITAN_AI_CALLS_ENABLED: "true",
-      HF_TOKEN: "ci-placeholder-token"
+      HF_TOKEN: "ci-placeholder-token",
+      TITAN_ACCESS_CODE: "ci-test-owner-access-code-123"
     },
     stdio: ["ignore", "pipe", "pipe"]
   });
@@ -116,7 +118,7 @@ async function main() {
 
     const invalidStyle = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: accessHeaders,
       body: JSON.stringify({ inputType: "image", outputStyle: "invalid", prompt: "test" })
     });
     record("Agent plan invalid output style HTTP 400", invalidStyle.status === 400,
@@ -124,7 +126,7 @@ async function main() {
 
     const invalidPrompt = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: accessHeaders,
       body: JSON.stringify({ inputType: "image", outputStyle: "standard", prompt: "   " })
     });
     record("Agent plan blank prompt HTTP 400", invalidPrompt.status === 400,
@@ -132,7 +134,7 @@ async function main() {
 
     const hfLocked = await fetch(`${baseUrl}/api/image-to-3d`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: accessHeaders,
       body: JSON.stringify({ image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nXcAAAAASUVORK5CYII=" })
     });
     const hfBody = await hfLocked.json();
@@ -142,11 +144,40 @@ async function main() {
 
     const malformed = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: accessHeaders,
       body: "{bad-json"
     });
     record("Malformed JSON HTTP 400", malformed.status === 400,
       `received HTTP ${malformed.status}`);
+
+    const unauthenticated = await fetch(`${baseUrl}/api/agent/plan`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ inputType: "image", outputStyle: "standard", prompt: "auth test" })
+    });
+    const unauthenticatedBody = await unauthenticated.json();
+    record("AI routes reject missing owner access code",
+      unauthenticated.status === 401 && unauthenticatedBody.code === "UNAUTHORIZED",
+      `received HTTP ${unauthenticated.status}`);
+
+    const stopUnauthenticated = await fetch(`${baseUrl}/api/stop`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stopped: false })
+    });
+    record("Emergency Stop control requires owner authentication", stopUnauthenticated.status === 401,
+      `received HTTP ${stopUnauthenticated.status}`);
+
+    const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
+      "/api/image-to-3d-textured", "/api/chat", "/api/generate"];
+    const routeChecks = await Promise.all(protectedRoutes.map(async route => {
+      const response = await fetch(`${baseUrl}${route}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      return [401, 429].includes(response.status);
+    }));
+    record("Every AI POST route requires owner access",
+      routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests (401/429)`);
 
     const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
     record("Unknown route HTTP 404", unknown.status === 404,

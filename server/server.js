@@ -11,6 +11,7 @@ import { buildAgentPlan, getAgentPlanHttpStatus } from "./agent/masterAgent.js";
 import { getProviderStatuses, generateProviderReply } from "./ai/providerRegistry.js";
 import { inspectEnvironment, validateStartupEnvironment } from "./config/environment.js";
 import { getHuggingFaceQuotaStatus, reserveHuggingFaceFreeCall } from "./ai/huggingFaceQuotaGuard.js";
+import { createGate } from "./security/gate.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -46,6 +47,15 @@ const MAX_MODEL_SIZE = 100 * 1024 * 1024;
 const MODEL_TTL = 15 * 60 * 1000;
 
 const modelFiles = new Map();
+const gate = createGate(process.env);
+const PROTECTED_AI_ROUTES = new Set([
+  "/api/agent/plan",
+  "/api/agent/generate",
+  "/api/image-to-3d",
+  "/api/image-to-3d-textured",
+  "/api/chat",
+  "/api/generate"
+]);
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -70,7 +80,7 @@ function cors(req, res) {
 
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type"
+    "Content-Type, Authorization"
   );
 
   res.setHeader("Vary", "Origin");
@@ -516,6 +526,27 @@ const server = http.createServer(async (req, res) => {
     req.url,
     `http://${req.headers.host || "localhost"}`
   );
+
+  // Owner-controlled Emergency Stop. Authentication is required to change it.
+  if (req.method === "POST" && url.pathname === "/api/stop") {
+    const auth = gate.authenticate(req);
+    if (!auth.ok) return send(res, auth.status, { success: false, code: auth.code, error: auth.error });
+    try {
+      const body = await readBody(req, 1024);
+      gate.setStopped(body?.stopped !== false);
+    } catch {
+      gate.setStopped(true);
+    }
+    return send(res, 200, { success: true, stopped: gate.isStopped() });
+  }
+
+  // Fail closed: all AI/compute POST routes require the owner access code.
+  if (req.method === "POST" && PROTECTED_AI_ROUTES.has(url.pathname)) {
+    const access = gate.authorize(req);
+    if (!access.ok) {
+      return send(res, access.status, { success: false, code: access.code, error: access.error });
+    }
+  }
 
   // Health check
   if (
