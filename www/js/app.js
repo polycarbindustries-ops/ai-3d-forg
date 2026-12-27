@@ -62,6 +62,10 @@ let imagePreviewUrl = null;
 const viewer = initViewer(viewerContainer);
 window.titanViewer = viewer;
 
+function markViewerModelLoaded() {
+  viewerContainer?.classList.add("has-model");
+}
+
 // Status helper
 function setStatus(message, isError = false) {
   if (!statusEl) return;
@@ -223,6 +227,7 @@ generateBtn?.addEventListener("click", async () => {
   generateBtn.disabled = true;
 
   genProgressWrap?.classList.remove("hidden");
+  genProgressWrap?.classList.remove("is-error");
 
   if (genProgressFill) genProgressFill.style.width = "15%";
 
@@ -253,6 +258,7 @@ generateBtn?.addEventListener("click", async () => {
       if (genProgressText) genProgressText.textContent = "Building a local procedural 3D model (no AI/API call)...";
       const localModel = await createProceduralGlb(prompt, selectedStyle, selectedQuality);
       await viewer.loadModel(localModel.url);
+      markViewerModelLoaded();
       updateDownloadState(localModel.url, localModel.filename, true);
       if (genProgressFill) genProgressFill.style.width = "100%";
       if (genProgressText) genProgressText.textContent = "Offline procedural model ready · " + localModel.shape;
@@ -261,11 +267,13 @@ generateBtn?.addEventListener("click", async () => {
     }
 
     if (!response.ok) {
-      throw new Error(
+      const serverError = new Error(
         data.error ||
         data.message ||
         `Server error (${response.status})`
       );
+      serverError.code = data.code || "";
+      throw serverError;
     }
 
     const modelUrl = data.modelUrl || data.url || data.glbUrl;
@@ -278,6 +286,7 @@ generateBtn?.addEventListener("click", async () => {
       }
 
       await viewer.loadModel(modelUrl);
+      markViewerModelLoaded();
 
       updateDownloadState(
         modelUrl,
@@ -309,11 +318,18 @@ generateBtn?.addEventListener("click", async () => {
   } catch (error) {
     console.error("Text-to-3D error:", error);
 
-    if (genProgressText) {
-      genProgressText.textContent = error.message;
-    }
+    const needsOwnerSetup =
+      error?.code === "ACCESS_CODE_NOT_CONFIGURED" ||
+      /owner access code is not configured/i.test(error?.message || "");
+    const displayError = needsOwnerSetup
+      ? "Server setup required: In Render → Environment, add TITAN_ACCESS_CODE (minimum 16 characters), save and redeploy. Then open AI Chat → Private owner access code, save the same code on this device, and retry. Never put this secret in frontend source or GitHub."
+      : error.message || "An unexpected generation error occurred.";
 
-    setStatus(`TEXT-TO-3D ERROR: ${error.message}`, true);
+    genProgressWrap?.classList.add("is-error");
+    if (genProgressFill) genProgressFill.style.width = "100%";
+    if (genProgressText) genProgressText.textContent = displayError;
+
+    setStatus(`TEXT-TO-3D ERROR: ${displayError}`, true);
 
   } finally {
     generateBtn.disabled = false;
@@ -478,6 +494,7 @@ async function runImageTo3D({
     }
 
     await viewer.loadModel(modelUrl);
+      markViewerModelLoaded();
 
     updateDownloadState(
       modelUrl,
@@ -556,6 +573,7 @@ glbUpload?.addEventListener("change", async (event) => {
         if (Number.isFinite(progress)) setStatus(`LOADING MODEL: ${Math.round(progress * 100)}%`);
       }
     });
+    markViewerModelLoaded();
 
     updateDownloadState(objectUrl, file.name, true);
 
@@ -597,6 +615,7 @@ window.addEventListener("ai3d:agent-model-ready", async (event) => {
     setStatus("AI AGENT: Loading generated 3D model...");
 
     await viewer.loadModel(modelUrl);
+      markViewerModelLoaded();
 
     updateDownloadState(
       modelUrl,

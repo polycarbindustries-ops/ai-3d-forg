@@ -337,3 +337,69 @@ body {
   border-color: var(--border);
   cursor: not-allowed;
 }
+
+
+/* Screenshot audit: mobile field spacing, dark native file control and viewer empty state. */
+.studio-panel > .field-label {
+  margin-top: 5px;
+  margin-bottom: 10px;
+  padding-top: 2px;
+  line-height: 1.55;
+  overflow: visible;
+}
+
+.upload-card input[type="file"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-input);
+  color: var(--text-muted);
+  line-height: 1.5;
+  color-scheme: dark;
+}
+
+.upload-card input[type="file"]::file-selector-button {
+  margin: 0 10px 0 0;
+  padding: 9px 13px;
+  border: 1px solid rgba(84, 168, 255, .38);
+  border-radius: 9px;
+  background: linear-gradient(135deg, #173d68, #123052);
+  color: #eaf4ff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.upload-card input[type="file"]::file-selector-button:hover {
+  background: linear-gradient(135deg, #20558d, #17416b);
+}
+
+.viewer-section .viewer-box { position: relative; isolation: isolate; }
+.viewer-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: rgba(183, 202, 228, .58);
+  font-size: .88rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+.viewer-box.has-model .viewer-placeholder { opacity: 0; visibility: hidden; }
+.viewer-box canvas { position: relative; z-index: 2; }
+.progress-wrap.is-error .progress-bar { outline: 1px solid rgba(248, 113, 113, .5); background: rgba(127, 29, 29, .18); }
+.progress-wrap.is-error .progress-fill { background: linear-gradient(90deg, #b91c1c, #f87171); }
+.progress-wrap.is-error .progress-text { color: #fca5a5; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .studio-panel > .field-label { margin-top: 8px; padding-top: 3px; line-height: 1.6; }
+  .upload-card input[type="file"] { font-size: .78rem; }
+  .viewer-placeholder { font-size: .8rem; padding: 18px; }
+}
