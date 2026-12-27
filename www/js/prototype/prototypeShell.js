@@ -24,6 +24,12 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});
   const active=()=>conversations.find(c=>c.id===activeId);
   const status=t=>{document.getElementById("titanWorkspaceStatus").textContent=t;};
+  if(window.TITAN_API_BASE_URL){
+    fetch(window.TITAN_API_BASE_URL+"/api/providers").then(r=>r.json()).then(data=>{
+      const provider=data.providers?.find(p=>p.id==="gemini");
+      status(provider?.configured?"Live Gemini provider configured ("+provider.model+").":"Gemini key not configured on backend. Chat will use labelled offline demo replies.");
+    }).catch(()=>status("AI backend unavailable. Chat will use labelled offline demo replies."));
+  }
   function persist(){if(!settings.saveHistory)return;try{localStorage.setItem(storeKey,JSON.stringify(storageEnvelope({conversations,projects,activeId,settings})));}catch{status("Local storage is full or unavailable. Export your workspace to keep a copy.");}}
   function renderList(){const root=document.getElementById("titanConversationList");root.replaceChildren();const q=document.getElementById("titanChatSearch").value;const visible=searchConversations(conversations,q);visible.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c.title||"New conversation";b.className="titan-history-item"+(c.id===activeId?" active":"");b.addEventListener("click",()=>{activeId=c.id;render();persist();});root.append(b);});if(!visible.length){const p=document.createElement("p");p.className="titan-demo-note";p.textContent="No matching conversations.";root.append(p);}}
   function renderProjects(){const select=document.getElementById("titanProjectSelect");select.replaceChildren();const none=document.createElement("option");none.value="";none.textContent="No project";select.append(none);projects.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;select.append(o);});select.value=active()?.projectId||"";}
@@ -48,7 +54,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
         const response=await fetch(apiBase+"/api/chat",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({messages:c.messages.slice(-20).map(m=>({role:m.role,content:m.content}))})
+          body:JSON.stringify({messages:c.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")).slice(-20).map(m=>({role:m.role,content:m.content}))})
         });
         const result=await response.json().catch(()=>({}));
         if(!response.ok)throw new Error(result.error||"AI provider unavailable");
