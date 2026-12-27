@@ -80,6 +80,11 @@ export async function apiFetch(url, options = {}) {
   if (code) headers.set("Authorization", "Bearer " + code);
 
   let lastError;
+  if (requestOptions.signal?.aborted) {
+    const error = new Error("Request was aborted.");
+    error.name = "AbortError";
+    throw error;
+  }
   for (let attempt = 0; attempt <= retryLimit; attempt += 1) {
     const controller = new AbortController();
     const externalSignal = requestOptions.signal;
@@ -133,5 +138,5 @@ export const API_CLIENT_POLICY = Object.freeze({
   maxGetRetries: MAX_GET_RETRIES,
   mutatingRequestRetries: 0,
   retriesOnlyFor: "GET",
-  authSource: "environment-configured owner code stored locally; never embedded in source"
+  authSource: "user-supplied owner code; backend validates against an environment secret; no secret embedded in source"
 });
