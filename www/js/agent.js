@@ -282,6 +282,16 @@ function renderResearchReport(research) {
       ${errorHTML}
     </section>
   `;
+
+  const summaryPanel = container.querySelector(".agent-research-summary");
+  if (summaryPanel) {
+    requestAnimationFrame(() => {
+      summaryPanel.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "nearest"
+      });
+    });
+  }
 }
 
 async function createAgentPlan() {
