@@ -663,6 +663,7 @@ const server = http.createServer(async (req, res) => {
 
       return send(res, statusCode, {
         ...plan,
+        advisories: getAdvisories(process.env, 20),
         decisionPolicy: "advisory-only",
         autoApply: false
       });
@@ -785,7 +786,6 @@ const server = http.createServer(async (req, res) => {
         success: validation.ok,
         configuration: validation.diagnostics,
         errors: validation.errors,
-        advisories: getAdvisories(process.env, 20),
         decisionPolicy: "advisory-only",
         autoApply: false
       });
