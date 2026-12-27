@@ -72,7 +72,7 @@ test("Unavailable Render remains pending after bounded retries without throwing"
   assert.equal(result.status, "pending");
   assert.equal(result.ready, false);
   assert.equal(result.attemptsUsed, 3);
-  assert.equal(calls, 21); // seven endpoints attempted on all three retries
+  assert.equal(calls, 27); // nine endpoints attempted on all three retries
 });
 
 test("CORS mismatch prevents verified status", async () => {
@@ -146,7 +146,7 @@ test("Agent and Chat route probes recognize missing server configuration as pend
     pagesUrl: "https://pages.test/",
     frontendOrigin: "https://pages.test",
     fetchImpl: async (url, options = {}) => {
-      if (url.endsWith("/api/agent/plan") || (url.endsWith("/api/chat") && options.method === "POST")) {
+      if (url.endsWith("/api/agent/plan") || (url.endsWith("/api/chat") && options.method === "POST") || url.endsWith("/api/advisories")) {
         return response(503, { success: false, code: "ACCESS_CODE_NOT_CONFIGURED", error: "Owner access code is not configured." });
       }
       return readyFetch(url, options);
