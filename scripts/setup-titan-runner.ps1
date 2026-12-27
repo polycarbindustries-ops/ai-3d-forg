@@ -22,7 +22,7 @@ $env:TITAN_RUNNER_KEY = $key
 Write-Host "Adding safe validation tasks..."
 node server/runner/enqueue.js repo.unit-tests "Run full repository unit tests"
 if ($LASTEXITCODE -ne 0) { throw "Could not enqueue unit tests." }
-node server/runner/enqueue.js repo.build "Run production Vite build"
+node server/runner/enqueue.js repo.build "Run production Vite build" 1
 if ($LASTEXITCODE -ne 0) { throw "Could not enqueue production build." }
 
 Write-Host "Running the validation batch..."
