@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
 import { loadEncryptedState, saveEncryptedState, runBatch } from "./secureTaskRunner.js";
 import { approvedHandlers } from "./handlers.js";
+import { createSerialQueue } from "./serialQueue.js";
 
 const sleep = ms => new Promise(resolveSleep => setTimeout(resolveSleep, ms));
 const statePath = resolve(process.env.TITAN_RUNNER_STATE ?? ".titan-runner/state.enc");
@@ -61,6 +62,7 @@ async function cycle() {
     await writeHealth("idle", { total: state.tasks.length, passed: state.tasks.filter(t=>t.status==="PASSED").length, failed: state.tasks.filter(t=>t.status==="FAILED").length, blocked: state.tasks.filter(t=>t.status==="BLOCKED").length });
     return state;
   }
+  const persistUpdate = createSerialQueue();
   const result = await runBatch({
     tasks: state.tasks,
     handlers: approvedHandlers,
@@ -68,8 +70,10 @@ async function cycle() {
     onUpdate: async updated => {
       const index = state.tasks.findIndex(task => task.id === updated.id);
       if (index >= 0) state.tasks[index] = updated;
-      await saveEncryptedState(statePath, state, secret);
-      await writeHealth("working", { currentTask: updated.id, currentStatus: updated.status, total: state.tasks.length });
+      await persistUpdate(async () => {
+        await saveEncryptedState(statePath, structuredClone(state), secret);
+        await writeHealth("working", { currentTask: updated.id, currentStatus: updated.status, total: state.tasks.length });
+      });
     }
   });
   state.tasks = result.tasks;
