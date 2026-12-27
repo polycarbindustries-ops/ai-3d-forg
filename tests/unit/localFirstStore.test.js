@@ -7,7 +7,7 @@ test("local cache evicts least-recently-used entries first",()=>{
     {id:"new",bytes:40,lastUsedAt:30},
     {id:"old",bytes:40,lastUsedAt:10},
     {id:"middle",bytes:40,lastUsedAt:20}
-  ],70,120);
+  ],30,120);
   assert.deepEqual(plan.evict,["old"]);
   assert.equal(plan.canFit,true);
   assert.equal(plan.remainingBytes,80);
