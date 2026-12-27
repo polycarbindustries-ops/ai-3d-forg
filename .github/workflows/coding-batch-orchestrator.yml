@@ -1,14 +1,14 @@
-name: TITAN 100-task batch orchestrator validation
+name: TITAN dependency-aware batch runner validation
 on:
   push:
-    branches: [titan-v50/coding-batch-orchestrator, titan-v50/task-10-batch-planner]
+    branches: [titan-v50/coding-batch-orchestrator, titan-v50/task-10-batch-planner, titan-v50/dependency-aware-20-task-runner]
     paths:
       - 'server/runner/**'
       - 'tests/unit/**'
       - 'docs/TITAN_100_TASK_CODING_BATCH_ORCHESTRATOR.md'
       - '.github/workflows/coding-batch-orchestrator.yml'
   pull_request:
-    branches: [titan-v50/coding-runtime-sandbox-integration]
+    branches: [titan-v50/coding-runtime-sandbox-integration, titan-v50/task-10-batch-planner]
     paths:
       - 'server/runner/**'
       - 'tests/unit/**'
