@@ -1,6 +1,6 @@
 # TITAN BRAIN V50 — 200-task Android prototype execution track
 
-Status: four sequential 50-task implementation batches; draft branches only. Free-only. No paid APIs, secrets, production deployment, main merge, or external account actions.
+Status: five sequential 50-task implementation batches; draft branches only. Batch 135 focused/full regression and web builds passed; Android APK packaging pending. Free-only. No paid APIs, secrets, production deployment, main merge, or external account actions.
 
 ## Execution rule
 Create code in an isolated draft branch. Run focused tests, full unit regression, and production build. If all pass, mark the batch TESTS_PASSED_REVIEW_REQUIRED and retain it in the draft integration chain. If tests fail, fix and rerun (maximum three bounded attempts). A pass does not authorize merging to main or production deployment. "Execute" here means run the validated prototype workflow in CI/local mock mode, not launch a persistent autonomous worker or call a paid AI provider.
@@ -20,6 +20,9 @@ Integrate existing Three.js viewer, GLB/GLTF validation, touch controls, scene s
 
 ## Batch 134 — Agent and research prototype (50)
 Agent task preview, dependency visualization, mock execution, queue/progress/status, retry/block handling, audit report, public-source research UI contracts, document analysis fixtures, cited-source rendering contracts, privacy and consent boundaries, tests. No persistent worker or real external model calls.
+
+## Batch 135 — Local Files & Privacy (50)
+Bounded local file intake, extension/MIME checks, safe filename handling, text/Markdown/CSV/JSON preview, word/line/paragraph counts, excerpt caps, image preview with object-URL cleanup, PDF metadata-only handling, local text export, file batch/size limits, privacy boundaries, 50 focused tests, full regression, Vite and Android web builds. No uploads or provider calls.
 
 ## Acceptance gates
 Each 50-task batch requires focused tests + full unit regression + Vite build. Android packaging requires the Android workflow to pass. Physical device install, touch behavior, storage permissions, and real-device performance require user testing. A CI pass is not a phone test.
