@@ -110,6 +110,17 @@ function updateDownloadState(url, filename, objectUrl = false) {
 }
 
 window.titanDownloadModel = updateDownloadState;
+viewerContainer?.addEventListener("webglcontextlost",event=>{
+  event.preventDefault();
+  try{viewer?.dispose?.();}catch{}
+  viewer=createViewerFallback(new Error("WebGL context was lost. Reload the app to restore 3D preview."));
+  window.titanViewer=viewer;
+  viewerContainer.classList.add("viewer-unavailable");
+  const placeholder=viewerContainer.querySelector(".viewer-placeholder");
+  if(placeholder)placeholder.textContent=viewer.reason;
+  updateDownloadState(null,"",false);
+  setStatus("3D PREVIEW PAUSED — LOW MEMORY OR GRAPHICS RESET. RELOAD TO RECOVER.",true);
+});
 async function restoreCachedModelPreview(){
   if(!viewer?.available||typeof viewer.loadModel!=="function")return;
   try{
