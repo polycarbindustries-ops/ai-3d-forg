@@ -96,14 +96,27 @@ export function createAdapterGateway({ adapter, timeoutMs = DEFAULT_TIMEOUT_MS, 
       const abortFromCaller = () => controller.abort(externalSignal?.reason);
       if (externalSignal?.aborted) abortFromCaller();
       else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
-      const timer = setTimeout(() => controller.abort(new Error("Adapter timeout")), timeoutMs);
+      let timer;
+      let abortListener;
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort(new Error("Adapter timeout"));
+          reject(Object.assign(new Error("Adapter timeout"), { name: "TimeoutError" }));
+        }, timeoutMs);
+      });
+      const cancelled = new Promise((_, reject) => {
+        abortListener = () => reject(Object.assign(new Error("Adapter cancelled"), { name: "AbortError" }));
+        if (controller.signal.aborted) abortListener();
+        else controller.signal.addEventListener("abort", abortListener, { once: true });
+      });
       try {
-        const proposal = await adapter.propose(input, { signal: controller.signal });
+        const proposal = await Promise.race([Promise.resolve().then(() => adapter.propose(input, { signal: controller.signal })), timeout, cancelled]);
         const serialized = JSON.stringify(proposal);
         if (Buffer.byteLength(serialized ?? "", "utf8") > maxOutputBytes) throw new Error("Adapter output exceeds configured byte limit");
         return validateModelProposal(proposal);
       } finally {
         clearTimeout(timer);
+        controller.signal.removeEventListener("abort", abortListener);
         externalSignal?.removeEventListener("abort", abortFromCaller);
       }
     }
