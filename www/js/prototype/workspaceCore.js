@@ -1,4 +1,4 @@
-export const WORKSPACE_ROUTES = Object.freeze(["dashboard","chat","studio","agents","files"]);
+export const WORKSPACE_ROUTES = Object.freeze(["dashboard","chat","council","studio","agents","files"]);
 export const TASK_STATES = Object.freeze(["queued","running","passed","failed","blocked"]);
 export function normalizeText(value, maxLength=4000) {
   if (typeof value !== "string") return "";
