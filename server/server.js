@@ -13,6 +13,7 @@ import { inspectEnvironment, validateStartupEnvironment } from "./config/environ
 import { getHuggingFaceQuotaStatus, reserveHuggingFaceFreeCall } from "./ai/huggingFaceQuotaGuard.js";
 import { createGate } from "./security/gate.js";
 import { getAdvisories, normalizeExternalAdvisory, recordAdvisory } from "./ai/advisory.js";
+import { fetchHuggingFaceFile, validateHuggingFaceFileUrl } from "./ai/huggingFaceFileUrl.js";
 
 const PORT = process.env.PORT || 3000;
 
