@@ -1,0 +1,191 @@
+{
+  "program": "TITAN BRAIN V50",
+  "queueVersion": 2,
+  "totalTasks": 10000,
+  "totalBatches": 1000,
+  "batchSize": 10,
+  "maxConcurrentTasks": 10,
+  "maxRetriesPerTask": 3,
+  "retryPolicy": "Exponential backoff; stop after 3 attempts and mark BLOCKED with diagnostics.",
+  "executionState": "PLANNED_NOT_RUNNING",
+  "truth": "Manifests are planning records, not evidence of execution. A persistent secure runner must claim tasks and publish run IDs and test evidence.",
+  "paidSpendUsd": 0,
+  "externalApiCalls": "Disabled unless separately approved and securely configured.",
+  "branchPolicy": "Isolated draft branches only.",
+  "mainMerge": "Fresh owner approval required.",
+  "productionDeployment": "Fresh owner approval required.",
+  "shards": [
+    "docs/task-queue-10000/TASKS_01_OF_10.json",
+    "docs/task-queue-10000/TASKS_02_OF_10.json",
+    "docs/task-queue-10000/TASKS_03_OF_10.json",
+    "docs/task-queue-10000/TASKS_04_OF_10.json",
+    "docs/task-queue-10000/TASKS_05_OF_10.json",
+    "docs/task-queue-10000/TASKS_06_OF_10.json",
+    "docs/task-queue-10000/TASKS_07_OF_10.json",
+    "docs/task-queue-10000/TASKS_08_OF_10.json",
+    "docs/task-queue-10000/TASKS_09_OF_10.json",
+    "docs/task-queue-10000/TASKS_10_OF_10.json"
+  ],
+  "domains": [
+    {
+      "id": "WS-001",
+      "name": "Core AI & model orchestration",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-002",
+      "name": "Chat & collaboration",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-003",
+      "name": "Identity & account",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-004",
+      "name": "Memory & personalization",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-005",
+      "name": "Files & documents",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-006",
+      "name": "Knowledge & research",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-007",
+      "name": "Retrieval & long context",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-008",
+      "name": "Web & browser research",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-009",
+      "name": "Coding agent",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-010",
+      "name": "App & website builder",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-011",
+      "name": "Mobile development",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-012",
+      "name": "3D creation",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-013",
+      "name": "Games & simulation",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-014",
+      "name": "Image intelligence",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-015",
+      "name": "Video intelligence",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-016",
+      "name": "Audio & voice",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-017",
+      "name": "Film & media production",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-018",
+      "name": "Education & learning",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-019",
+      "name": "Science & research",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-020",
+      "name": "Healthcare information",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-021",
+      "name": "Law & policy research",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-022",
+      "name": "Business operations",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-023",
+      "name": "Finance & markets research",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-024",
+      "name": "Geopolitical intelligence",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-025",
+      "name": "Human opportunity intelligence",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-026",
+      "name": "Communication & productivity",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-027",
+      "name": "Connectors & integrations",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-028",
+      "name": "Security engineering",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-029",
+      "name": "Privacy & governance",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-030",
+      "name": "Reliability & infrastructure",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-031",
+      "name": "Evaluation & quality",
+      "capabilities": 10
+    },
+    {
+      "id": "WS-032",
+      "name": "Growth & ecosystem",
+      "capabilities": 10
+    }
+  ]
+}

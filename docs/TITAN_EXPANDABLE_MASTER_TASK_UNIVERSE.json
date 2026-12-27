@@ -1,0 +1,1235 @@
+{
+  "program": "TITAN BRAIN V50 Expandable Master Task Universe",
+  "version": 1,
+  "scope": "Continuously expanding finite actionable backlog; not literal infinity",
+  "priorQueue": {
+    "range": "495-1494",
+    "manifest": "docs/TITAN_TASKS_495_1494_1000_TASK_QUEUE_2026-12-27.json",
+    "state": "PLANNED_NOT_RUNNING"
+  },
+  "workstreamCount": 32,
+  "capabilityCount": 320,
+  "lifecycleGateCount": 10,
+  "expansion": {
+    "intake": "discover gaps from requirements, tests, user feedback, security reviews, dependency updates, standards and new capabilities",
+    "deduplicate": true,
+    "prioritize": [
+      "safety and security blockers",
+      "critical product dependencies",
+      "user-visible core workflows",
+      "reliability and data integrity",
+      "advanced capabilities",
+      "optimization"
+    ],
+    "taskStates": [
+      "DISCOVERED",
+      "PLANNED",
+      "READY",
+      "RUNNING",
+      "BLOCKED",
+      "FAILED",
+      "PASSED",
+      "INTEGRATION_READY",
+      "INTEGRATED",
+      "RETIRED"
+    ],
+    "noFalseCompletion": true
+  },
+  "execution": {
+    "batchSize": 10,
+    "maxConcurrency": 10,
+    "maxRetries": 3,
+    "backoff": "exponential",
+    "zeroPaidSpend": true,
+    "externalAPIs": "disabled without explicit approval and secure configuration",
+    "isolatedBranchesOnly": true,
+    "mainMergeRequiresFreshApproval": true,
+    "productionDeploymentRequiresFreshApproval": true
+  },
+  "streams": [
+    {
+      "id": "WS-001",
+      "domain": "Core AI & model orchestration",
+      "capabilities": [
+        "model registry",
+        "model routing",
+        "context management",
+        "tool calling",
+        "structured outputs",
+        "fallback routing",
+        "quality evaluation",
+        "latency optimization",
+        "cost governance",
+        "provider compliance"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-002",
+      "domain": "Chat & collaboration",
+      "capabilities": [
+        "streaming conversations",
+        "conversation search",
+        "message edit and regenerate",
+        "project workspaces",
+        "shared sessions",
+        "accessibility",
+        "multilingual UX",
+        "notifications",
+        "export and import",
+        "offline recovery"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-003",
+      "domain": "Identity & account",
+      "capabilities": [
+        "authentication",
+        "session lifecycle",
+        "account recovery",
+        "roles and teams",
+        "organization tenancy",
+        "consent records",
+        "account deletion",
+        "age-aware safety",
+        "identity audit",
+        "abuse prevention"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-004",
+      "domain": "Memory & personalization",
+      "capabilities": [
+        "explicit memory controls",
+        "memory provenance",
+        "memory retrieval",
+        "memory correction",
+        "memory expiry",
+        "user profiles",
+        "project memory",
+        "privacy filters",
+        "memory evaluation",
+        "memory portability"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-005",
+      "domain": "Files & documents",
+      "capabilities": [
+        "secure intake",
+        "PDF parsing",
+        "DOCX parsing",
+        "XLSX parsing",
+        "PPTX parsing",
+        "OCR",
+        "tables and forms",
+        "archive inspection",
+        "metadata extraction",
+        "retention and deletion"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-006",
+      "domain": "Knowledge & research",
+      "capabilities": [
+        "source discovery",
+        "source licensing",
+        "claim extraction",
+        "evidence linking",
+        "entity resolution",
+        "knowledge graphs",
+        "contradiction analysis",
+        "citation grounding",
+        "research synthesis",
+        "freshness monitoring"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-007",
+      "domain": "Retrieval & long context",
+      "capabilities": [
+        "lexical retrieval",
+        "vector retrieval",
+        "hybrid ranking",
+        "reranking",
+        "context compression",
+        "document maps",
+        "long-context QA",
+        "citation spans",
+        "retrieval evaluation",
+        "staleness handling"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-008",
+      "domain": "Web & browser research",
+      "capabilities": [
+        "query planning",
+        "search adapters",
+        "page extraction",
+        "browser sessions",
+        "source comparison",
+        "fact checking",
+        "deep research plans",
+        "research reports",
+        "site policy compliance",
+        "web change detection"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-009",
+      "domain": "Coding agent",
+      "capabilities": [
+        "repository indexing",
+        "code planning",
+        "multi-file editing",
+        "patch generation",
+        "test authoring",
+        "debugging",
+        "refactoring",
+        "dependency review",
+        "secure sandbox",
+        "code review"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-010",
+      "domain": "App & website builder",
+      "capabilities": [
+        "requirements to app",
+        "UI generation",
+        "backend generation",
+        "database schema",
+        "authentication integration",
+        "API generation",
+        "live preview",
+        "version snapshots",
+        "deployment packaging",
+        "accessibility audits"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-011",
+      "domain": "Mobile development",
+      "capabilities": [
+        "Android app generation",
+        "iOS app generation",
+        "Capacitor integration",
+        "device permissions",
+        "offline-first data",
+        "push notification design",
+        "mobile testing",
+        "app signing workflow",
+        "store compliance",
+        "mobile security"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-012",
+      "domain": "3D creation",
+      "capabilities": [
+        "scene graph",
+        "mesh generation",
+        "materials",
+        "lighting",
+        "rigging",
+        "animation",
+        "physics",
+        "render pipeline",
+        "3D asset provenance",
+        "3D export"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-013",
+      "domain": "Games & simulation",
+      "capabilities": [
+        "game design",
+        "world generation",
+        "character systems",
+        "physics simulation",
+        "AI NPCs",
+        "level design",
+        "asset pipeline",
+        "performance profiling",
+        "multiplayer architecture",
+        "game testing"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-014",
+      "domain": "Image intelligence",
+      "capabilities": [
+        "image understanding",
+        "visual search",
+        "image editing",
+        "image generation",
+        "style consistency",
+        "OCR integration",
+        "image safety",
+        "image provenance",
+        "quality evaluation",
+        "batch processing"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-015",
+      "domain": "Video intelligence",
+      "capabilities": [
+        "video ingestion",
+        "shot detection",
+        "scene understanding",
+        "timeline extraction",
+        "subtitle generation",
+        "storyboard analysis",
+        "video editing",
+        "render orchestration",
+        "rights tracking",
+        "quality evaluation"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-016",
+      "domain": "Audio & voice",
+      "capabilities": [
+        "speech recognition",
+        "speech synthesis",
+        "speaker diarization",
+        "turn taking",
+        "noise handling",
+        "voice safety",
+        "audio understanding",
+        "music metadata",
+        "subtitle alignment",
+        "latency evaluation"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-017",
+      "domain": "Film & media production",
+      "capabilities": [
+        "script analysis",
+        "scene breakdown",
+        "production scheduling",
+        "budget modeling",
+        "casting evidence",
+        "consent and licensing",
+        "continuity tracking",
+        "post-production",
+        "distribution analysis",
+        "performance scenarios"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-018",
+      "domain": "Education & learning",
+      "capabilities": [
+        "curriculum mapping",
+        "skill taxonomy",
+        "lesson generation",
+        "tutoring",
+        "assessment",
+        "learning analytics",
+        "accessibility",
+        "credential evidence",
+        "misconception detection",
+        "learning pathway evaluation"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-019",
+      "domain": "Science & research",
+      "capabilities": [
+        "paper discovery",
+        "method extraction",
+        "dataset provenance",
+        "experiment planning",
+        "reproducibility",
+        "statistical review",
+        "peer evidence",
+        "citation networks",
+        "research integrity",
+        "knowledge updates"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-020",
+      "domain": "Healthcare information",
+      "capabilities": [
+        "medical literature",
+        "record summarization",
+        "terminology mapping",
+        "clinical workflow support",
+        "privacy boundaries",
+        "source quality",
+        "uncertainty display",
+        "human review",
+        "safety evaluation",
+        "regulatory boundaries"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-021",
+      "domain": "Law & policy research",
+      "capabilities": [
+        "legislation discovery",
+        "case law indexing",
+        "jurisdiction mapping",
+        "policy comparison",
+        "citation validation",
+        "document chronology",
+        "contract issue spotting",
+        "human legal review",
+        "privacy",
+        "change monitoring"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-022",
+      "domain": "Business operations",
+      "capabilities": [
+        "process mapping",
+        "workflow automation",
+        "inventory analysis",
+        "procurement support",
+        "CRM integration",
+        "document operations",
+        "quality management",
+        "customer support",
+        "audit trails",
+        "business analytics"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-023",
+      "domain": "Finance & markets research",
+      "capabilities": [
+        "issuer fundamentals",
+        "financial statements",
+        "corporate actions",
+        "market data provenance",
+        "supply chains",
+        "macro policy",
+        "scenario analysis",
+        "forecast backtesting",
+        "risk reporting",
+        "market abuse safeguards"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-024",
+      "domain": "Geopolitical intelligence",
+      "capabilities": [
+        "country profiles",
+        "policy monitoring",
+        "trade restrictions",
+        "sanctions compliance",
+        "conflict context",
+        "supply chain exposure",
+        "public statement tracking",
+        "scenario uncertainty",
+        "source triangulation",
+        "human review"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-025",
+      "domain": "Human opportunity intelligence",
+      "capabilities": [
+        "skills mapping",
+        "occupation pathways",
+        "education access",
+        "local context",
+        "resource constraints",
+        "opportunity discovery",
+        "fairness evaluation",
+        "uncertainty communication",
+        "consent boundaries",
+        "outcome calibration"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-026",
+      "domain": "Communication & productivity",
+      "capabilities": [
+        "email drafting",
+        "calendar assistance",
+        "meeting summaries",
+        "task management",
+        "spreadsheet workflows",
+        "presentation generation",
+        "document collaboration",
+        "approval flows",
+        "connector audit",
+        "productivity metrics"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-027",
+      "domain": "Connectors & integrations",
+      "capabilities": [
+        "MCP registry",
+        "OAuth lifecycle",
+        "least privilege scopes",
+        "connector sandbox",
+        "sync cursors",
+        "webhooks",
+        "rate limiting",
+        "data mapping",
+        "revocation",
+        "integration tests"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-028",
+      "domain": "Security engineering",
+      "capabilities": [
+        "threat modeling",
+        "zero trust",
+        "secrets hygiene",
+        "sandbox isolation",
+        "dependency security",
+        "supply chain integrity",
+        "API protection",
+        "audit logging",
+        "incident response",
+        "penetration test planning"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-029",
+      "domain": "Privacy & governance",
+      "capabilities": [
+        "data classification",
+        "purpose limitation",
+        "consent management",
+        "retention policy",
+        "deletion verification",
+        "data residency",
+        "privacy impact review",
+        "model governance",
+        "transparency",
+        "compliance evidence"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-030",
+      "domain": "Reliability & infrastructure",
+      "capabilities": [
+        "service health",
+        "queue workers",
+        "autoscaling policy",
+        "observability",
+        "tracing",
+        "backup recovery",
+        "disaster recovery",
+        "performance tests",
+        "capacity planning",
+        "release engineering"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-031",
+      "domain": "Evaluation & quality",
+      "capabilities": [
+        "unit testing",
+        "integration testing",
+        "end-to-end testing",
+        "model benchmarks",
+        "red teaming",
+        "bias evaluation",
+        "calibration",
+        "regression detection",
+        "human evaluation",
+        "acceptance certification"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    },
+    {
+      "id": "WS-032",
+      "domain": "Growth & ecosystem",
+      "capabilities": [
+        "documentation",
+        "developer onboarding",
+        "community research",
+        "ethical promotion",
+        "feedback intake",
+        "support analytics",
+        "localization",
+        "public roadmap",
+        "adoption measurement",
+        "anti-spam controls"
+      ],
+      "lifecycleGates": [
+        "discover requirements and risks",
+        "define contracts and architecture",
+        "implement minimal working capability",
+        "add negative and edge-case tests",
+        "add integration and end-to-end tests",
+        "secure privacy and abuse review",
+        "instrument observability and audit",
+        "evaluate performance and quality",
+        "document limitations and operations",
+        "run release acceptance and integration review"
+      ],
+      "taskExpansionRule": "Create a distinct task for each capability × lifecycle gate only when it is independently actionable; deduplicate shared infrastructure and enforce dependencies.",
+      "acceptance": [
+        "working implementation",
+        "focused tests",
+        "integration tests",
+        "repository regression/build",
+        "security and privacy review",
+        "evidence and limitations"
+      ]
+    }
+  ]
+}

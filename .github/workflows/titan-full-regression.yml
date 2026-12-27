@@ -1,0 +1,17 @@
+name: TITAN Full Regression Tasks 174-194
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+jobs:
+  full-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build

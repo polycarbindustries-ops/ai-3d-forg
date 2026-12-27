@@ -1,0 +1,5 @@
+// Task 235: Track source provenance, timestamps, coverage and usage rights for market facts.
+// Evidence contract only; calculations and predictions must be validated separately.
+const REQUIRED_FIELDS=["instrument","source","sourceTimestamp","retrievedAt","fieldCoverage","licenseStatus"];const MAX_BYTES=1048576;
+export function validateTask235Input(input){const errors=[];if(!input||typeof input!=="object"||Array.isArray(input))return {ok:false,taskId:235,errors:["input must be an object"]};for(const k of REQUIRED_FIELDS)if(!(k in input))errors.push(`missing required field: ${k}`);let encoded;try{encoded=JSON.stringify(input)}catch{errors.push("input must be JSON serializable")}if(encoded&&Buffer.byteLength(encoded,"utf8")>MAX_BYTES)errors.push("input exceeds 1 MiB");if(input.externalCalls===true||input.paidSpend===true||input.productionWrites===true)errors.push("external calls, paid spend and production writes are disabled");return {ok:errors.length===0,taskId:235,errors,policy:{externalCalls:false,paidSpend:false,productionWrites:false,requiresSourceProvenance:true}}}
+export const TASK_235_REQUIRED_FIELDS=Object.freeze([...REQUIRED_FIELDS]);

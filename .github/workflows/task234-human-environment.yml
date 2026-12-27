@@ -1,0 +1,16 @@
+name: TITAN Task 234 Validation
+on:
+  push:
+    branches: [titan-v50/task-234-human-environment-intelligence-core]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/task234.test.js
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
