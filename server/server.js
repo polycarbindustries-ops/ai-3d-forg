@@ -10,6 +10,7 @@ import path from "node:path";
 import { buildAgentPlan, getAgentPlanHttpStatus } from "./agent/masterAgent.js";
 import { getProviderStatuses, generateProviderReply } from "./ai/providerRegistry.js";
 import { inspectEnvironment, validateStartupEnvironment } from "./config/environment.js";
+import { getHuggingFaceQuotaStatus, reserveHuggingFaceFreeCall } from "./ai/huggingFaceQuotaGuard.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -322,19 +323,25 @@ function buildModelUrl(req, modelId) {
 }
 
 // Only quota and rate-limit errors trigger fallback.
-function isQuotaOrSwitchableError(errorMessage = "") {
-  const msg = String(errorMessage).toLowerCase();
+function isQuotaOrSwitchableError(error) {
+  const messages = [
+    error?.message,
+    error?.code,
+    error?.name,
+    error?.details,
+    error?.response?.status,
+    error?.status
+  ].filter(value => value !== undefined && value !== null).join(" ").toLowerCase();
 
   return (
-    msg.includes("zerogpu") ||
-    msg.includes("quota") ||
-    msg.includes("runs limit") ||
-    msg.includes("rate limit") ||
-    msg.includes("too many requests")
+    error?.status === 429 ||
+    error?.status === 503 ||
+    /zerogpu|quota|runs? limit|rate.?limit|too many requests|resource exhausted|capacity|queue full/.test(messages)
   );
 }
 
 async function generateShapeModel(imageBlob, req) {
+  reserveHuggingFaceFreeCall();
   const client = await Client.connect(HF_SPACE, {
     hf_token: process.env.HF_TOKEN,
     token: process.env.HF_TOKEN
@@ -389,6 +396,7 @@ async function generateShapeModel(imageBlob, req) {
 }
 
 async function generateTexturedModel(imageBlob, req) {
+  reserveHuggingFaceFreeCall();
   const client = await Client.connect(HF_TEXTURED_SPACE, {
     hf_token: process.env.HF_TOKEN,
     token: process.env.HF_TOKEN
@@ -460,7 +468,7 @@ async function generateWithAutoFallback(
       `Textured engine (${HF_TEXTURED_SPACE}) failed: ${errMsg}`
     );
 
-    if (!isQuotaOrSwitchableError(errMsg)) {
+    if (!isQuotaOrSwitchableError(texturedError)) {
       throw texturedError;
     }
 
@@ -519,6 +527,7 @@ const server = http.createServer(async (req, res) => {
       space: HF_SPACE,
       texturedSpace: HF_TEXTURED_SPACE,
       autoFallback: true,
+      huggingFace3DQuota: getHuggingFaceQuotaStatus(),
       mode: "image-to-3d",
       status: "running",
       configuration: inspectEnvironment(),
@@ -724,6 +733,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, {
         success: true,
         providers: getProviderStatuses(),
+        huggingFace3DQuota: getHuggingFaceQuotaStatus(),
         storage: { mode: "device-local", persistentServerDatabase: false },
         worker: { mode: "manual-process", persistent: false }
       });
@@ -771,7 +781,7 @@ const server = http.createServer(async (req, res) => {
     const statusCode =
       errorMessage === "Invalid JSON request body." ? 400 :
       errorMessage.includes("Maximum request size exceeded") ? 413 :
-      500;
+      error.status || 500;
 
     return send(res, statusCode, {
       success: false,
