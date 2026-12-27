@@ -1,0 +1,43 @@
+name: TITAN Non-Blocking Auto Continue
+
+on:
+  workflow_run:
+    workflows:
+      - TITAN Full Regression Tasks 174-194
+      - Build Android APK
+      - Deploy AI 3D FORGE
+    types: [completed]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: titan-auto-continue-main
+  cancel-in-progress: false
+
+jobs:
+  advance-queue:
+    name: Inspect queue and advance one eligible task
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test orchestrator policy
+        run: node --test tests/unit/titanAutoContinue.test.js
+      - name: Monitor and advance queue without waiting
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TITAN_RENDER_BASE_URL: https://ai-3d-forg.onrender.com
+        run: node scripts/titan-auto-continue.js
