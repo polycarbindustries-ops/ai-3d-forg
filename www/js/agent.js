@@ -442,11 +442,15 @@ async function request3DGeneration(endpoint, imageData) {
   }
 
   if (!response.ok || !data.success) {
-    throw new Error(
+    const error = new Error(
       data.message ||
       data.error ||
       `Generation failed with HTTP ${response.status}.`
     );
+    error.code = data.code || "GENERATION_REQUEST_FAILED";
+    error.advisory = data.advisory || null;
+    error.advisories = Array.isArray(data.advisories) ? data.advisories : [];
+    throw error;
   }
 
   const modelUrl = data.modelUrl || data.url || data.glbUrl;
@@ -555,6 +559,7 @@ async function generateAgentModel() {
     `;
   } catch (error) {
     console.error("Agent generation error:", error);
+    renderAgentAdvisories(error.advisories || (error.advisory ? [error.advisory] : []));
 
     result.textContent =
       `Generation failed: ${error.message || "Unknown error."}`;
