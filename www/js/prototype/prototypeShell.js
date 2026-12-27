@@ -223,7 +223,6 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
       if(activeId===conversationId)render();
       persist();
     }
-    }
   });
   document.getElementById("titanNewChat").addEventListener("click",newChat);
   document.getElementById("titanChatSearch").addEventListener("input",renderList);
