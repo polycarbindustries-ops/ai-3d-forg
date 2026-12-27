@@ -12,9 +12,9 @@ test("381 appends validated messages",()=>assert.equal(c.appendMessage(conv,{id:
 test("381 rejects duplicate message ids",()=>assert.throws(()=>c.appendMessage(conv,{id:"m1",role:"user",content:"dup"})));
 test("382 creates ordered stream events",()=>assert.equal(c.createStreamEvent({streamId:"s",sequence:1,type:"delta",payload:{text:"a"}}).sequence,1));
 test("383 cancels running streams",()=>assert.equal(c.cancelStream({streamId:"s",status:"running"}).status,"cancelled"));
-test("384 paginates history",()=>assert.equal(c.paginateHistory([{id:"a"},{id:"b"},{id:"c"}],{limit:2}).items.length,2));
+test("384 paginates history and rejects unknown cursors",()=>{assert.equal(c.paginateHistory([{id:"a"},{id:"b"},{id:"c"}],{limit:2}).items.length,2);assert.throws(()=>c.paginateHistory([{id:"a"}],{cursor:"missing"}));});
 test("385 searches chat history",()=>assert.equal(c.searchChatHistory([conv],"hello").length,1));
-test("386 edits user messages with version history",()=>assert.equal(c.editMessageVersion(conv,"m1","Edited").messages[0].version,2));
+test("386 edits user messages and preserves prior versions",()=>{const edited=c.editMessageVersion(conv,"m1","Edited");assert.equal(edited.messages[0].version,2);assert.equal(edited.messages[0].versions[0].content,"Hi");});
 test("386 refuses editing assistant messages",()=>assert.throws(()=>c.editMessageVersion(conv,"m2","No")));
 test("386 builds regeneration request from prior user prompt",()=>assert.equal(c.buildRegenerationRequest(conv,"m2").prompt,"Hi"));
 test("387 validates private projects by default",()=>assert.equal(c.validateProject({id:"p",name:"Project"}).visibility,"private"));
