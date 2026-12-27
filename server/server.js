@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { buildAgentPlan, getAgentPlanHttpStatus } from "./agent/masterAgent.js";
 import { getProviderStatuses, generateProviderReply } from "./ai/providerRegistry.js";
+import { inspectEnvironment, validateStartupEnvironment } from "./config/environment.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -519,7 +520,9 @@ const server = http.createServer(async (req, res) => {
       texturedSpace: HF_TEXTURED_SPACE,
       autoFallback: true,
       mode: "image-to-3d",
-      status: "running"
+      status: "running",
+      configuration: inspectEnvironment(),
+      configurationWarnings: validateStartupEnvironment().errors
     });
   }
 
@@ -706,6 +709,16 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, output);
     }
 
+    // Safe configuration diagnostics: names/status only, never secret values.
+    if (req.method === "GET" && url.pathname === "/api/config") {
+      const validation = validateStartupEnvironment();
+      return send(res, validation.ok ? 200 : 503, {
+        success: validation.ok,
+        configuration: validation.diagnostics,
+        errors: validation.errors
+      });
+    }
+
     // Provider readiness: exposes capabilities only, never credentials.
     if (req.method === "GET" && url.pathname === "/api/providers") {
       return send(res, 200, {
@@ -768,6 +781,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+const startupValidation = validateStartupEnvironment();
+if (!startupValidation.ok) {
+  console.error("Environment configuration warnings:", startupValidation.errors.join(" "));
+}
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Shape Space: ${HF_SPACE}`);

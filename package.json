@@ -15,7 +15,9 @@
     "runner:once": "node server/runner/worker.js --once",
     "runner:enqueue": "node server/runner/enqueue.js",
     "check:android-web": "npm run build:android && node scripts/check-android-web-build.js",
-    "test:android-pilot": "node --test tests/unit/androidMobilePilot.test.js"
+    "test:android-pilot": "node --test tests/unit/androidMobilePilot.test.js",
+    "test:ci": "node --test tests/unit/*.test.js",
+    "verify:runner": "node scripts/titan-verification-runner.js"
   },
   "dependencies": {
     "@capacitor/android": "9.2.1",

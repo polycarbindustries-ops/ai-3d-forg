@@ -1,0 +1,52 @@
+name: TITAN V50 Automated Verification Runner
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: titan-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verification:
+    name: Syntax, API and frontend regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run automated syntax, route and UI checks
+        run: npm run verify:runner
+
+      - name: Run unit regression suite
+        run: npm run test:ci
+
+      - name: Build production frontend
+        run: npm run build
+
+      - name: Build Android web bundle
+        run: npm run build:android
+
+      - name: Publish pass/fail summary
+        if: always()
+        run: |
+          echo "## TITAN V50 verification" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Syntax/import and frontend checks: see runner output" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Backend route smoke tests: see runner output" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Unit tests and web builds: see preceding steps" >> "$GITHUB_STEP_SUMMARY"

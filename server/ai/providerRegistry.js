@@ -42,13 +42,13 @@ export function getProviderStatuses(env = process.env) {
   return PROVIDERS.map(provider => {
     const configured = Boolean(env[provider.envKey] &&
       (!provider.accountEnvKey || env[provider.accountEnvKey]));
-    const enabled = env.TITAN_AI_CALLS_ENABLED === "true";
+    const enabled = false;
     return {
       id: provider.id,
       label: provider.label,
       configured,
       enabled: configured && enabled,
-      mode: !configured ? "not-configured" : enabled ? "configured-not-yet-tested" : "disabled-by-cost-guard",
+      mode: !configured ? "not-configured" : "disabled-by-zero-spend-policy",
       model: env[provider.id.toUpperCase() + "_MODEL"] || provider.defaultModel,
       credentialLocation: "server-environment"
     };
@@ -117,9 +117,9 @@ function extractCohereText(payload) {
 }
 
 export async function generateProviderReply(body, env = process.env, fetchImpl = fetch) {
-  if (env.TITAN_AI_CALLS_ENABLED !== "true") {
-    throw safeError("Live provider calls are disabled by the zero-spend safety switch.", "PROVIDER_CALLS_DISABLED", 503);
-  }
+  // Permanent zero-spend lock: environment variables cannot enable billable calls.
+  // Provider adapters remain dormant until a verified free-quota gate is implemented.
+  throw safeError("Live provider calls are locked until a verified free-tier quota guard is available.", "PROVIDER_CALLS_DISABLED", 503);
   const normalized = normalizeProviderChat(body);
   if (!normalized.ok) throw safeError(normalized.error, "INVALID_CHAT_REQUEST", 400);
 
