@@ -7,7 +7,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { buildAgentPlan } from "./agent/masterAgent.js";
+import { buildAgentPlan, getAgentPlanHttpStatus } from "./agent/masterAgent.js";
 import { getProviderStatuses, generateProviderReply } from "./ai/providerRegistry.js";
 
 const PORT = process.env.PORT || 3000;
@@ -610,10 +610,7 @@ const server = http.createServer(async (req, res) => {
         prompt
       });
 
-      const statusCode =
-        plan.status === "invalid-input" ? 400 :
-        plan.status === "engine-unavailable" ? 503 :
-        200;
+      const statusCode = getAgentPlanHttpStatus(plan);
 
       return send(res, statusCode, plan);
     }
@@ -758,8 +755,12 @@ const server = http.createServer(async (req, res) => {
 
     const errorMessage =
       error.message || "Backend request failed.";
+    const statusCode =
+      errorMessage === "Invalid JSON request body." ? 400 :
+      errorMessage.includes("Maximum request size exceeded") ? 413 :
+      500;
 
-    return send(res, 502, {
+    return send(res, statusCode, {
       success: false,
       error: errorMessage,
       message: errorMessage
