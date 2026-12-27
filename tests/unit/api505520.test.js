@@ -1,0 +1,18 @@
+import test from "node:test";import assert from "node:assert/strict";import * as a from "../../server/integration/api505520.js";
+test("505 registers bounded routes",()=>assert.throws(()=>a.registerApiRoute({id:"x",method:"POST",path:"/x",handlerId:"h",bodyLimit:999999999})));
+test("506 request must match route",()=>assert.throws(()=>a.validateApiRequest({method:"GET",path:"/bad",route:{method:"GET",path:"/x",bodyLimit:100}})));
+test("507 response envelope exposes status",()=>assert.equal(a.responseEnvelope({requestId:"request_1234",status:201}).ok,true));
+test("508 maps auth errors",()=>assert.equal(a.mapApiError({code:"UNAUTHORIZED"}).status,401));
+test("509 creates request correlation",()=>assert.ok(a.createCorrelationContext().requestId));
+test("510 idempotency detects same request",()=>assert.equal(a.resolveIdempotency({key:"k",bodyHash:"h",path:"/x",method:"POST",status:"complete",response:{ok:true}},{key:"k",bodyHash:"h",path:"/x",method:"POST"}).action,"replay"));
+test("511 idempotency rejects key reuse with changed body",()=>assert.equal(a.resolveIdempotency({key:"k",bodyHash:"h"},{key:"k",bodyHash:"x",path:"/x",method:"POST"}).action,"conflict"));
+test("512 cursor roundtrip",()=>assert.equal(a.decodePageCursor(a.encodePageCursor({id:"x",createdAt:"2026-01-01"})).id,"x"));
+test("513 cursor rejects malformed data",()=>assert.throws(()=>a.decodePageCursor("bad")));
+test("514 API version allowlist",()=>assert.equal(a.validateApiVersion("v2").supported,false));
+test("515 auth context defaults anonymous",()=>assert.equal(a.createAuthContext().authenticated,false));
+test("516 request context includes auth boundary",()=>assert.equal(a.createRequestContext({requestId:"r"}).auth.anonymous,true));
+test("517 middleware plan fails closed",()=>assert.equal(a.buildMiddlewarePlan().failClosed,true));
+test("518 body limit enforcement",()=>assert.equal(a.enforceBodyLimit(101,100).allowed,false));
+test("519 content type normalization",()=>assert.equal(a.validateContentType("application/json; charset=utf-8").allowed,true));
+test("520 stream events are SSE encoded",()=>assert.match(a.encodeStreamEvent({id:"s",sequence:1,type:"delta",data:"x"}),/event: delta/));
+test("520 security headers deny framing",()=>assert.equal(a.buildSecurityHeaders()["X-Frame-Options"],"DENY"));
