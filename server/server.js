@@ -494,9 +494,12 @@ async function generateWithAutoFallback(
       const shapeMsg =
         shapeError?.message || String(shapeError);
 
-      throw new Error(
+      const combinedError = new Error(
         `Both engines failed. Textured: ${errMsg} | Standard: ${shapeMsg}`
       );
+      combinedError.code = shapeError?.code || texturedError?.code || "HF_BOTH_ENGINES_FAILED";
+      combinedError.status = shapeError?.status || texturedError?.status || 502;
+      throw combinedError;
     }
   }
 }
