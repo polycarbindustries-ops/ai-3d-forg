@@ -322,7 +322,7 @@ generateBtn?.addEventListener("click", async () => {
       error?.code === "ACCESS_CODE_NOT_CONFIGURED" ||
       /owner access code is not configured/i.test(error?.message || "");
     const displayError = needsOwnerSetup
-      ? "Server setup required: In Render → Environment, add TITAN_ACCESS_CODE (minimum 16 characters), save and redeploy. Then enter the same code in the app when prompted. Never put this secret in frontend source or GitHub."
+      ? "Server setup required: In Render → Environment, add TITAN_ACCESS_CODE (minimum 16 characters), save and redeploy. Then open AI Chat → Private owner access code, save the same code on this device, and retry. Never put this secret in frontend source or GitHub."
       : error.message || "An unexpected generation error occurred.";
 
     genProgressWrap?.classList.add("is-error");
