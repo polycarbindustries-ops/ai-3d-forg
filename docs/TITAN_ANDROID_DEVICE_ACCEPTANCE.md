@@ -33,7 +33,9 @@ Pass: all workspaces open; no crash or persistent spinner.
 Pass: history obeys the toggle; export/import round-trip works; private content is not sent to telemetry.
 
 ## C. Offline queue and idempotency
-1. Enable history saving and create one harmless test prompt.\n2. Confirm the client persists a queue item and stable idempotency key before the first network send.\n3. Inspect the request in a local test proxy/devtools (do not capture secrets): the first POST and every retry must carry the same `X-Titan-Queue-Id`.
+1. Enable history saving and create one harmless test prompt.
+2. Confirm the client persists a queue item and stable idempotency key before the first network send.
+3. Inspect the request in a local test proxy/devtools (do not capture secrets): the first POST and every retry must carry the same `X-Titan-Queue-Id`.
 4. Turn on Airplane mode before sending; verify a clear pending-sync message and no claim of a live AI answer.
 5. Close and relaunch while offline; verify the queued item remains.
 6. Restore connectivity; wait for the configured retry window.
