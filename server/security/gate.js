@@ -32,7 +32,7 @@ export function createGate(env = process.env, now = () => Date.now()) {
   }
 
   function authenticate(req) {
-    const expected = typeof env.TITAN_ACCESS_CODE === "string" ? env.TITAN_ACCESS_CODE : "";
+    const expected = typeof env.TITAN_ACCESS_CODE === "string" ? env.TITAN_ACCESS_CODE.trim() : "";
     if (expected.length < MIN_CODE_LENGTH) {
       return deny(503, "ACCESS_CODE_NOT_CONFIGURED",
         "Owner access code is not configured on the server.");
