@@ -1,0 +1,24 @@
+name: TITAN prototype batch 131 validation
+on:
+  push:
+    branches: [titan-v50/prototype-batch-131-app-shell]
+  pull_request:
+    branches: [titan-v50/android-mobile-pilot-50]
+permissions:
+  contents: read
+concurrency:
+  group: titan-prototype-131-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prototype-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
+      - run: npm run build:android
