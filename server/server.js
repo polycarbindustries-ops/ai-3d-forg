@@ -1,6 +1,6 @@
 
 import http from "node:http";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { Client } from "@gradio/client";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -15,6 +15,7 @@ import { createGate } from "./security/gate.js";
 import { buildCorsHeaders, isProtectedRoute } from "./security/httpPolicy.js";
 import { getAdvisories, normalizeExternalAdvisory, recordAdvisory } from "./ai/advisory.js";
 import { fetchHuggingFaceFile } from "./ai/huggingFaceFileUrl.js";
+import { createIdempotencyRegistry } from "./security/idempotency.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -51,6 +52,7 @@ const MODEL_TTL = 15 * 60 * 1000;
 
 const modelFiles = new Map();
 const gate = createGate(process.env);
+const chatIdempotency = createIdempotencyRegistry({ttlMs:10*60*1000,maxEntries:500});
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -784,34 +786,44 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Real Gemini chat. The API key is read only from server environment.
+    // Chat idempotency is scoped to authenticated owner requests and process lifetime.
     if (req.method === "POST" && url.pathname === "/api/chat") {
       const body = await readBody(req, 64 * 1024);
-      try {
-        const output = await generateProviderReply(body, process.env);
-        return send(res, 200, { success: true, ...output });
-      } catch (error) {
-        const status = error.code === "PROVIDER_NOT_CONFIGURED" ? 503 :
-          error.code === "INVALID_CHAT_REQUEST" ? 400 :
-          error.status || 502;
-        const advisory = error.advisory || recordAdvisory({
-          source: "provider-registry",
-          severity: "warning",
-          code: error.code || "CHAT_PROVIDER_ADVISORY",
-          title: "AI provider response",
-          message: error.message || "AI provider request was not executed.",
-          suggestion: "Review this provider response manually. No provider suggestion is automatically applied."
-        });
-        return send(res, status, {
-          success: false,
-          code: error.code || "CHAT_PROVIDER_ERROR",
-          error: error.message || "AI chat request failed.",
-          advisory,
-          advisories: error.advisories || getAdvisories(process.env, 20),
-          decisionPolicy: "advisory-only",
-          applied: false
-        });
-      }
+      const rawKey = req.headers["x-titan-queue-id"];
+      const key = Array.isArray(rawKey) ? rawKey[0] : rawKey;
+      const fingerprint = createHash("sha256").update(JSON.stringify(body)).digest("hex");
+      const operation = async () => {
+        try {
+          const output = await generateProviderReply(body, process.env);
+          return { status: 200, body: { success: true, ...output } };
+        } catch (error) {
+          const status = error.code === "PROVIDER_NOT_CONFIGURED" ? 503 :
+            error.code === "INVALID_CHAT_REQUEST" ? 400 :
+            error.status || 502;
+          const advisory = error.advisory || recordAdvisory({
+            source: "provider-registry",
+            severity: "warning",
+            code: error.code || "CHAT_PROVIDER_ADVISORY",
+            title: "AI provider response",
+            message: error.message || "AI provider request was not executed.",
+            suggestion: "Review this provider response manually. No provider suggestion is automatically applied."
+          });
+          return {
+            status,
+            body: {
+              success: false,
+              code: error.code || "CHAT_PROVIDER_ERROR",
+              error: error.message || "AI chat request failed.",
+              advisory,
+              advisories: error.advisories || getAdvisories(process.env, 20),
+              decisionPolicy: "advisory-only",
+              applied: false
+            }
+          };
+        }
+      };
+      const {result,replayed}=await chatIdempotency.run(key,fingerprint,operation);
+      return send(res,result.status,{...result.body,idempotentReplay:replayed});
     }
 
     // Text-to-3D unavailable
