@@ -12,7 +12,11 @@
 - A private 32-byte key in TITAN_RUNNER_KEY (64 hex characters or base64 encoding of exactly 32 bytes). Generate locally with a trusted password manager or openssl rand -hex 32; never commit it or paste it into chat.
 - Writable local disk for .titan-runner/. Back up the encrypted state file securely.
 
-## Run locally
+## Run locally (Windows)
+1. From the repository root, run PowerShell: `./scripts/setup-titan-runner.ps1`. It checks Node.js 22+, installs dependencies, creates a private per-user runner key if missing, enqueues a unit-test task followed by a build task, and runs that smoke batch. The key is not printed or committed.
+2. To keep polling afterward, open a new PowerShell session and run `npm run runner:worker`.
+
+## Run locally (manual)
 1. Set TITAN_RUNNER_KEY in your local shell environment.
 2. Add an approved validation task:
    node server/runner/enqueue.js repo.unit-tests "Run complete unit test suite"
