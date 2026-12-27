@@ -5,22 +5,32 @@ import { getHuggingFaceQuotaStatus, reserveHuggingFaceFreeCall } from "../../ser
 test("HF calls stay locked when quota verification is absent", () => {
   const env = { HF_TOKEN: "configured-token" };
   assert.equal(getHuggingFaceQuotaStatus(env).enabled, false);
+  assert.equal(getHuggingFaceQuotaStatus(env).freeQuotaVerified, false);
   assert.equal(getHuggingFaceQuotaStatus(env).mode, "locked-unverified-free-quota");
   assert.throws(() => reserveHuggingFaceFreeCall(env), error => error.status === 503);
 });
 
-test("HF free quota requires a verified flag and a positive integer count", () => {
-  assert.equal(getHuggingFaceQuotaStatus({ HF_TOKEN: "x", HF_FREE_QUOTA_VERIFIED: "true", HF_FREE_QUOTA_REMAINING: "0" }).enabled, false);
-  assert.equal(getHuggingFaceQuotaStatus({ HF_TOKEN: "x", HF_FREE_QUOTA_VERIFIED: "true", HF_FREE_QUOTA_REMAINING: "-1" }).enabled, false);
-  assert.equal(getHuggingFaceQuotaStatus({ HF_TOKEN: "x", HF_FREE_QUOTA_VERIFIED: "true", HF_FREE_QUOTA_REMAINING: "2" }).enabled, true);
+test("environment flags and positive counts are claims, not independent quota proof", () => {
+  const env = { HF_TOKEN: "x", HF_FREE_QUOTA_VERIFIED: "true", HF_FREE_QUOTA_REMAINING: "200" };
+  const status = getHuggingFaceQuotaStatus(env);
+  assert.equal(status.enabled, false);
+  assert.equal(status.freeQuotaVerified, false);
+  assert.equal(status.freeQuotaClaimed, true);
+  assert.equal(status.declaredRemainingCalls, 200);
+  assert.equal(status.remainingCalls, 0);
+  assert.equal(status.mode, "locked-independent-verification-required");
+  assert.throws(() => reserveHuggingFaceFreeCall(env), error =>
+    error.code === "HF_FREE_QUOTA_LOCKED" && error.status === 503);
 });
 
-test("each HF call reserves one free call and cannot exceed the configured count", () => {
-  const env = { HF_TOKEN: "x", HF_FREE_QUOTA_VERIFIED: "true", HF_FREE_QUOTA_REMAINING: "2" };
-  assert.equal(reserveHuggingFaceFreeCall(env).remainingCalls, 1);
-  assert.equal(reserveHuggingFaceFreeCall(env).remainingCalls, 0);
-  assert.throws(() => reserveHuggingFaceFreeCall(env), error => error.code === "HF_FREE_QUOTA_LOCKED" && error.status === 503);
-  assert.equal(getHuggingFaceQuotaStatus(env).mode, "free-quota-exhausted");
+test("invalid quota counts never enable HF generation", () => {
+  for (const remaining of ["0", "-1", "1.5", "not-a-number"]) {
+    assert.equal(getHuggingFaceQuotaStatus({
+      HF_TOKEN: "x",
+      HF_FREE_QUOTA_VERIFIED: "true",
+      HF_FREE_QUOTA_REMAINING: remaining
+    }).enabled, false);
+  }
 });
 
 test("missing HF token never attempts generation", () => {

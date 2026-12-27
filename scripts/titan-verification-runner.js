@@ -76,6 +76,13 @@ async function main() {
   record("Frontend entry and AI Chat source", chatVisibleSource,
     "index.html, prototypeShell.js and agent.js located; chat UI markers checked");
 
+  const chatUi = frontend["www/js/prototype/prototypeShell.js"];
+  record("Chat uses owner-authenticated API helper and advisory UI",
+    chatUi.includes('apiFetch(apiBase+"/api/chat"') &&
+    chatUi.includes("renderAdvisories") &&
+    !chatUi.includes("Gemini connected through secure backend"),
+    "chat requests use apiFetch; provider messages render as review-only advisories");
+
   const agentUi = frontend["www/js/agent.js"];
   record("Research report renderer", agentUi.length > 0 && agentUi.includes("renderResearchReport"),
     "agent.js contains renderResearchReport");
@@ -91,6 +98,8 @@ async function main() {
       FRONTEND_ORIGIN: "http://localhost",
       TITAN_AI_CALLS_ENABLED: "true",
       HF_TOKEN: "ci-placeholder-token",
+      HF_FREE_QUOTA_VERIFIED: "true",
+      HF_FREE_QUOTA_REMAINING: "99",
       TITAN_ACCESS_CODE: "ci-test-owner-access-code-123"
     },
     stdio: ["ignore", "pipe", "pipe"]
@@ -113,7 +122,7 @@ async function main() {
       "provider live calls must remain disabled in CI");
     record("Hugging Face quota lock", providersResponse.status === 200 &&
       providersBody.huggingFace3DQuota?.enabled === false &&
-      providersBody.huggingFace3DQuota?.mode === "locked-unverified-free-quota",
+      providersBody.huggingFace3DQuota?.mode === "locked-independent-verification-required",
       "configured HF token without verified free quota must remain blocked");
 
     const invalidStyle = await fetch(`${baseUrl}/api/agent/plan`, {
@@ -150,6 +159,64 @@ async function main() {
     record("Malformed JSON HTTP 400", malformed.status === 400,
       `received HTTP ${malformed.status}`);
 
+    const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
+    record("Unknown route HTTP 404", unknown.status === 404,
+      `received HTTP ${unknown.status}`);
+
+    const hfClaimAttempt = await fetch(`${baseUrl}/api/image-to-3d`, {
+      method: "POST",
+      headers: accessHeaders,
+      body: JSON.stringify({ image: "data:image/png;base64,aGVsbG8=" })
+    });
+    const hfClaimBody = await hfClaimAttempt.json();
+    record("HF env quota claims cannot enable provider calls",
+      hfClaimAttempt.status === 503 && hfClaimBody.code === "HF_FREE_QUOTA_LOCKED" &&
+      hfClaimBody.advisory?.decision === "advisory-only",
+      `HTTP ${hfClaimAttempt.status}; declared 99 calls remain locked`);
+
+    const advisoryChat = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST",
+      headers: accessHeaders,
+      body: JSON.stringify({ messages: [{ role: "user", content: "CI provider advisory test" }] })
+    });
+    const advisoryChatBody = await advisoryChat.json();
+    record("Chat provider response is structured advisory-only",
+      advisoryChat.status === 503 &&
+      advisoryChatBody.decisionPolicy === "advisory-only" &&
+      advisoryChatBody.applied === false &&
+      advisoryChatBody.advisory?.decision === "advisory-only",
+      `HTTP ${advisoryChat.status}; no live provider execution`);
+
+    const advisoryRead = await fetch(`${baseUrl}/api/advisories`);
+    const advisoryReadBody = await advisoryRead.json();
+    record("Advisory endpoint is non-blocking and read-only", advisoryRead.status === 200 &&
+      advisoryReadBody.decisionPolicy === "advisory-only" && advisoryReadBody.autoApply === false,
+      `HTTP ${advisoryRead.status}; advisory-only policy`);
+
+    const advisoryWrite = await fetch(`${baseUrl}/api/advisories`, {
+      method: "POST",
+      headers: accessHeaders,
+      body: JSON.stringify({
+        source: "gemini",
+        severity: "warning",
+        code: "CI_ADVISORY_TEST",
+        title: "CI advisory",
+        message: "This is a test suggestion.",
+        suggestion: "Review manually; never apply automatically."
+      })
+    });
+    const advisoryWriteBody = await advisoryWrite.json();
+    record("External provider suggestions are stored as unapplied advisories",
+      advisoryWrite.status === 201 && advisoryWriteBody.applied === false &&
+      advisoryWriteBody.decision === "advisory-only",
+      `HTTP ${advisoryWrite.status}`);
+
+    const configResponse = await fetch(`${baseUrl}/api/config`);
+    const configBody = await configResponse.json();
+    const leaked = JSON.stringify(configBody).includes("test-secret");
+    const policyOk = configBody.decisionPolicy === "advisory-only" && configBody.autoApply === false;
+    record("Safe configuration diagnostics", [200, 503].includes(configResponse.status) && !leaked && policyOk,
+      `HTTP ${configResponse.status}; no test secret leaked; advisory-only`);
     const unauthenticated = await fetch(`${baseUrl}/api/agent/plan`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -167,7 +234,7 @@ async function main() {
       `received HTTP ${stopUnauthenticated.status}`);
 
     const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
-      "/api/image-to-3d-textured", "/api/chat", "/api/generate"];
+      "/api/image-to-3d-textured", "/api/chat", "/api/generate", "/api/advisories"];
     const routeChecks = await Promise.all(protectedRoutes.map(async route => {
       const response = await fetch(`${baseUrl}${route}`, {
         method: "POST",
@@ -179,15 +246,6 @@ async function main() {
     record("Every AI POST route requires owner access",
       routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests (401/429)`);
 
-    const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
-    record("Unknown route HTTP 404", unknown.status === 404,
-      `received HTTP ${unknown.status}`);
-
-    const configResponse = await fetch(`${baseUrl}/api/config`);
-    const configBody = await configResponse.json();
-    const leaked = JSON.stringify(configBody).includes("test-secret");
-    record("Safe configuration diagnostics", [200, 503].includes(configResponse.status) && !leaked,
-      `HTTP ${configResponse.status}; no test secret leaked`);
   } catch (error) {
     record("Backend HTTP smoke suite", false, error.message);
     console.error(serverLogs.slice(-4000));

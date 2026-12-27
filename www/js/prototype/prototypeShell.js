@@ -1,4 +1,4 @@
-import {setAccessCode,getAccessCode} from "../apiClient.js";
+import {apiFetch,setAccessCode,getAccessCode} from "../apiClient.js";
 import {initStudioWorkspace} from "./studioIntegration.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
@@ -14,11 +14,16 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   const home=document.createElement("section");home.id="titanDashboard";home.className="card titan-workspace-card";
   home.innerHTML='<h2>TITAN BRAIN V50</h2><p>Your unified AI creation workspace.</p><div class="titan-status-grid"><div><strong>AI Chat</strong><span>Local workspace and history</span></div><div><strong>3D Studio</strong><span>Existing viewer and upload tools</span></div><div><strong>AI Agents</strong><span>Bounded local mock tasks and public-source review</span></div><div><strong>Files</strong><span>Local file preview</span></div></div><p class="titan-demo-note">Local demo mode: no paid API, no cloud AI calls, and no automatic external actions.</p>';
   const chat=document.createElement("section");chat.id="titanChat";chat.className="card titan-workspace-card hidden";
-  chat.innerHTML='<div class="titan-chat-heading"><div><span class="titan-dashboard-kicker">YOUR AI WORKSPACE</span><h2>AI Chat</h2><p>Local chat history and offline demo mode. Live provider calls are locked by the zero-spend policy.</p></div><button id="titanNewChat" type="button" class="pill-btn">＋ New chat</button></div><div class="titan-chat-layout"><aside class="titan-chat-sidebar"><input id="titanChatSearch" type="search" placeholder="Search conversations" aria-label="Search chat history"><div id="titanConversationList" class="titan-conversation-list" aria-label="Conversation history"></div><button id="titanCreateProject" type="button" class="pill-btn">＋ New project</button><select id="titanProjectSelect" aria-label="Assign project"><option value="">No project</option></select><button id="titanRenameChat" type="button" class="pill-btn">Rename chat</button><button id="titanExport" type="button" class="pill-btn">Export workspace</button><label class="pill-btn titan-import-label">Import workspace<input id="titanImport" type="file" accept="application/json" hidden></label></aside><div class="titan-chat-main"><div id="titanChatHistory" class="titan-chat-history" aria-live="polite" aria-relevant="additions text"></div><form id="titanChatForm" class="titan-chat-form"><textarea id="titanChatInput" rows="3" maxlength="4000" placeholder="Message TITAN... (Enter to send, Shift+Enter for new line)" required></textarea><div class="titan-composer-footer"><span>Gemini connected through secure backend</span><button type="submit" class="primary-action-btn">Send ↑</button></div></form><p id="titanWorkspaceStatus" class="titan-demo-note" role="status" aria-live="polite">Checking AI provider connection…</p></div></div>';
+  chat.innerHTML='<div class="titan-chat-heading"><div><span class="titan-dashboard-kicker">YOUR AI WORKSPACE</span><h2>AI Chat</h2><p>Local chat history and offline demo mode. Live provider calls are locked by the zero-spend policy.</p></div><button id="titanNewChat" type="button" class="pill-btn">＋ New chat</button></div><div class="titan-chat-layout"><aside class="titan-chat-sidebar"><input id="titanChatSearch" type="search" placeholder="Search conversations" aria-label="Search chat history"><div id="titanConversationList" class="titan-conversation-list" aria-label="Conversation history"></div><button id="titanCreateProject" type="button" class="pill-btn">＋ New project</button><select id="titanProjectSelect" aria-label="Assign project"><option value="">No project</option></select><button id="titanRenameChat" type="button" class="pill-btn">Rename chat</button><button id="titanExport" type="button" class="pill-btn">Export workspace</button><label class="pill-btn titan-import-label">Import workspace<input id="titanImport" type="file" accept="application/json" hidden></label></aside><div class="titan-chat-main"><div id="titanChatHistory" class="titan-chat-history" aria-live="polite" aria-relevant="additions text"></div><form id="titanChatForm" class="titan-chat-form"><textarea id="titanChatInput" rows="3" maxlength="4000" placeholder="Message TITAN... (Enter to send, Shift+Enter for new line)" required></textarea><div class="titan-composer-footer"><span>Provider diagnostics · live calls remain locked by zero-spend policy</span><button type="submit" class="primary-action-btn">Send ↑</button></div></form><p id="titanWorkspaceStatus" class="titan-demo-note" role="status" aria-live="polite">Checking provider advisories…</p></div></div>';
   const accessForm=document.createElement("form");
   accessForm.className="titan-access";
   accessForm.innerHTML='<label for="titanAccessCode">Private owner access code</label><input id="titanAccessCode" type="password" minlength="16" maxlength="256" autocomplete="current-password" placeholder="Enter server access code" required><button type="submit" class="pill-btn">Save access code</button><button id="titanClearAccessCode" type="button" class="pill-btn">Clear</button><span id="titanAccessStatus" role="status" aria-live="polite"></span>';
   chat.querySelector(".titan-chat-heading").after(accessForm);
+  const advisoryPanel=document.createElement("section");
+  advisoryPanel.id="titanAdvisoryPanel";
+  advisoryPanel.className="titan-advisory-panel";
+  advisoryPanel.innerHTML='<div class="titan-advisory-heading"><h3>Advisory / Suggestions</h3><span>Review only · never auto-applied</span></div><div id="titanAdvisoryList" aria-live="polite"><p class="titan-demo-note">Loading provider review status…</p></div>';
+  accessForm.after(advisoryPanel);
   const accessInput=accessForm.querySelector("#titanAccessCode");
   accessInput.value=getAccessCode();
   accessForm.addEventListener("submit",event=>{
@@ -43,11 +48,28 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});
   const active=()=>conversations.find(c=>c.id===activeId);
   const status=t=>{document.getElementById("titanWorkspaceStatus").textContent=t;};
+  function renderAdvisories(items){
+    const root=document.getElementById("titanAdvisoryList");
+    if(!root)return;
+    root.replaceChildren();
+    const list=Array.isArray(items)?items.slice(0,30):[];
+    if(!list.length){const empty=document.createElement("p");empty.className="titan-demo-note";empty.textContent="No advisory records available.";root.append(empty);return;}
+    list.forEach(item=>{
+      const card=document.createElement("article");card.className="titan-advisory-item";
+      const heading=document.createElement("strong");heading.textContent=String(item.title||"Advisory / Suggestion");
+      const meta=document.createElement("small");meta.textContent=[item.source||"system",item.severity||"info",item.code||"ADVISORY"].join(" · ");
+      const message=document.createElement("p");message.textContent=String(item.message||"");
+      const suggestion=document.createElement("p");suggestion.textContent="Suggestion: "+String(item.suggestion||"Review manually.");
+      const decision=document.createElement("small");decision.textContent="Decision: advisory-only · Applied: no";
+      card.append(heading,meta,message,suggestion,decision);root.append(card);
+    });
+  }
   if(window.TITAN_API_BASE_URL){
     fetch(window.TITAN_API_BASE_URL+"/api/providers").then(r=>r.json()).then(data=>{
+      renderAdvisories(data.advisories||[]);
       const provider=data.providers?.find(p=>p.id==="gemini");
-      status(provider?.configured?"Gemini credential detected ("+provider.model+"), but live calls are disabled by the zero-spend policy.":"Gemini key not configured. Chat will use labelled offline demo replies.");
-    }).catch(()=>status("AI backend unavailable. Chat will use labelled offline demo replies."));
+      status(provider?.configured?"Gemini server credential detected; authentication/free quota are unverified. No live call is made.":"Gemini is not configured. Chat remains in labelled offline demo mode.");
+    }).catch(()=>status("AI backend unavailable. Advisory status could not be loaded; offline demo mode remains available."));
   }
   function persist(){if(!settings.saveHistory)return;try{localStorage.setItem(storeKey,JSON.stringify(storageEnvelope({conversations,projects,activeId,settings})));}catch{status("Local storage is full or unavailable. Export your workspace to keep a copy.");}}
   function renderList(){const root=document.getElementById("titanConversationList");root.replaceChildren();const q=document.getElementById("titanChatSearch").value;const visible=searchConversations(conversations,q);visible.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c.title||"New conversation";b.className="titan-history-item"+(c.id===activeId?" active":"");b.addEventListener("click",()=>{activeId=c.id;render();persist();});root.append(b);});if(!visible.length){const p=document.createElement("p");p.className="titan-demo-note";p.textContent="No matching conversations.";root.append(p);}}
@@ -71,12 +93,13 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
     const apiBase=window.TITAN_API_BASE_URL;
     if(apiBase){
       try{
-        const response=await fetch(apiBase+"/api/chat",{
+        const response=await apiFetch(apiBase+"/api/chat",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
           body:JSON.stringify({messages:c.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")).slice(-20).map(m=>({role:m.role,content:m.content}))})
         });
         const result=await response.json().catch(()=>({}));
+        if(result.advisories||result.advisory)renderAdvisories(result.advisories||[result.advisory]);
         if(!response.ok)throw new Error(result.error||"AI provider unavailable");
         c=appendMessage(active(),"assistant",result.text);
         conversations=conversations.map(x=>x.id===activeId?c:x);

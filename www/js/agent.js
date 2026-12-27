@@ -102,6 +102,10 @@ function createAgentUI() {
     </div>
 
     <div id="agentResearchReport" class="status-text" aria-live="polite"></div>
+    <section id="agentAdvisories" class="titan-advisory-panel" aria-live="polite">
+      <div class="titan-advisory-heading"><h3>Advisory / Suggestions</h3><span>Review only · never auto-applied</span></div>
+      <div id="agentAdvisoryList"><p class="status-text">Advisories appear after the plan check.</p></div>
+    </section>
   `;
 
   const main = document.querySelector(".main-content");
@@ -201,6 +205,35 @@ function handleAgentImage(event) {
 
   agentState.imageFile = file;
   status.textContent = `Selected: ${file.name}`;
+}
+
+function renderAgentAdvisories(items) {
+  const root = document.getElementById("agentAdvisoryList");
+  if (!root) return;
+  root.replaceChildren();
+  const list = Array.isArray(items) ? items.slice(0, 20) : [];
+  if (!list.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No advisory records returned.";
+    root.append(empty);
+    return;
+  }
+  for (const item of list) {
+    const card = document.createElement("article");
+    card.className = "titan-advisory-item";
+    const title = document.createElement("strong");
+    title.textContent = String(item.title || "Advisory / Suggestion");
+    const meta = document.createElement("small");
+    meta.textContent = [item.source || "system", item.severity || "info", item.code || "ADVISORY"].join(" · ");
+    const message = document.createElement("p");
+    message.textContent = String(item.message || "");
+    const suggestion = document.createElement("p");
+    suggestion.textContent = "Suggestion: " + String(item.suggestion || "Review manually.");
+    const decision = document.createElement("small");
+    decision.textContent = "Decision: advisory-only · Applied: no";
+    card.append(title, meta, message, suggestion, decision);
+    root.append(card);
+  }
 }
 
 function renderResearchReport(research) {
@@ -333,10 +366,12 @@ async function createAgentPlan() {
     if (!response.ok || !data.success) {
       result.textContent =
         data.message || "The requested engine is not available yet.";
+      renderAgentAdvisories(data.advisories || (data.advisory ? [data.advisory] : []));
       return;
     }
 
     agentState.plan = data;
+    renderAgentAdvisories(data.advisories || []);
 
     const engine = data.selectedEngine;
     const generateButton = document.getElementById("agentGenerateBtn");
@@ -407,11 +442,15 @@ async function request3DGeneration(endpoint, imageData) {
   }
 
   if (!response.ok || !data.success) {
-    throw new Error(
+    const error = new Error(
       data.message ||
       data.error ||
       `Generation failed with HTTP ${response.status}.`
     );
+    error.code = data.code || "GENERATION_REQUEST_FAILED";
+    error.advisory = data.advisory || null;
+    error.advisories = Array.isArray(data.advisories) ? data.advisories : [];
+    throw error;
   }
 
   const modelUrl = data.modelUrl || data.url || data.glbUrl;
@@ -480,7 +519,7 @@ async function generateAgentModel() {
         engine.id === "hunyuan3d-2-shape"
       );
 
-      if (!isQuotaError(firstError.message) || !backupEngine) {
+      if (firstError.code === "HF_FREE_QUOTA_LOCKED" || !isQuotaError(firstError.message) || !backupEngine) {
         throw firstError;
       }
 
@@ -520,6 +559,7 @@ async function generateAgentModel() {
     `;
   } catch (error) {
     console.error("Agent generation error:", error);
+    renderAgentAdvisories(error.advisories || (error.advisory ? [error.advisory] : []));
 
     result.textContent =
       `Generation failed: ${error.message || "Unknown error."}`;

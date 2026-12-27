@@ -1,14 +1,25 @@
+import { recordAdvisory } from "./advisory.js";
+
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const MAX_HISTORY = 20;
 const MAX_TEXT = 8000;
 
 export function getGeminiProviderStatus(env = process.env) {
+  const configured = typeof env.GEMINI_API_KEY === "string" && env.GEMINI_API_KEY.trim().length > 0;
   return {
     id: "gemini",
-    configured: Boolean(env.GEMINI_API_KEY),
+    configured,
     model: env.GEMINI_MODEL || DEFAULT_MODEL,
-    mode: env.GEMINI_API_KEY ? "live" : "not-configured",
-    credentialLocation: "server-environment"
+    mode: "advisory-only-zero-spend",
+    enabled: false,
+    credentialLocation: "server-environment",
+    advisory: {
+      decision: "advisory-only",
+      applied: false,
+      note: configured
+        ? "Server credential detected; authentication and free quota are not verified. No Gemini request was sent."
+        : "GEMINI_API_KEY is not configured in the server environment."
+    }
   };
 }
 
@@ -38,55 +49,34 @@ export function normalizeChatRequest(body) {
   return { ok: true, contents: normalized };
 }
 
-export async function generateGeminiReply(body, env = process.env, fetchImpl = fetch) {
-  const status = getGeminiProviderStatus(env);
-  if (!status.configured) {
-    const error = new Error("Gemini provider is not configured on the server.");
-    error.code = "PROVIDER_NOT_CONFIGURED";
-    throw error;
-  }
+/**
+ * Deliberately advisory-only. This adapter never sends a network request.
+ * The API key is inspected only for presence and is never returned or logged.
+ */
+export async function generateGeminiReply(body, env = process.env) {
   const normalized = normalizeChatRequest(body);
   if (!normalized.ok) {
     const error = new Error(normalized.error);
     error.code = "INVALID_CHAT_REQUEST";
+    error.status = 400;
     throw error;
   }
-  const model = status.model;
-  if (!/^[a-zA-Z0-9.-]{3,80}$/.test(model)) {
-    const error = new Error("Configured Gemini model name is invalid.");
-    error.code = "INVALID_PROVIDER_CONFIG";
-    throw error;
-  }
-  const response = await fetchImpl(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": env.GEMINI_API_KEY
-      },
-      body: JSON.stringify({
-        contents: normalized.contents,
-        generationConfig: { maxOutputTokens: 2048, temperature: 0.7 }
-      }),
-      signal: AbortSignal.timeout(45000)
-    }
-  );
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(`Gemini request failed (HTTP ${response.status}).`);
-    error.code = "UPSTREAM_PROVIDER_ERROR";
-    error.status = response.status === 429 ? 429 : 502;
-    throw error;
-  }
-  const text = payload?.candidates?.[0]?.content?.parts
-    ?.map(part => typeof part.text === "string" ? part.text : "")
-    .join("").trim();
-  if (!text) {
-    const error = new Error("Gemini returned no text candidate.");
-    error.code = "EMPTY_PROVIDER_RESPONSE";
-    error.status = 502;
-    throw error;
-  }
-  return { text, provider: "gemini", model };
+  const status = getGeminiProviderStatus(env);
+  const advisory = recordAdvisory({
+    source: "gemini",
+    severity: status.configured ? "warning" : "info",
+    code: "GEMINI_ADVISORY_ONLY",
+    title: "Gemini provider review",
+    message: status.advisory.note,
+    suggestion: "Treat any Gemini recommendation as review material only. It must not modify code, settings, provider routing, or safety controls automatically."
+  });
+  return {
+    success: false,
+    text: null,
+    provider: "gemini",
+    model: status.model,
+    mode: "advisory-only",
+    advisory,
+    applied: false
+  };
 }
