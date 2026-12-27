@@ -98,6 +98,8 @@ async function main() {
       FRONTEND_ORIGIN: "http://localhost",
       TITAN_AI_CALLS_ENABLED: "true",
       HF_TOKEN: "ci-placeholder-token",
+      HF_FREE_QUOTA_VERIFIED: "true",
+      HF_FREE_QUOTA_REMAINING: "99",
       TITAN_ACCESS_CODE: "ci-test-owner-access-code-123"
     },
     stdio: ["ignore", "pipe", "pipe"]
@@ -189,6 +191,17 @@ async function main() {
     const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
     record("Unknown route HTTP 404", unknown.status === 404,
       `received HTTP ${unknown.status}`);
+
+    const hfClaimAttempt = await fetch(`${baseUrl}/api/image-to-3d`, {
+      method: "POST",
+      headers: accessHeaders,
+      body: JSON.stringify({ image: "data:image/png;base64,aGVsbG8=" })
+    });
+    const hfClaimBody = await hfClaimAttempt.json();
+    record("HF env quota claims cannot enable provider calls",
+      hfClaimAttempt.status === 503 && hfClaimBody.code === "HF_FREE_QUOTA_LOCKED" &&
+      hfClaimBody.advisory?.decision === "advisory-only",
+      `HTTP ${hfClaimAttempt.status}; declared 99 calls remain locked`);
 
     const advisoryChat = await fetch(`${baseUrl}/api/chat`, {
       method: "POST",
