@@ -1,5 +1,5 @@
 import {getProviderStatuses} from "../ai/providerRegistry.js";
-import {storageAdapterRegistry} from "../../www/js/storage/adapterRegistry.js";
+import {buildStoragePoolStatus} from "../storage/adapterRegistry.js";
 
 const AGENT_ROLES=Object.freeze([
   {id:"planner",label:"TITAN Planner",purpose:"Task decomposition and 3D workflow planning",provider:"local"},
@@ -16,7 +16,7 @@ export function buildAgentMeshSnapshot(env=process.env){
     sharedState:{source:"device-local IndexedDB/workspace export",serverPromptRetention:false,serverPersistentMemory:false},
     agents:AGENT_ROLES.map(agent=>({...agent,status:agent.provider==="local"?"available":"advisory-only",liveModelCalls:false,autoApply:false})),
     providers,
-    storage:{mode:"device-local-first",remoteWritesEnabled:false,remoteAdapters:"skipped-until-authorized-free-quota-is-verified"},
+    storage:buildStoragePoolStatus(),
     safety:{paidCallsAllowed:false,liveProviderCallsEnabled:false,credentialsExposed:false,autoApply:false},
     note:"This is a routing/readiness snapshot, not evidence of live Gemini/Claude/ChatGPT model-to-model collaboration. No external provider call was made."
   };
