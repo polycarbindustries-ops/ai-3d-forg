@@ -59,3 +59,15 @@ test("malformed keys are rejected and completed entries expire",async()=>{
   await registry.run("queue-key-0005","fp",async()=>({status:200,body:{calls:++calls}}));
   assert.equal(calls,1);
 });
+
+test("concurrent same-key different-payload request conflicts while first is in flight",async()=>{
+  const registry=createIdempotencyRegistry();
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const first=registry.run("queue-key-race-01","payload-a",async()=>{await gate;return {status:200,body:{ok:true}};});
+  await Promise.resolve();
+  const conflict=await registry.run("queue-key-race-01","payload-b",async()=>({status:200,body:{unexpected:true}}));
+  assert.equal(conflict.result.status,409);
+  release();
+  await first;
+});
