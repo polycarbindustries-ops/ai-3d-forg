@@ -852,20 +852,29 @@ const server = http.createServer(async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Backend request error:", error.message);
-
-    const errorMessage =
-      error.message || "Backend request failed.";
+    const errorMessage = error.message || "Backend request failed.";
     const statusCode =
       errorMessage === "Invalid JSON request body." ? 400 :
       errorMessage.includes("Maximum request size exceeded") ? 413 :
       error.status || 500;
+    const advisory = recordAdvisory({
+      source: String(error.code || "").startsWith("HF_") ? "huggingface" : "titan-backend",
+      severity: statusCode >= 500 ? "warning" : "info",
+      code: error.code || "BACKEND_REQUEST_ADVISORY",
+      title: "Request diagnostic / suggestion",
+      message: errorMessage,
+      suggestion: "Treat this diagnostic as review material. It does not authorize automatic provider changes or code modifications."
+    });
 
     return send(res, statusCode, {
       success: false,
       code: error.code || "BACKEND_REQUEST_ERROR",
       error: errorMessage,
-      message: errorMessage
+      message: errorMessage,
+      advisory,
+      advisories: getAdvisories(process.env, 20),
+      decisionPolicy: "advisory-only",
+      applied: false
     });
   }
 });
