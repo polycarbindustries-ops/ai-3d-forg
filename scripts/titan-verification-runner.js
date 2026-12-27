@@ -160,6 +160,12 @@ async function main() {
       unauthenticated.status === 401 && unauthenticatedBody.code === "UNAUTHORIZED",
       `received HTTP ${unauthenticated.status}`);
 
+    const stopUnauthenticated = await fetch(`${baseUrl}/api/stop`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stopped: false })
+    });
+    record("Emergency Stop control requires owner authentication", stopUnauthenticated.status === 401,
+      `received HTTP ${stopUnauthenticated.status}`);
+
     const protectedRoutes = ["/api/agent/plan", "/api/agent/generate", "/api/image-to-3d",
       "/api/image-to-3d-textured", "/api/chat", "/api/generate"];
     const routeChecks = await Promise.all(protectedRoutes.map(async route => {
@@ -172,12 +178,6 @@ async function main() {
     }));
     record("Every AI POST route requires owner access",
       routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests (401/429)`);
-
-    const stopUnauthenticated = await fetch(`${baseUrl}/api/stop`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stopped: false })
-    });
-    record("Emergency Stop control requires owner authentication", stopUnauthenticated.status === 401,
-      `received HTTP ${stopUnauthenticated.status}`);
 
     const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
     record("Unknown route HTTP 404", unknown.status === 404,
