@@ -21,8 +21,11 @@ export function createSceneSettings(input={}){
 export function updateSceneSettings(current,patch){return createSceneSettings({...current,...patch});}
 export function resetSceneSettings(){return createSceneSettings();}
 export function createModelRecord(file,now=Date.now()){
- const result=validateModelFile(file);if(!result.ok)throw new Error(result.issues.join(","));
- return {name:file.name.trim().slice(0,180),extension:result.extension,sizeBytes:result.sizeBytes,selectedAt:now};
+ const name=typeof file?.name==="string"?file.name.trim():"";
+ const size=file?.size??file?.sizeBytes;
+ const normalized={...file,name,size};
+ const result=validateModelFile(normalized);if(!result.ok)throw new Error(result.issues.join(","));
+ return {name:name.slice(0,180),extension:result.extension,sizeBytes:result.sizeBytes,selectedAt:now};
 }
 export function formatBytes(bytes){if(!Number.isFinite(bytes)||bytes<0)throw new Error("Invalid byte count");if(bytes<1024)return bytes+" B";const units=["KB","MB","GB"];let value=bytes/1024,index=0;while(value>=1024&&index<units.length-1){value/=1024;index++;}return value.toFixed(1)+" "+units[index];}
 export function serializeStudioProject(project){
