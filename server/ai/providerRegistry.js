@@ -42,13 +42,16 @@ export function getProviderStatuses(env = process.env) {
   return PROVIDERS.map(provider => {
     const configured = Boolean(env[provider.envKey] &&
       (!provider.accountEnvKey || env[provider.accountEnvKey]));
-    const enabled = env.TITAN_AI_CALLS_ENABLED === "true";
+    const freeProviders = String(env.TITAN_FREE_PROVIDERS || "").split(",").map(value => value.trim()).filter(Boolean);
+    const freeTierAllowed = env.TITAN_FREE_TIER_ONLY === "true" && freeProviders.includes(provider.id);
+    const enabled = env.TITAN_AI_CALLS_ENABLED === "true" && freeTierAllowed;
     return {
       id: provider.id,
       label: provider.label,
       configured,
+      freeTierAllowed,
       enabled: configured && enabled,
-      mode: !configured ? "not-configured" : enabled ? "configured-not-yet-tested" : "disabled-by-cost-guard",
+      mode: !configured ? "not-configured" : !freeTierAllowed ? "blocked-unverified-free-tier" : enabled ? "configured-not-yet-tested" : "disabled-by-cost-guard",
       model: env[provider.id.toUpperCase() + "_MODEL"] || provider.defaultModel,
       credentialLocation: "server-environment"
     };
@@ -117,7 +120,7 @@ function extractCohereText(payload) {
 }
 
 export async function generateProviderReply(body, env = process.env, fetchImpl = fetch) {
-  if (env.TITAN_AI_CALLS_ENABLED !== "true") {
+  if (env.TITAN_AI_CALLS_ENABLED !== "true" || env.TITAN_FREE_TIER_ONLY !== "true") {
     throw safeError("Live provider calls are disabled by the zero-spend safety switch.", "PROVIDER_CALLS_DISABLED", 503);
   }
   const normalized = normalizeProviderChat(body);
@@ -125,7 +128,7 @@ export async function generateProviderReply(body, env = process.env, fetchImpl =
 
   const requested = typeof body.provider === "string" ? body.provider : "auto";
   const statuses = getProviderStatuses(env);
-  const configured = PROVIDERS.filter(p => statuses.find(s => s.id === p.id)?.configured);
+  const configured = PROVIDERS.filter(p => statuses.find(s => s.id === p.id)?.configured && statuses.find(s => s.id === p.id)?.freeTierAllowed);
   const candidates = requested === "auto"
     ? configured
     : configured.filter(p => p.id === requested);
@@ -179,7 +182,7 @@ export async function generateProviderReply(body, env = process.env, fetchImpl =
       return { text, provider: provider.id, model, fallbackUsed: failures.length > 0, failedProviders: failures };
     } catch (error) {
       failures.push({ provider: provider.id, code: error.code || "PROVIDER_ERROR" });
-      if (requested !== "auto") throw error;
+      if (requested !== "auto" || error.code === "PROVIDER_RATE_LIMIT" || error.code === "PROVIDER_AUTH_FAILED") throw error;
     }
   }
   throw safeError("All configured AI providers failed. Check provider status and server logs.", "ALL_PROVIDERS_FAILED", 502);
