@@ -17,7 +17,9 @@ function safeRelativePath(value, allowedRoots) {
   const parts = value.split("/");
   if (parts.some(part => !part || part === "." || part === "..")) throw new Error("Proposal path traversal is not allowed");
   if (!allowedRoots.includes(parts[0])) throw new Error("Proposal path is outside approved workspace roots");
-  if (parts.some(part => BLOCKED_PARTS.has(part)) || BLOCKED_NAMES.has(parts.at(-1))) {
+  const leaf = parts.at(-1).toLowerCase();
+  const protectedRunnerCode = parts[0] === "server" && parts[1] === "runner";
+  if (parts.some(part => BLOCKED_PARTS.has(part)) || protectedRunnerCode || BLOCKED_NAMES.has(leaf) || leaf.startsWith(".env")) {
     throw new Error("Proposal targets a protected path");
   }
   return parts.join("/");
@@ -87,6 +89,8 @@ export function createAiTaskExecutor({
     if (!task || !Number.isInteger(task.id) || typeof task.title !== "string" || !task.title.trim()) {
       throw new Error("A valid task id and title are required");
     }
+    const rootInfo = await lstat(root);
+    if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error("Workspace root must be an existing real directory, not a symbolic link");
     const proposal = await modelAdapter({
       task: { id: task.id, title: task.title, description: String(task.description ?? "").slice(0, 12000) },
       constraints: {
