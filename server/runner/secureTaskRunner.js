@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 
 const VERSION = 1;
@@ -31,8 +31,12 @@ export function decryptState(serialized, secret) {
 export async function saveEncryptedState(path, state, secret) {
   await mkdir(dirname(path), { recursive: true });
   const temporary = path + ".tmp-" + randomBytes(6).toString("hex");
-  await writeFile(temporary, encryptState(state, secret), { mode: 0o600 });
-  await rename(temporary, path);
+  try {
+    await writeFile(temporary, encryptState(state, secret), { mode: 0o600, flag: "wx" });
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true });
+  }
 }
 
 export async function loadEncryptedState(path, secret) {
