@@ -45,7 +45,7 @@ test("Render monitor verifies health, advisory policy, CORS and Pages while acce
     frontendOrigin: "https://pages.test",
     fetchImpl: readyFetch
   });
-  assert.equal(result.status, "verified");
+  assert.equal(result.status, "verified", JSON.stringify(result.checks));
   assert.equal(result.checks.length, 6);
   assert.equal(result.checks.every(item => item.ok), true);
   assert.match(result.checks.find(item => item.name === "Safe config diagnostics").detail, /HTTP 503/);
@@ -65,7 +65,7 @@ test("Unavailable Render remains pending after bounded retries without throwing"
   assert.equal(result.status, "pending");
   assert.equal(result.ready, false);
   assert.equal(result.attemptsUsed, 3);
-  assert.equal(calls, 6); // health and API health each attempted on all three retries
+  assert.equal(calls, 18); // six endpoints attempted on all three retries
 });
 
 test("CORS mismatch prevents verified status", async () => {
