@@ -167,44 +167,53 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
     render();persist();
     status("Preparing a response…");
     const apiBase=window.TITAN_API_BASE_URL;
+    const queuedRequest=createQueuedChat(conversationId,conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —")));
+    let queuedStored=false,queuedPosition=0,queuedStorage="";
+    if(settings.saveHistory){
+      try{
+        const saved=await enqueueChat(queuedRequest);
+        queuedStored=true;queuedPosition=saved.position;queuedStorage=saved.storage;
+      }catch(queueError){status("Local retry backup unavailable: "+queueError.message);}
+    }
     try{
       if(apiBase&&navigator.onLine!==false){
         const response=await apiFetch(apiBase+"/api/chat",{
           method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({messages:conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")).slice(-20).map(m=>({role:m.role,content:m.content}))})
+          headers:{"Content-Type":"application/json","X-Titan-Queue-Id":queuedRequest.id},
+          body:JSON.stringify({messages:queuedRequest.messages})
         });
         const result=await response.json().catch(()=>({}));
         if(result.advisories||result.advisory)renderAdvisories(result.advisories||[result.advisory]);
         if(!response.ok){const requestError=new Error(result.error||"AI provider unavailable");requestError.status=response.status;throw requestError;}
         if(typeof result.text!=="string"||!result.text.trim())throw new Error("The chat service returned an empty response.");
+        if(queuedStored){await removeQueuedChat(queuedRequest.id);queuedStored=false;}
         if(!conversationStillExists()){if(activeId===conversationId)status("This conversation was removed before its reply arrived.");return;}
         conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant",result.text));
         if(activeId===conversationId)status("Response received · "+(result.provider||"provider")+" / "+(result.model||"configured model"));
+      }else if(queuedStored){
+        conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for backend availability]"));
+        if(activeId===conversationId)status((navigator.onLine===false?"Device offline. ":"No backend configured. ")+"Saved to "+queuedStorage+" queue · position "+queuedPosition+".");
       }else{
-        try{
-          if(!settings.saveHistory)throw new Error("Local history is disabled; offline queue storage is off.");
-          const queued=await enqueueChat(createQueuedChat(conversationId,conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —"))));
-          conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for backend availability]"));
-          if(activeId===conversationId)status((navigator.onLine===false?"Device offline. ":"No backend configured. ")+"Saved to "+queued.storage+" queue · position "+queued.position+".");
-        }catch(queueError){
-          conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
-          if(activeId===conversationId)status("Local queue unavailable: "+queueError.message);
-        }
+        conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
+        if(activeId===conversationId)status("Offline queue unavailable or history saving is disabled. Showing a labelled local demo.");
       }
     }catch(error){
-      const retryable=!error.status||[401,429,502,503,504].includes(error.status);
+      const retryable=!error.status||[401,408,425,429,500,502,503,504].includes(error.status);
       if(retryable){
         try{
           if(!settings.saveHistory)throw new Error("Local history is disabled; offline queue storage is off.");
-          const queued=await enqueueChat(createQueuedChat(conversationId,conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —"))));
+          if(!queuedStored){
+            const saved=await enqueueChat(queuedRequest);
+            queuedStored=true;queuedPosition=saved.position;queuedStorage=saved.storage;
+          }
           conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for connectivity and authorization]"));
-          if(activeId===conversationId)status("Saved to "+queued.storage+" offline queue · position "+queued.position+".");
+          if(activeId===conversationId)status("Saved to "+queuedStorage+" offline queue · position "+queuedPosition+". Retry key remains "+queuedRequest.id.slice(0,8)+".");
         }catch(queueError){
           conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
           if(activeId===conversationId)status("Backend unavailable and local queue could not save: "+queueError.message);
         }
       }else{
+        if(queuedStored)await removeQueuedChat(queuedRequest.id);
         conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
         if(activeId===conversationId)status("Live AI unavailable ("+error.message+"). Showing clearly labelled offline demo reply.");
       }
@@ -213,6 +222,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
       chatSendButton.disabled=Boolean(activeId&&pendingChatIds.has(activeId));
       if(activeId===conversationId)render();
       persist();
+    }
     }
   });
   document.getElementById("titanNewChat").addEventListener("click",newChat);
