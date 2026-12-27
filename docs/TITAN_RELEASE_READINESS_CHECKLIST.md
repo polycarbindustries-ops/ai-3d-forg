@@ -90,3 +90,52 @@ Status: engineering checklist; release is **not certified** until every applicab
 - [ ] Low-memory profile and bounded cache behavior pass.
 - [ ] Owner gate, zero-spend, and secret-handling checks pass.
 - [ ] Device acceptance evidence is reviewed before any release certification.
+
+
+## 8. v1.0 release notes and handoff (2026-12-28)
+
+### Candidate identity
+- Application version: `1.0.0` (Debug candidate; not a Play Store production release).
+- Main source commit: `5c57981bb11b8a34c3dd2c554e69f5d23181cccd`.
+- PR #180: merged; required CI checks passed.
+- Render deployment for the handoff commit: `dep-dcolprom7kps739kq3tg` — LIVE.
+
+### Included v1.0 candidate capabilities
+- Three.js-based 3D workspace and mobile-oriented viewer safeguards.
+- Device-local IndexedDB/localStorage/cache adapters with bounded local preview caching.
+- Offline chat queue with stable idempotency IDs persisted before first send, retry reuse, bounded server-side in-process deduplication, and same-key/different-payload HTTP 409 protection.
+- Advisory agent and storage readiness routing only; no claim of live ChatGPT/Claude/Gemini collaboration.
+- Zero-spend provider posture: provider generation remains disabled unless an eligible free quota is independently verified. No paid fallback, billing, credits, or auto-top-up.
+
+### Verified artifact for exact handoff commit
+- Android workflow: `52154654662` — SUCCESS.
+- Artifact ID: `17993319701`.
+- Artifact ZIP SHA-256: `e775f1e2c1338a1b69223ed22c324750ed0f7223ade64375d7b9156e39b17f00`.
+- Extracted `app-debug.apk`: 4,989,806 bytes.
+- APK SHA-256: `2333b6cfb685fcea8867fe59d235605625ae1b87922d0b1cd8589099f65b79a3`.
+- Artifact is a Debug APK and requires physical-device acceptance before release certification.
+
+### Handoff gates — still open
+- [x] Main commit regression workflow: `52154654722` — SUCCESS.
+- [x] Main commit automated verification workflow: `52154654795` — SUCCESS.
+- [x] Main commit Android Debug APK workflow: `52154654662` — SUCCESS; artifact downloaded and hash verified.
+- [x] Render deploy for handoff commit is LIVE.
+- [ ] Fresh owner-gate probe after the handoff deploy returns HTTP 401 `UNAUTHORIZED`. Last available probe was earlier and returned HTTP 503 `ACCESS_CODE_NOT_CONFIGURED`; do not infer current status from that stale probe.
+- [ ] Physical Android acceptance runbook A–F completed and evidence recorded.
+- [ ] Release owner approval for distribution.
+
+### Known limitations / non-goals
+- No global exactly-once guarantee: server idempotency is bounded and in-memory per process.
+- Remote storage integrations remain disabled until authorized connections and a verifiable zero-cost free tier are available.
+- Agent mesh is advisory metadata, not actual multi-provider execution.
+- Text-to-3D fallback is local procedural geometry; image-to-3D and video-to-3D live generation are not certified.
+- This candidate is not production/Play Store certified.
+
+### Automated continuation contract
+- Workflow: `.github/workflows/titan-auto-continue.yml`.
+- Queue manifest: `config/titan-task-queue.json`.
+- Runner: `scripts/titan-auto-continue.js`.
+- It wakes on scheduled intervals and relevant workflow completion events, advances at most one dependent build task at a time, and records external gates as pending without waiting.
+- Bounded retries use the GitHub run-attempt counter and 5/15-minute backoff. Concurrency is serialized; no unbounded loops or duplicate parallel dispatches.
+- The workflow uses the ephemeral `GITHUB_TOKEN` for GitHub Actions API calls only. No provider API key is read, and no provider generation API is called.
+- Manual gates (physical device test, owner-gate confirmation, distribution approval) are never auto-marked complete.
