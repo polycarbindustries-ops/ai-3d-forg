@@ -1,0 +1,25 @@
+name: TITAN Tasks 405-454 validation
+on:
+  push:
+    branches: [titan-v50/tasks-405-454-office-coding-research]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: titan-405-454-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/office405414.test.js tests/unit/codingAgent415434.test.js tests/unit/agentsResearch435454.test.js
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
+      - run: npm run build:android
