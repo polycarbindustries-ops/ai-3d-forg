@@ -1,0 +1,25 @@
+name: TITAN Tasks 355-404 validation
+on:
+  push:
+    branches: [titan-v50/tasks-355-404-foundations]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: titan-355-404-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/retrieval355374.test.js tests/unit/chatIdentity375394.test.js tests/unit/filesMemory395404.test.js
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
+      - run: npm run build:android
