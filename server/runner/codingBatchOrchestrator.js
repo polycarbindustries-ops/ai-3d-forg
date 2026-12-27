@@ -1,3 +1,5 @@
+import { createCodingBatchPlan } from "./codingBatchPlan.js";
+
 const MAX_BATCH_SIZE = 100;
 const MAX_CONCURRENCY = 10;
 const MAX_ATTEMPTS = 3;
@@ -30,17 +32,27 @@ function validateBatch(tasks, runtime, concurrency, maxAttempts) {
 
 function classify(result) {
   if (!result || typeof result !== "object") return "BLOCKED";
-  if (result.status === "TESTS_PASSED_REVIEW_REQUIRED" && result.tests?.passed === true) return "REVIEW_REQUIRED";
+  if (result.status === "TESTS_PASSED_REVIEW_REQUIRED" && result.tests?.passed === true && result.tests?.status === "PASSED") return "REVIEW_REQUIRED";
   if (result.status === "TESTS_NOT_RUN_REVIEW_REQUIRED" || result.tests?.status === "NOT_RUN") return "BLOCKED";
   if (result.status === "TESTS_FAILED_REVIEW_REQUIRED" || result.tests?.status === "FAILED" || result.tests?.status === "TIMEOUT") return "FAILED";
   return "BLOCKED";
 }
 
+async function disposeSafely(runtime, result) {
+  if (!result) return null;
+  try {
+    await runtime.dispose(result);
+    return null;
+  } catch (error) {
+    return String(error?.message ?? error).slice(0, 1000);
+  }
+}
+
 /**
- * Executes at most 100 independent coding tasks with bounded concurrency.
- * A green result means automated tests passed and human review is still required.
- * Failed attempts are disposed before retry; the final failed/blocked workspace
- * is retained for inspection. No commits, merges, deployments or external actions.
+ * Executes up to 100 dependency-aware coding tasks in deterministic waves.
+ * Dependencies proceed only after prerequisite tests pass. Failed, blocked, or
+ * dependency-blocked tasks never unlock downstream work. A passing task remains
+ * REVIEW_REQUIRED; no commit, merge, deployment, or external action is performed.
  */
 export async function executeCodingBatch({
   tasks,
@@ -51,14 +63,27 @@ export async function executeCodingBatch({
 }) {
   validateBatch(tasks, runtime, concurrency, maxAttempts);
   if (typeof onUpdate !== "function") throw new Error("onUpdate must be a function");
-  const results = new Array(tasks.length);
-  let cursor = 0;
 
-  async function executeOne(task, index) {
+  const plan = createCodingBatchPlan({ tasks, concurrency });
+  const byId = new Map(tasks.map(task => [task.id, task]));
+  const resultsById = new Map();
+  const updates = [];
+  const resultOrder = new Map(tasks.map((task, index) => [task.id, index]));
+
+  async function publish(record) {
+    try {
+      await onUpdate({ ...record, dependsOn: [...record.dependsOn] });
+    } catch (error) {
+      updates.push({ taskId: record.id, error: String(error?.message ?? error).slice(0, 1000) });
+    }
+  }
+
+  async function executeOne(task, waveIndex) {
     let lastResult = null;
     let lastError = null;
     let finalStatus = "BLOCKED";
     let attempts = 0;
+    let cleanupError = null;
 
     while (attempts < maxAttempts) {
       attempts += 1;
@@ -73,7 +98,7 @@ export async function executeCodingBatch({
 
       if (finalStatus === "REVIEW_REQUIRED" || finalStatus === "BLOCKED") break;
       if (attempts < maxAttempts && lastResult) {
-        await runtime.dispose(lastResult);
+        cleanupError = await disposeSafely(runtime, lastResult);
         lastResult = null;
       }
     }
@@ -83,34 +108,66 @@ export async function executeCodingBatch({
       title: task.title,
       status: finalStatus,
       attempts,
+      wave: waveIndex + 1,
+      dependsOn: [...(task.dependsOn ?? [])].sort((a, b) => a - b),
       workspacePath: lastResult?.workspacePath ?? null,
       error: lastError,
+      cleanupError,
       tests: lastResult?.tests ?? null,
       reviewRequired: finalStatus === "REVIEW_REQUIRED",
       committed: false,
       merged: false,
       deployed: false
     };
-    results[index] = record;
-    await onUpdate({ ...record });
+    resultsById.set(task.id, record);
+    await publish(record);
   }
 
-  async function worker() {
-    while (true) {
-      const index = cursor++;
-      if (index >= tasks.length) return;
-      await executeOne(tasks[index], index);
+  for (let waveIndex = 0; waveIndex < plan.waves.length; waveIndex += 1) {
+    const wave = plan.waves[waveIndex];
+    const ready = [];
+    for (const planned of wave) {
+      const task = byId.get(planned.id);
+      const failedDependencies = planned.dependsOn.filter(id => resultsById.get(id)?.status !== "REVIEW_REQUIRED");
+      if (failedDependencies.length) {
+        const record = {
+          id: task.id,
+          title: task.title,
+          status: "DEPENDENCY_BLOCKED",
+          attempts: 0,
+          wave: waveIndex + 1,
+          dependsOn: [...planned.dependsOn],
+          blockedBy: failedDependencies,
+          workspacePath: null,
+          error: "Prerequisite tasks did not pass tests",
+          cleanupError: null,
+          tests: null,
+          reviewRequired: false,
+          committed: false,
+          merged: false,
+          deployed: false
+        };
+        resultsById.set(task.id, record);
+        await publish(record);
+      } else {
+        ready.push(task);
+      }
     }
+    await Promise.all(ready.map(task => executeOne(task, waveIndex)));
   }
 
-  await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
+  const results = [...resultsById.values()].sort((a, b) => resultOrder.get(a.id) - resultOrder.get(b.id));
   const summary = {
     total: results.length,
     reviewRequired: results.filter(r => r.status === "REVIEW_REQUIRED").length,
     failed: results.filter(r => r.status === "FAILED").length,
-    blocked: results.filter(r => r.status === "BLOCKED").length,
+    blocked: results.filter(r => r.status === "BLOCKED" || r.status === "DEPENDENCY_BLOCKED").length,
+    dependencyBlocked: results.filter(r => r.status === "DEPENDENCY_BLOCKED").length,
     maxConcurrency: Math.min(concurrency, tasks.length),
-    maxAttempts
+    maxAttempts,
+    waveCount: plan.waveCount,
+    planHash: plan.planHash,
+    updateErrors: updates.length
   };
-  return { results, summary };
+  return { results, summary, plan: { planHash: plan.planHash, waveCount: plan.waveCount } };
 }
