@@ -1,5 +1,5 @@
 # TITAN BRAIN V50 — Batch 135: Local Files & Privacy
-Status: implementation branch; validation pending. Free-only, local-first prototype.
+Status: focused tests (50), full unit regression, Vite build and Android web build passed in GitHub Actions run 52072501744. Android APK packaging is queued by the Android workflow. Draft PR; review required. Free-only, local-first prototype.
 
 ## 50-task scope
 1–10 file intake: extension allowlist, MIME checks, filename cleanup, size caps, batch cap, metadata records, PDF metadata-only contract, image preview contract, text preview contract, reject unsupported formats.
