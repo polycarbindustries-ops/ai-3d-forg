@@ -1,0 +1,56 @@
+:root{--titan-bg:#070d19;--titan-panel:#101a2c;--titan-panel-2:#14223a;--titan-line:rgba(151,180,224,.16);--titan-blue:#54a8ff;--titan-cyan:#42e3d0;--titan-muted:#9aabc4;--titan-glow:0 18px 48px rgba(0,0,0,.28)}
+body{background:radial-gradient(ellipse at 12% -8%,rgba(26,107,190,.22),transparent 34%),radial-gradient(ellipse at 94% 16%,rgba(33,196,188,.10),transparent 28%),var(--titan-bg);color:#f4f7ff}
+.app-shell{max-width:1040px;padding:22px 22px 52px}
+.header{position:relative;padding:10px 0 20px;border-bottom:1px solid var(--titan-line)}
+.brand h1{font-size:1.55rem;letter-spacing:.8px}.brand h1 span{background:linear-gradient(90deg,#59b3ff,#62e4d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{letter-spacing:.04em}.badge{padding:7px 12px;background:rgba(75,160,255,.12);border:1px solid rgba(84,168,255,.32);color:#9dceff}
+.main-content{padding-top:12px}
+.hero{position:relative;overflow:hidden;margin:18px 0 20px;padding:28px;border:1px solid rgba(106,172,255,.24);border-radius:24px;background:linear-gradient(118deg,rgba(18,54,91,.96),rgba(15,33,57,.96) 55%,rgba(12,45,54,.92));box-shadow:var(--titan-glow)}
+.hero:after{content:"";position:absolute;width:240px;height:240px;right:-75px;top:-115px;border-radius:50%;border:1px solid rgba(117,205,255,.22);box-shadow:0 0 0 24px rgba(117,205,255,.035),0 0 0 50px rgba(117,205,255,.025)}
+.hero h2{font-size:clamp(1.55rem,4vw,2.25rem);line-height:1.12;max-width:620px;margin-bottom:10px}
+.hero p{font-size:.96rem;color:#b5c8e2;max-width:560px}
+.titan-workspace-nav{position:sticky;top:0;z-index:20;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 18px;padding:8px;border:1px solid var(--titan-line);border-radius:17px;background:rgba(8,16,29,.88);backdrop-filter:blur(18px);box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.titan-workspace-nav button{min-height:44px;border:1px solid transparent;border-radius:11px;background:transparent;color:#aabbd2;font-size:.82rem;letter-spacing:.01em;transition:background .2s,border-color .2s,transform .2s}
+.titan-workspace-nav button:hover{background:rgba(87,163,255,.12);border-color:rgba(87,163,255,.2);transform:translateY(-1px)}
+.titan-workspace-nav button.active{background:linear-gradient(135deg,#1978d5,#1553a5);border-color:rgba(117,190,255,.42);box-shadow:0 7px 18px rgba(18,104,197,.28);color:white}
+.card,.titan-workspace-card{background:linear-gradient(150deg,rgba(20,34,56,.97),rgba(12,24,42,.98));border:1px solid var(--titan-line);border-radius:20px;padding:20px;box-shadow:0 14px 34px rgba(0,0,0,.18)}
+.titan-workspace-card{min-height:220px}
+.titan-workspace-card h2{font-size:1.25rem;letter-spacing:-.02em}
+.titan-dashboard-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.titan-dashboard-kicker{font-size:.72rem;text-transform:uppercase;letter-spacing:.16em;color:#7fc3ff;font-weight:800;margin-bottom:8px}
+.titan-dashboard-head h2{font-size:clamp(1.5rem,4vw,2rem);margin-bottom:6px}
+.titan-dashboard-head p{max-width:560px;color:var(--titan-muted);font-size:.9rem}
+.titan-live-pill{white-space:nowrap;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(66,227,208,.25);background:rgba(66,227,208,.08);color:#81f0df;padding:7px 11px;border-radius:999px;font-size:.72rem;font-weight:750}
+.titan-live-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--titan-cyan);box-shadow:0 0 12px var(--titan-cyan)}
+.titan-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:18px 0 22px}
+.titan-metric{padding:14px;border:1px solid var(--titan-line);border-radius:15px;background:linear-gradient(145deg,rgba(31,55,86,.72),rgba(13,28,47,.7));min-width:0}
+.titan-metric strong{display:block;font-size:1.15rem;color:#f4f8ff;letter-spacing:-.02em}
+.titan-metric span{display:block;color:var(--titan-muted);font-size:.72rem;margin-top:3px}
+.titan-section-title{font-size:.95rem;font-weight:800;margin:20px 0 12px;color:#e8f1ff}
+.titan-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.titan-feature-card{position:relative;display:flex;align-items:flex-start;gap:13px;text-align:left;width:100%;min-height:112px;padding:16px;border:1px solid var(--titan-line);border-radius:16px;background:linear-gradient(145deg,rgba(24,43,69,.9),rgba(12,25,43,.94));color:inherit;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.titan-feature-card:hover{transform:translateY(-3px);border-color:rgba(91,174,255,.48);background:linear-gradient(145deg,rgba(30,61,96,.94),rgba(13,30,51,.96))}
+.titan-feature-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:rgba(71,156,255,.14);border:1px solid rgba(90,169,255,.22);font-size:1.22rem}
+.titan-feature-copy{display:grid;gap:5px;min-width:0}
+.titan-feature-copy strong{font-size:.9rem}
+.titan-feature-copy span{font-size:.75rem;line-height:1.45;color:var(--titan-muted)}
+.titan-feature-arrow{margin-left:auto;color:#75bcff;font-size:1.1rem}
+.titan-demo-note{color:var(--titan-muted);font-size:.78rem;line-height:1.5}
+.titan-dashboard-foot{margin-top:18px;padding:13px 15px;border-radius:13px;border:1px solid rgba(66,227,208,.16);background:rgba(66,227,208,.045);color:#a9c9d4;font-size:.76rem}
+.titan-status-grid{gap:12px}.titan-status-grid div{border:1px solid var(--titan-line);border-radius:13px;background:rgba(8,18,33,.55);padding:14px}
+.titan-status-grid strong{font-size:.9rem}
+button,input,textarea,select{font:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,label:focus-within{outline:2px solid #72bcff;outline-offset:3px}
+.primary-action-btn{border-radius:13px;padding:14px;background:linear-gradient(110deg,#1889ef,#2363d4 60%,#187dba);box-shadow:0 9px 22px rgba(24,111,218,.22);transition:transform .2s,filter .2s}
+.primary-action-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08)}
+.pill-btn,.option-btn,.mode-btn,.download-btn,.titan-chat-tools button,.titan-studio-actions button,.titan-agent-actions button{border-radius:11px;transition:transform .18s,border-color .18s,background .18s}
+.pill-btn:hover,.option-btn:hover,.download-btn:hover:not(:disabled){border-color:rgba(90,169,255,.5);transform:translateY(-1px)}
+.prompt-input,.titan-chat-form textarea,.titan-chat-tools input,.titan-chat-tools select,.titan-studio-field input,.titan-studio-controls select,.titan-agent-field input,.titan-agent-field textarea{border:1px solid rgba(144,174,215,.2);border-radius:12px;background:#091426}
+.viewer-box{height:clamp(300px,48vw,520px);border-radius:18px;border-color:var(--titan-line);background:radial-gradient(ellipse at center,#1b2d48,#091426 75%)}
+.titan-message{border:1px solid var(--titan-line);border-radius:14px;padding:14px}.titan-message.user{background:rgba(25,87,145,.17)}.titan-message.assistant{background:rgba(20,105,93,.12)}
+.titan-history-item{border-radius:10px;padding:9px 12px}
+.titan-agent-task,.titan-file-preview{border:1px solid var(--titan-line);border-radius:12px;background:rgba(7,17,31,.65)}
+.hidden{display:none!important}
+@media(min-width:760px){.main-content{max-width:900px;margin:0 auto}.titan-workspace-nav{max-width:900px;margin-left:auto;margin-right:auto}.titan-dashboard-card{padding:26px}.titan-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.app-shell{padding:14px 13px 96px}.header{padding-bottom:14px}.brand h1{font-size:1.25rem}.hero{padding:22px 19px;border-radius:19px;margin:14px 0 16px}.titan-workspace-nav{position:fixed;top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:10px;right:10px;z-index:50;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0;padding:7px;border-radius:17px;background:rgba(7,14,26,.94);box-shadow:0 12px 36px rgba(0,0,0,.48);backdrop-filter:blur(20px)}.titan-workspace-nav button{min-height:48px;padding:7px 2px;font-size:.68rem;line-height:1.15}.card,.titan-workspace-card{padding:16px;border-radius:17px}.titan-dashboard-head{display:block}.titan-live-pill{margin-top:12px}.titan-metric-grid{gap:7px}.titan-metric{padding:11px 9px}.titan-metric strong{font-size:1rem}.titan-metric span{font-size:.65rem}.titan-feature-grid{grid-template-columns:1fr;gap:9px}.titan-feature-card{min-height:88px;padding:13px}.viewer-box{height:340px}.mode-actions{gap:6px}.mode-btn{font-size:.7rem;padding:11px 4px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
