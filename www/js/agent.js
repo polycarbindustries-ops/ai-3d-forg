@@ -1,3 +1,5 @@
+import { apiFetch } from "./apiClient.js";
+
 
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
 
@@ -314,7 +316,7 @@ async function createAgentPlan() {
   result.textContent = "Connecting to TITAN BRAIN...";
 
   try {
-    const response = await fetch(`${API_BASE_URL}/api/agent/plan`, {
+    const response = await apiFetch(`${API_BASE_URL}/api/agent/plan`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -386,7 +388,7 @@ function isQuotaError(message) {
 }
 
 async function request3DGeneration(endpoint, imageData) {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await apiFetch(`${API_BASE_URL}${endpoint}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
