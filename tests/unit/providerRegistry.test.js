@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getProviderStatuses, normalizeProviderChat, generateProviderReply } from "../../server/ai/providerRegistry.js";
 
-const allEnv = {
+const configuredEnv = {
   GEMINI_API_KEY: "gem-secret",
   GROQ_API_KEY: "groq-secret",
   COHERE_API_KEY: "cohere-secret",
@@ -11,12 +11,14 @@ const allEnv = {
   TITAN_AI_CALLS_ENABLED: "true"
 };
 
-test("provider status reports configured flags without exposing credentials", () => {
-  const statuses = getProviderStatuses(allEnv);
-  assert.deepEqual(statuses.map(p => p.configured), [true, true, true, true]);
+test("provider statuses report configuration without enabling live calls or exposing credentials", () => {
+  const statuses = getProviderStatuses(configuredEnv);
+  assert.deepEqual(statuses.map(provider => provider.configured), [true, true, true, true]);
+  assert.equal(statuses.every(provider => provider.enabled === false), true);
+  assert.equal(statuses.every(provider => provider.mode === "disabled-by-zero-spend-policy"), true);
   assert.equal(JSON.stringify(statuses).includes("secret"), false);
-  assert.equal(getProviderStatuses({}).every(p => !p.configured), true);
-  assert.equal(getProviderStatuses({ CLOUDFLARE_API_TOKEN: "x" }).find(p => p.id === "cloudflare").configured, false);
+  assert.equal(getProviderStatuses({}).every(provider => !provider.configured), true);
+  assert.equal(getProviderStatuses({ CLOUDFLARE_API_TOKEN: "x" }).find(provider => provider.id === "cloudflare").configured, false);
 });
 
 test("chat validation rejects invalid roles, oversized history and missing user turn", () => {
@@ -26,79 +28,21 @@ test("chat validation rejects invalid roles, oversized history and missing user 
   assert.equal(normalizeProviderChat({ messages: [{ role: "assistant", content: "x" }] }).ok, false);
 });
 
-test("Groq adapter calls the official OpenAI-compatible chat endpoint", async () => {
-  let captured;
-  const result = await generateProviderReply({ provider: "groq", messages: [{ role: "user", content: "Hi" }] }, allEnv,
-    async (url, options) => {
-      captured = { url, options };
-      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "Hello from Groq" } }] }) };
-    });
-  assert.equal(result.text, "Hello from Groq");
-  assert.equal(captured.url, "https://api.groq.com/openai/v1/chat/completions");
-  assert.equal(captured.options.headers.Authorization, "Bearer groq-secret");
-});
-
-test("Cohere adapter uses v2 chat and bearer auth", async () => {
-  let captured;
-  const result = await generateProviderReply({ provider: "cohere", messages: [{ role: "user", content: "Hi" }] }, allEnv,
-    async (url, options) => {
-      captured = { url, options };
-      return { ok: true, status: 200, json: async () => ({ message: { content: [{ type: "text", text: "Hello from Cohere" }] } }) };
-    });
-  assert.equal(result.text, "Hello from Cohere");
-  assert.equal(captured.url, "https://api.cohere.com/v2/chat");
-  assert.equal(captured.options.headers.Authorization, "Bearer cohere-secret");
-});
-
-test("Cloudflare Workers AI adapter requires both credentials and builds account endpoint", async () => {
-  let captured;
-  const result = await generateProviderReply({ provider: "cloudflare", messages: [{ role: "user", content: "Hi" }] }, allEnv,
-    async (url, options) => {
-      captured = { url, options };
-      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "Hello from Cloudflare" } }] }) };
-    });
-  assert.equal(result.text, "Hello from Cloudflare");
-  assert.equal(captured.url, "https://api.cloudflare.com/client/v4/accounts/account-123/ai/v1/chat/completions");
-  assert.equal(captured.options.headers.Authorization, "Bearer cf-secret");
-});
-
-test("Gemini adapter calls Generative Language API with server-side key", async () => {
-  let captured;
-  const result = await generateProviderReply({ provider: "gemini", messages: [{ role: "user", content: "Hi" }] }, allEnv,
-    async (url, options) => {
-      captured = { url, options };
-      return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: "Hello from Gemini" }] } }] }) };
-    });
-  assert.equal(result.text, "Hello from Gemini");
-  assert.equal(captured.options.headers["x-goog-api-key"], "gem-secret");
-});
-
-test("auto mode falls back to next configured provider and reports fallback", async () => {
-  let calls = 0;
-  const result = await generateProviderReply({ provider: "auto", messages: [{ role: "user", content: "Hi" }] }, allEnv,
-    async () => {
-      calls++;
-      if (calls === 1) return { ok: false, status: 503, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "Fallback worked" } }] }) };
-    });
-  assert.equal(result.provider, "groq");
-  assert.equal(result.fallbackUsed, true);
-  assert.equal(result.failedProviders[0].provider, "gemini");
-});
-
-test("provider errors never return upstream body or credential details", async () => {
+test("live provider calls remain blocked even when deployment variables attempt to enable them", async () => {
+  let fetchCalled = false;
   await assert.rejects(
-    generateProviderReply({ provider: "groq", messages: [{ role: "user", content: "Hi" }] }, allEnv,
-      async () => ({ ok: false, status: 401, json: async () => ({ error: "groq-secret private response" }) })),
-    error => error.code === "PROVIDER_AUTH_FAILED" && !error.message.includes("groq-secret")
-  );
-});
-
-test("live provider calls are disabled unless the zero-spend switch is explicitly enabled", async () => {
-  await assert.rejects(
-    generateProviderReply({ provider: "groq", messages: [{ role: "user", content: "Hi" }] }, { GROQ_API_KEY: "secret" }, async () => {
+    generateProviderReply({ provider: "gemini", messages: [{ role: "user", content: "Hi" }] }, configuredEnv, async () => {
+      fetchCalled = true;
       throw new Error("fetch must not be called");
     }),
-    error => error.code === "PROVIDER_CALLS_DISABLED"
+    error => error.code === "PROVIDER_CALLS_DISABLED" && error.status === 503
   );
+  assert.equal(fetchCalled, false);
+});
+
+test("Cloudflare credentials alone never imply authenticated or quota-verified readiness", () => {
+  const status = getProviderStatuses(configuredEnv).find(provider => provider.id === "cloudflare");
+  assert.equal(status.configured, true);
+  assert.equal(status.enabled, false);
+  assert.equal(status.mode, "disabled-by-zero-spend-policy");
 });
