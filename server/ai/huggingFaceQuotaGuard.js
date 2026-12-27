@@ -8,8 +8,7 @@ function readQuotaState(env) {
 
   if (!quotaStateByEnvironment.has(env)) {
     quotaStateByEnvironment.set(env, {
-      remaining: validRemaining ? configuredRemaining : 0,
-      initialRemaining: validRemaining ? configuredRemaining : 0
+      remaining: validRemaining ? configuredRemaining : 0
     });
   }
 
