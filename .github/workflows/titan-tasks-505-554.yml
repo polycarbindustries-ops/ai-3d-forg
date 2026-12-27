@@ -1,0 +1,25 @@
+name: TITAN Tasks 505-554 validation
+on:
+  push:
+    branches: [titan-v50/tasks-505-554-integration-layer]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: titan-505-554-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/api505520.test.js tests/unit/appIntegration521540.test.js tests/unit/runtimeIntegration541554.test.js
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
+      - run: npm run build:android
