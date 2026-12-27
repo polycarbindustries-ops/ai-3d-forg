@@ -31,3 +31,16 @@ test("successful plan maps to HTTP 200 and unexpected failed plan is not success
   assert.equal(getAgentPlanHttpStatus({ success: false, status: "unexpected-error" }), 422);
   assert.equal(getAgentPlanHttpStatus(null), 400);
 });
+
+test("agent plan does not wait for external research and labels it advisory-only", async () => {
+  const started = Date.now();
+  const plan = await buildAgentPlan({
+    inputType: "image",
+    outputStyle: "standard",
+    prompt: "A simple test object"
+  });
+  assert.equal(plan.success, true);
+  assert.equal(plan.research.status, "pending");
+  assert.equal(plan.research.note.includes("asynchronously"), true);
+  assert.ok(Date.now() - started < 1500, "plan should not wait for remote research");
+});
