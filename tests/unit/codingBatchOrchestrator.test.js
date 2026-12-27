@@ -100,7 +100,7 @@ test("20. waits for prerequisite wave before executing dependent task", async ()
 test("21. blocks direct dependants when prerequisite tests fail", async () => {
   const calls = [];
   const runtime = { async execute(input) { calls.push(input.id); return input.id === 1 ? failed(1) : passed(input.id); }, async dispose() {} };
-  const batch = await executeCodingBatch({ tasks: [task(1), { ...task(2), dependsOn: [1] }], runtime });
+  const batch = await executeCodingBatch({ tasks: [task(1), { ...task(2), dependsOn: [1] }], runtime, maxAttempts: 1 });
   assert.deepEqual(calls, [1]);
   assert.equal(batch.results.find(x => x.id === 2).status, "DEPENDENCY_BLOCKED");
 });
