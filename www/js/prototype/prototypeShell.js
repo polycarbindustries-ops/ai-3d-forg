@@ -32,6 +32,13 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
     if(value.length<16){document.getElementById("titanAccessStatus").textContent="Access code must be at least 16 characters.";return;}
     setAccessCode(value);
     document.getElementById("titanAccessStatus").textContent="Saved on this device. The server will validate it on the next protected request.";
+    if(window.TITAN_API_BASE_URL){
+      apiFetch(window.TITAN_API_BASE_URL+"/api/advisories").then(async response=>{
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(data.error||"Could not load advisory history.");
+        renderAdvisories(data.advisories||[]);
+      }).catch(error=>{document.getElementById("titanAccessStatus").textContent="Saved locally; advisory history: "+error.message;});
+    }
   });
   accessForm.querySelector("#titanClearAccessCode").addEventListener("click",()=>{
     setAccessCode("");
