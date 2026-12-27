@@ -1,0 +1,33 @@
+name: TITAN operational runner validation
+on:
+  push:
+    branches: [titan-v50/runner-operational-worker, titan-v50/isolated-coding-workspaces, titan-v50/coding-runtime-integration, titan-v50/container-sandbox-foundation]
+    paths:
+      - 'server/runner/**'
+      - 'tests/unit/**'
+      - 'package.json'
+      - '.github/workflows/runner-foundation.yml'
+  pull_request:
+    branches: [titan-v50/master-task-universe, titan-v50/runner-operational-worker, titan-v50/isolated-coding-workspaces, titan-v50/coding-runtime-integration, titan-v50/container-sandbox-foundation]
+    paths:
+      - 'server/runner/**'
+      - 'tests/unit/**'
+      - 'package.json'
+      - '.github/workflows/runner-foundation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: titan-operational-runner-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  runner-and-repository-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --test tests/unit/*.test.js
+      - run: npm run build
