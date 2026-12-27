@@ -2,6 +2,7 @@ import { apiFetch } from "./apiClient.js";
 
 
 import { initViewer } from "./viewer/scene.js";
+import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
 
 // Live Render Backend
@@ -59,7 +60,18 @@ let isObjectUrl = false;
 let selectedImageFile = null;
 let imagePreviewUrl = null;
 
-const viewer = initViewer(viewerContainer);
+let viewer;
+try {
+  viewer = initViewer(viewerContainer);
+  viewer.available = true;
+} catch (error) {
+  viewer = createViewerFallback(error);
+  viewerContainer?.classList.add("viewer-unavailable");
+  const placeholder = viewerContainer?.querySelector(".viewer-placeholder");
+  if (placeholder) placeholder.textContent = viewer.reason;
+  if (statusEl) statusEl.textContent = "3D PREVIEW UNAVAILABLE — CHAT AND OTHER WORKSPACES CAN STILL BE USED";
+  console.warn("3D viewer initialization unavailable; continuing without WebGL:", error);
+}
 window.titanViewer = viewer;
 
 function markViewerModelLoaded() {
