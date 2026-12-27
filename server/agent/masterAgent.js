@@ -239,7 +239,7 @@ export async function buildAgentPlan({
   inputType,
   outputStyle = "standard",
   prompt = ""
-} = {}) {
+} = {}, { research: researchProvider = researchObject } = {}) {
   if (!SUPPORTED_INPUTS.includes(inputType)) {
     return {
       success: false,
@@ -316,7 +316,7 @@ export async function buildAgentPlan({
     note: "External research runs asynchronously as advisory context only."
   };
   if (prompt.trim()) {
-    void researchObject(prompt).then(result => {
+    void researchProvider(prompt).then(result => {
       recordAdvisory({
         source: "wikipedia-research",
         severity: result.status === "unavailable" ? "warning" : "info",
