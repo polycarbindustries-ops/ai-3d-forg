@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {WORKSPACE_ROUTES,TASK_STATES,normalizeText,createMockReply,createConversation,appendMessage,validateWorkspaceRoute,validateTaskTransition,validateFileMetadata,serializeConversation,parseConversation} from "../../www/js/prototype/workspaceCore.js";
+import {WORKSPACE_ROUTES,TASK_STATES,normalizeText,createMockReply,createConversation,appendMessage,validateWorkspaceRoute,validateTaskTransition,validateFileMetadata,serializeConversation,parseConversation,shouldFetchPrivateAdvisoryHistory} from "../../www/js/prototype/workspaceCore.js";
 test("01 route list has five workspaces",()=>assert.equal(WORKSPACE_ROUTES.length,5));
 test("02 dashboard route exists",()=>assert.ok(WORKSPACE_ROUTES.includes("dashboard")));
 test("03 chat route exists",()=>assert.ok(WORKSPACE_ROUTES.includes("chat")));
@@ -50,3 +50,8 @@ test("47 serializes conversation",()=>assert.equal(typeof serializeConversation(
 test("48 rejects invalid serialization input",()=>assert.throws(()=>serializeConversation({})));
 test("49 parses valid conversation",()=>assert.equal(parseConversation(JSON.stringify(createConversation("a"))).id,"a"));
 test("50 rejects malformed conversation shape",()=>assert.throws(()=>parseConversation(JSON.stringify({id:"a"}))));
+
+test("51 skips private advisory history when no owner code is stored",()=>assert.equal(shouldFetchPrivateAdvisoryHistory(""),false));
+test("52 skips private advisory history for incomplete owner code",()=>assert.equal(shouldFetchPrivateAdvisoryHistory("short"),false));
+test("53 allows private advisory history for a valid-length owner code",()=>assert.equal(shouldFetchPrivateAdvisoryHistory("0123456789abcdef"),true));
+test("54 rejects non-string owner code values",()=>assert.equal(shouldFetchPrivateAdvisoryHistory({}),false));

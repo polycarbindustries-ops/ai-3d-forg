@@ -42,3 +42,8 @@ export function parseConversation(serialized) {
   if(!data||typeof data.id!=="string"||!Array.isArray(data.messages)) throw new Error("Invalid conversation data");
   return data;
 }
+
+/** Only request private advisory history after a valid-length owner code exists. */
+export function shouldFetchPrivateAdvisoryHistory(accessCode) {
+  return typeof accessCode === "string" && accessCode.trim().length >= 16;
+}
