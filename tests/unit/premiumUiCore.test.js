@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {PREMIUM_NAV_ITEMS,PREMIUM_FEATURES,buildPremiumNavigation,getPremiumDashboardMetrics,validatePremiumTheme,getFeatureRoute} from "../../www/js/prototype/premiumUiCore.js";
+test("605 premium navigation exposes five known workspace routes",()=>assert.equal(PREMIUM_NAV_ITEMS.length,5));
+test("606 navigation filters unknown and unavailable routes",()=>assert.deepEqual(buildPremiumNavigation(["chat","unknown"]).map(x=>x.route),["chat"]));
+test("607 navigation items are independent copies",()=>{const items=buildPremiumNavigation(["dashboard"]);items[0].label="changed";assert.equal(PREMIUM_NAV_ITEMS[0].label,"Home");});
+test("608 dashboard metrics count only supplied routes",()=>assert.equal(getPremiumDashboardMetrics({routeCount:5})[0].value,"5"));
+test("609 dashboard viewer status is explicit",()=>assert.equal(getPremiumDashboardMetrics({viewerReady:false})[2].value,"Available"));
+test("610 invalid dashboard metric inputs are rejected",()=>assert.throws(()=>getPremiumDashboardMetrics({routeCount:-1})));
+test("611 theme supports dark and system only",()=>assert.equal(validatePremiumTheme("light"),"dark"));
+test("612 system theme remains supported",()=>assert.equal(validatePremiumTheme("system"),"system"));
+test("613 feature cards cover the four core tools",()=>assert.deepEqual(PREMIUM_FEATURES.map(x=>x.route),["chat","studio","agents","files"]));
+test("614 feature route rejects arbitrary routes",()=>assert.equal(getFeatureRoute("admin"),null));
+test("615 feature route resolves supported workspace",()=>assert.equal(getFeatureRoute("studio"),"studio"));
+test("616 route builder rejects non-arrays",()=>assert.throws(()=>buildPremiumNavigation("chat")));
+test("617 dashboard metrics default to local-first",()=>assert.equal(getPremiumDashboardMetrics()[1].value,"Local-first"));
+test("618 all feature cards have descriptions",()=>assert.ok(PREMIUM_FEATURES.every(x=>x.description.length>20)));
+test("619 nav item route identifiers are unique",()=>assert.equal(new Set(PREMIUM_NAV_ITEMS.map(x=>x.route)).size,5));
