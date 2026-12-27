@@ -29,10 +29,15 @@ async function acquireWorkerLock() {
       catch (probeError) {
         if (probeError.code !== "ESRCH") return false;
       }
-      await rm(lockPath, { recursive: true, force: true });
-      await mkdir(lockPath);
-      await writeFile(resolve(lockPath, "owner.json"), JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), { mode: 0o600 });
-      return true;
+      const stalePath = lockPath + ".stale-" + randomBytes(6).toString("hex");
+      await rename(lockPath, stalePath);
+      try {
+        await mkdir(lockPath);
+        await writeFile(resolve(lockPath, "owner.json"), JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), { mode: 0o600 });
+        return true;
+      } finally {
+        await rm(stalePath, { recursive: true, force: true });
+      }
     } catch {
       // An incomplete lock may belong to a process between mkdir and owner write.
       return false;
