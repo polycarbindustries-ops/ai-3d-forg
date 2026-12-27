@@ -12,6 +12,7 @@ import { getProviderStatuses, generateProviderReply } from "./ai/providerRegistr
 import { inspectEnvironment, validateStartupEnvironment } from "./config/environment.js";
 import { getHuggingFaceQuotaStatus, reserveHuggingFaceFreeCall } from "./ai/huggingFaceQuotaGuard.js";
 import { createGate } from "./security/gate.js";
+import { buildCorsHeaders, isProtectedRoute } from "./security/httpPolicy.js";
 import { getAdvisories, normalizeExternalAdvisory, recordAdvisory } from "./ai/advisory.js";
 import { fetchHuggingFaceFile } from "./ai/huggingFaceFileUrl.js";
 
@@ -50,15 +51,6 @@ const MODEL_TTL = 15 * 60 * 1000;
 
 const modelFiles = new Map();
 const gate = createGate(process.env);
-const PROTECTED_AI_ROUTES = new Set([
-  "/api/agent/plan",
-  "/api/agent/generate",
-  "/api/image-to-3d",
-  "/api/image-to-3d-textured",
-  "/api/chat",
-  "/api/generate",
-  "/api/advisories"
-]);
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -70,23 +62,9 @@ function send(res, status, data) {
 }
 
 function cors(req, res) {
-  const origin = req.headers.origin;
-
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
+  for (const [name, value] of Object.entries(buildCorsHeaders(req.headers.origin, ALLOWED_ORIGINS))) {
+    res.setHeader(name, value);
   }
-
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
-  );
-
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Authorization"
-  );
-
-  res.setHeader("Vary", "Origin");
 }
 
 async function readBody(req, maxSize = 10 * 1024 * 1024) {
@@ -546,8 +524,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Fail closed: all AI/compute POST routes require the owner access code.
-  if ((req.method === "POST" && PROTECTED_AI_ROUTES.has(url.pathname)) ||
-      (req.method === "GET" && url.pathname === "/api/advisories")) {
+  if (isProtectedRoute(req.method, url.pathname)) {
     const access = req.method === "POST" ? gate.authorize(req) : gate.authenticate(req);
     if (!access.ok) {
       return send(res, access.status, { success: false, code: access.code, error: access.error });
