@@ -12,8 +12,9 @@ TITAN BRAIN may receive warnings, bug reports, model recommendations, and sugges
 
 ## API behavior
 
-- `GET /api/advisories` returns recent advisory records and provider configuration observations.
-- `POST /api/advisories` accepts a bounded, sanitized advisory record and requires the owner access code.
+- Owner-authenticated `GET /api/advisories` returns recent advisory records.
+- Owner-authenticated `POST /api/advisories` accepts a bounded, sanitized advisory record.
+- Public `GET /api/providers` exposes only credential-presence and advisory-mode status, not private advisory history.
 - `GET /api/providers`, `GET /api/config`, and successful agent-plan responses include advisory-only diagnostics.
 - `POST /api/chat` returns a structured advisory when live provider execution is locked or unavailable.
 - Background Wikipedia research does not delay agent planning. Its completion/failure is recorded as an advisory; it does not change the plan.
