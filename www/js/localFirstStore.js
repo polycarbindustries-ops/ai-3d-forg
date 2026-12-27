@@ -57,10 +57,11 @@ export async function enqueueChat(item){
   if(bytes>256*1024)throw new Error("Queued chat payload exceeds 256 KB");
   try{
     const entries=await allEntries(),queue=entries.filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);
-    if(queue.length>=LOCAL_QUEUE_LIMIT)throw new Error("Offline queue is full (100 requests)");
+    if(queue.length+readQueueFallback().length>=LOCAL_QUEUE_LIMIT)throw new Error("Offline queue is full (100 requests)");
     await putEntry({id:item.id,kind:"chat-queue",...item,bytes,createdAt:Date.now(),lastUsedAt:Date.now()});
     return {queued:true,position:queue.length+1,storage:"indexeddb"};
   }catch(error){
+    if(error.message==="Offline queue is full (100 requests)")throw error;
     const fallback=readQueueFallback();
     if(fallback.length>=LOCAL_QUEUE_LIMIT||!writeQueueFallback([...fallback,{...item,kind:"chat-queue",bytes}]))throw error;
     return {queued:true,position:fallback.length+1,storage:"localstorage"};
