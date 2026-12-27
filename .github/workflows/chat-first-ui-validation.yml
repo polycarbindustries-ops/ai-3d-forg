@@ -1,0 +1,40 @@
+name: TITAN Chat Workspace Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "www/**"
+      - "server/**"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/chat-first-ui-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: titan-chat-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Unit regression
+        run: node --test tests/unit/*.test.js
+      - name: Production web build
+        run: npm run build
+      - name: Android web build check
+        run: npm run check:android-web
