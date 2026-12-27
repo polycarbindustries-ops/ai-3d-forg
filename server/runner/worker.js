@@ -20,8 +20,22 @@ async function acquireWorkerLock() {
     await writeFile(resolve(lockPath, "owner.json"), JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), { mode: 0o600 });
     return true;
   } catch (error) {
-    if (error.code === "EEXIST") return false;
-    throw error;
+    if (error.code !== "EEXIST") throw error;
+    // Recover a lock left by a crashed process on this same host.
+    try {
+      const owner = JSON.parse(await readFile(resolve(lockPath, "owner.json"), "utf8"));
+      try { process.kill(owner.pid, 0); return false; }
+      catch (probeError) {
+        if (probeError.code !== "ESRCH") return false;
+      }
+      await rm(lockPath, { recursive: true, force: true });
+      await mkdir(lockPath);
+      await writeFile(resolve(lockPath, "owner.json"), JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), { mode: 0o600 });
+      return true;
+    } catch {
+      // An incomplete lock may belong to a process between mkdir and owner write.
+      return false;
+    }
   }
 }
 
