@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { buildAgentPlan } from "./agent/masterAgent.js";
+import { getGeminiProviderStatus, generateGeminiReply } from "./ai/geminiProvider.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -706,6 +707,34 @@ const server = http.createServer(async (req, res) => {
       );
 
       return send(res, 200, output);
+    }
+
+    // Provider readiness: exposes capabilities only, never credentials.
+    if (req.method === "GET" && url.pathname === "/api/providers") {
+      return send(res, 200, {
+        success: true,
+        providers: [getGeminiProviderStatus()],
+        storage: { mode: "device-local", persistentServerDatabase: false },
+        worker: { mode: "manual-process", persistent: false }
+      });
+    }
+
+    // Real Gemini chat. The API key is read only from server environment.
+    if (req.method === "POST" && url.pathname === "/api/chat") {
+      const body = await readBody(req, 64 * 1024);
+      try {
+        const output = await generateGeminiReply(body, process.env);
+        return send(res, 200, { success: true, ...output });
+      } catch (error) {
+        const status = error.code === "PROVIDER_NOT_CONFIGURED" ? 503 :
+          error.code === "INVALID_CHAT_REQUEST" ? 400 :
+          error.status || 502;
+        return send(res, status, {
+          success: false,
+          code: error.code || "CHAT_PROVIDER_ERROR",
+          error: error.message || "AI chat request failed."
+        });
+      }
     }
 
     // Text-to-3D unavailable
