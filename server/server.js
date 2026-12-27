@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { buildAgentPlan } from "./agent/masterAgent.js";
 import { getGeminiProviderStatus, generateGeminiReply } from "./ai/geminiProvider.js";
+import { getCouncilProviderStatus, runAiCouncil } from "./ai/multiAiCouncil.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -714,6 +715,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, {
         success: true,
         providers: [getGeminiProviderStatus()],
+        council: getCouncilProviderStatus(),
         storage: { mode: "device-local", persistentServerDatabase: false },
         worker: { mode: "manual-process", persistent: false }
       });
@@ -733,6 +735,22 @@ const server = http.createServer(async (req, res) => {
           success: false,
           code: error.code || "CHAT_PROVIDER_ERROR",
           error: error.message || "AI chat request failed."
+        });
+      }
+    }
+
+    // Multi-AI Council: independent model responses followed by cross-review synthesis.
+    if (req.method === "POST" && url.pathname === "/api/council") {
+      const body = await readBody(req, 16 * 1024);
+      try {
+        const output = await runAiCouncil(body, process.env);
+        return send(res, 200, output);
+      } catch (error) {
+        return send(res, error.status || (error.code === "INVALID_COUNCIL_REQUEST" ? 400 : 502), {
+          success: false,
+          code: error.code || "COUNCIL_ERROR",
+          error: error.message || "AI Council request failed.",
+          contributions: error.results || undefined
         });
       }
     }
