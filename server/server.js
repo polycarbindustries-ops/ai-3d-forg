@@ -815,7 +815,7 @@ const server = http.createServer(async (req, res) => {
         const status = error.code === "PROVIDER_NOT_CONFIGURED" ? 503 :
           error.code === "INVALID_CHAT_REQUEST" ? 400 :
           error.status || 502;
-        const advisory = recordAdvisory(error.advisory || {
+        const advisory = error.advisory || recordAdvisory({
           source: "provider-registry",
           severity: "warning",
           code: error.code || "CHAT_PROVIDER_ADVISORY",
