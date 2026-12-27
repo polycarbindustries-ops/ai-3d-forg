@@ -13,7 +13,7 @@ const PROVIDERS = [
 
 function clean(value, fallback = "") {
   return String(value ?? fallback)
-    .replace(/(?:api[_ -]?key|token|secret|authorization|bearer)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]")
+    .replace(/(?:api[_ -]?key|token|secret|authorization|bearer)\s*[:=]\s*[^\s,;]+/gi, "[REDACTED]")
     .replace(/\b(?:sk-[A-Za-z0-9_-]{12,}|hf_[A-Za-z0-9]{10,}|AIza[A-Za-z0-9_-]{20,})\b/g, "[REDACTED]")
     .slice(0, MAX_FIELD);
 }
