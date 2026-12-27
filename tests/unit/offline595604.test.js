@@ -1,0 +1,11 @@
+import test from "node:test";import assert from "node:assert/strict";import * as o from "../../server/models/modelOrchestration575594.js";import {createEncryptedEnvelope,decryptEnvelope} from "../../server/storage/storage555574.js";
+test("595 multimodal orchestration bounds step count",()=>assert.throws(()=>o.orchestrateMultimodalJob({id:"j",ownerId:"u",steps:[]})));
+test("596 media consent revocation requires confirmation",()=>assert.throws(()=>o.revokeMediaConsent([{ownerId:"u",mediaId:"m"}],{ownerId:"u",mediaId:"m"})));
+test("597 offline queue records require revalidation",()=>assert.equal(o.createOfflineQueueItem({id:"q",ownerId:"u",type:"chat",payload:{}}).requiresRevalidation,true));
+test("598 retry policy only retries idempotent actions",()=>assert.equal(o.retryPolicy().retryOnlyIdempotent,true));
+test("599 provider timeout aborts on timeout",()=>assert.equal(o.enforceProviderTimeout().abortOnTimeout,true));
+test("600 encrypted data cannot be read by different owner",()=>{const key=Buffer.alloc(32,2).toString("base64");const e=createEncryptedEnvelope({recordId:"r",ownerId:"a",payload:{},key});assert.throws(()=>decryptEnvelope(e,key,{ownerId:"b"}));});
+test("601 model provider cost is explicit",()=>assert.equal(o.defineModelProvider({id:"p",name:"P",paid:true}).paid,true));
+test("602 asset redirects are same-host only",()=>assert.equal(o.validateAssetDownload({url:"https://example.com/a",allowedHosts:["example.com"]}).redirects,"same-host-only"));
+test("603 offline queue has pending state",()=>assert.equal(o.createOfflineQueueItem({id:"q",ownerId:"u",type:"task",payload:{}}).status,"pending"));
+test("604 multimodal job external execution is disabled",()=>assert.equal(o.orchestrateMultimodalJob({id:"j",ownerId:"u",steps:[{id:"a"}]}).externalExecution,false));
