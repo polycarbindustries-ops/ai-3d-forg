@@ -1,7 +1,7 @@
 name: TITAN 100-task batch orchestrator validation
 on:
   push:
-    branches: [titan-v50/coding-batch-orchestrator]
+    branches: [titan-v50/coding-batch-orchestrator, titan-v50/task-10-batch-planner]
     paths:
       - 'server/runner/**'
       - 'tests/unit/**'
