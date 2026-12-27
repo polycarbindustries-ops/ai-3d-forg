@@ -84,14 +84,15 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
       renderAdvisories(providerItems);
       const provider=data.providers?.find(p=>p.id==="gemini");
       status(provider?.configured?"Gemini server credential detected; authentication/free quota are unverified. No live call is made.":"Gemini is not configured. Chat remains in labelled offline demo mode.");
-      apiFetch(window.TITAN_API_BASE_URL+"/api/advisories").then(async response=>{
-        const result=await response.json().catch(()=>({}));
-        if(!response.ok)throw new Error(result.error||"Owner access required to view advisory history.");
-        renderAdvisories(result.advisories||[]);
-      }).catch(error=>{
-        if(getAccessCode())status("Advisory history unavailable: "+error.message);
-        else status("Provider status is visible. Enter the owner access code to view advisory history.");
-      });
+      if(getAccessCode()){
+        apiFetch(window.TITAN_API_BASE_URL+"/api/advisories").then(async response=>{
+          const result=await response.json().catch(()=>({}));
+          if(!response.ok)throw new Error(result.error||"Owner access required to view advisory history.");
+          renderAdvisories(result.advisories||[]);
+        }).catch(error=>status("Advisory history unavailable: "+error.message));
+      }else{
+        status("Provider status is visible. Enter the owner access code to view advisory history.");
+      }
     }).catch(()=>status("AI backend unavailable. Advisory status could not be loaded; offline demo mode remains available."));
   }
   function persist(){if(!settings.saveHistory)return;try{localStorage.setItem(storeKey,JSON.stringify(storageEnvelope({conversations,projects,activeId,settings})));}catch{status("Local storage is full or unavailable. Export your workspace to keep a copy.");}}
