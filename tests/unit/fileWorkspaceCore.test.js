@@ -3,9 +3,8 @@ import {FILE_LIMITS,cleanFileName,fileExtension,classifyLocalFile,normalizeDocum
 const txt={name:"notes.txt",type:"text/plain",size:12},img={name:"photo.png",type:"image/png",size:100},pdf={name:"report.pdf",type:"application/pdf",size:200};
 test("01 text limit is 1 MiB",()=>assert.equal(FILE_LIMITS.textBytes,1048576));
 test("02 image limit is 5 MiB",()=>assert.equal(FILE_LIMITS.imageBytes,5242880));
-test("05 removes controls",()=>assert.equal(cleanFileName("a"+String.fromCharCode(0)+"b.txt"),"ab.txt"));
-test("04 cleans path separators",()=>assert.equal(cleanFileName("../notes.txt"),"..notes.txt"));
-test("05 removes controls",()=>assert.equal(cleanFileName("a\\u0000b.txt"),"ab.txt"));
+test("03 cleans path separators",()=>assert.equal(cleanFileName("../notes.txt"),"..notes.txt"));
+test("04 removes controls",()=>assert.equal(cleanFileName("a"+String.fromCharCode(0)+"b.txt"),"ab.txt"));
 test("06 caps filename",()=>assert.equal(cleanFileName("a".repeat(220)).length,180));
 test("07 invalid filename type",()=>assert.equal(cleanFileName(null),""));
 test("08 txt extension",()=>assert.equal(fileExtension("A.TXT"),".txt"));
