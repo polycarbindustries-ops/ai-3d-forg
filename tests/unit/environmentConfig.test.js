@@ -37,5 +37,18 @@ test("free-only policy cannot be overridden by environment variables", () => {
   assert.equal(result.costPolicy.liveCallOverrideAccepted, false);
   assert.equal(result.features.huggingFace3D.configured, true);
   assert.equal(result.features.huggingFace3D.enabled, false);
+  assert.equal(result.features.huggingFace3D.freeQuotaVerified, false);
+  assert.equal(result.features.huggingFace3D.freeQuotaClaimed, false);
   assert.equal(result.providers.cloudflare.enabled, false);
+});
+
+test("HF environment quota claims are not reported as independently verified", () => {
+  const result = inspectEnvironment({
+    HF_TOKEN: "token",
+    HF_FREE_QUOTA_VERIFIED: "true",
+    HF_FREE_QUOTA_REMAINING: "99"
+  });
+  assert.equal(result.features.huggingFace3D.freeQuotaVerified, false);
+  assert.equal(result.features.huggingFace3D.freeQuotaClaimed, true);
+  assert.equal(result.features.huggingFace3D.enabled, false);
 });
