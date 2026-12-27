@@ -26,6 +26,7 @@ Status: engineering checklist; release is **not certified** until every applicab
 - [ ] Shared geometry/material/texture disposal does not double-dispose resources.
 - [ ] Background/foreground transitions pause and resume rendering.
 - [ ] One-finger rotate, two-finger dolly/pan, pinch, and drag are verified on touch hardware.
+- [ ] Physical Android acceptance runbook sections A–F are completed with device, OS, APK hash, and evidence recorded.
 - [ ] Repeated model replacement does not show growing GPU memory or context loss.
 
 ## 4. Chat, offline behavior, and privacy
@@ -40,6 +41,11 @@ Status: engineering checklist; release is **not certified** until every applicab
 - [ ] Local GLB preview cache obeys the 24 MiB total / 12 MiB per-file cap and evicts least-recently-used assets.
 - [ ] Service worker caches only same-origin shell/static GET assets; API routes are never cached.
 - [ ] Offline → online queue replay, duplicate handling, and pending status are tested on a physical Android device.
+- [ ] Queue replay uses a stable per-item idempotency key; server rejects same-key/different-payload reuse with HTTP 409.
+- [ ] Concurrent retries are deduplicated within one backend process; transient 5xx responses are not cached.
+- [ ] Cross-tab retry uses the Web Locks API where supported; fallback remains protected by server idempotency.
+- [ ] Retry backoff is persisted per queued item and capped at five minutes.
+- [ ] Server idempotency limitations across deploys/restarts and multiple instances are accepted; this is not a billing-grade exactly-once guarantee.
 - [ ] No private chat content is sent to telemetry or provider diagnostics.
 
 ## 5. Security and zero-spend
@@ -73,3 +79,13 @@ Status: engineering checklist; release is **not certified** until every applicab
 - Image-to-3D live generation remains disabled while free quota is unverified.
 - Video-to-3D is not implemented/verified as a working generation path.
 - Browser-level end-to-end visual inspection must be performed on an accessible browser/device.
+
+## 7. Physical Android acceptance evidence
+- Runbook: [TITAN_ANDROID_DEVICE_ACCEPTANCE.md](./TITAN_ANDROID_DEVICE_ACCEPTANCE.md)
+- [ ] Install, launch, workspace navigation, and background/foreground pass.
+- [ ] Chat history toggle, export/import, and offline persistence pass.
+- [ ] Offline queue survives relaunch; online retry produces at most one assistant result.
+- [ ] Touch gestures, viewport resize, model replacement, and viewer recovery pass.
+- [ ] Low-memory profile and bounded cache behavior pass.
+- [ ] Owner gate, zero-spend, and secret-handling checks pass.
+- [ ] Device acceptance evidence is reviewed before any release certification.
