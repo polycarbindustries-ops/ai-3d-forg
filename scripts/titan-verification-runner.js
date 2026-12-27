@@ -76,6 +76,13 @@ async function main() {
   record("Frontend entry and AI Chat source", chatVisibleSource,
     "index.html, prototypeShell.js and agent.js located; chat UI markers checked");
 
+  const chatUi = frontend["www/js/prototype/prototypeShell.js"];
+  record("Chat uses owner-authenticated API helper and advisory UI",
+    chatUi.includes('apiFetch(apiBase+"/api/chat"') &&
+    chatUi.includes("renderAdvisories") &&
+    !chatUi.includes("Gemini connected through secure backend"),
+    "chat requests use apiFetch; provider messages render as review-only advisories");
+
   const agentUi = frontend["www/js/agent.js"];
   record("Research report renderer", agentUi.length > 0 && agentUi.includes("renderResearchReport"),
     "agent.js contains renderResearchReport");
@@ -182,6 +189,19 @@ async function main() {
     const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
     record("Unknown route HTTP 404", unknown.status === 404,
       `received HTTP ${unknown.status}`);
+
+    const advisoryChat = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST",
+      headers: accessHeaders,
+      body: JSON.stringify({ messages: [{ role: "user", content: "CI provider advisory test" }] })
+    });
+    const advisoryChatBody = await advisoryChat.json();
+    record("Chat provider response is structured advisory-only",
+      advisoryChat.status === 503 &&
+      advisoryChatBody.decisionPolicy === "advisory-only" &&
+      advisoryChatBody.applied === false &&
+      advisoryChatBody.advisory?.decision === "advisory-only",
+      `HTTP ${advisoryChat.status}; no live provider execution`);
 
     const advisoryRead = await fetch(`${baseUrl}/api/advisories`);
     const advisoryReadBody = await advisoryRead.json();
