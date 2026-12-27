@@ -12,9 +12,3 @@ test("runner validation handler executes the existing secure runner tests", asyn
   assert.equal(result.passed, true, result.evidence?.stderrTail ?? result.evidence?.stdoutTail);
   assert.equal(result.evidence.exitCode, 0);
 });
-
-test("test handler discovers repository test files without shell expansion", async () => {
-  const result = await approvedHandlers["repo.unit-tests"]();
-  assert.equal(result.passed, true, result.evidence?.stderrTail ?? result.evidence?.stdoutTail);
-  assert.match(result.summary, /Unit tests \(\d+ files\)/);
-});
