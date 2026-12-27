@@ -12,6 +12,7 @@ import { getProviderStatuses, generateProviderReply } from "./ai/providerRegistr
 import { inspectEnvironment, validateStartupEnvironment } from "./config/environment.js";
 import { getHuggingFaceQuotaStatus, reserveHuggingFaceFreeCall } from "./ai/huggingFaceQuotaGuard.js";
 import { createGate } from "./security/gate.js";
+import { getAdvisories, normalizeExternalAdvisory, recordAdvisory } from "./ai/advisory.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -54,7 +55,8 @@ const PROTECTED_AI_ROUTES = new Set([
   "/api/image-to-3d",
   "/api/image-to-3d-textured",
   "/api/chat",
-  "/api/generate"
+  "/api/generate",
+  "/api/advisories"
 ]);
 
 function send(res, status, data) {
@@ -658,7 +660,12 @@ const server = http.createServer(async (req, res) => {
 
       const statusCode = getAgentPlanHttpStatus(plan);
 
-      return send(res, statusCode, plan);
+      return send(res, statusCode, {
+        ...plan,
+        advisories: getAdvisories(process.env, 20),
+        decisionPolicy: "advisory-only",
+        autoApply: false
+      });
     }
 
     // Unified Agent Generation Endpoint
@@ -752,13 +759,35 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, output);
     }
 
+    // Advisory records are informational only; they never execute commands or alter settings.
+    if (req.method === "GET" && url.pathname === "/api/advisories") {
+      return send(res, 200, {
+        success: true,
+        decisionPolicy: "advisory-only",
+        autoApply: false,
+        advisories: getAdvisories(process.env, 40)
+      });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/advisories") {
+      const body = await readBody(req, 8 * 1024);
+      const allowedSources = new Set(["gemini", "groq", "cohere", "cloudflare", "huggingface", "tripo", "external-provider"]);
+      const source = allowedSources.has(body?.source) ? body.source : "external-provider";
+      const result = normalizeExternalAdvisory(body, source);
+      if (!result.ok) return send(res, 400, { success: false, code: result.error });
+      return send(res, 201, { success: true, advisory: result.advisory, decision: "advisory-only", applied: false });
+    }
+
     // Safe configuration diagnostics: names/status only, never secret values.
     if (req.method === "GET" && url.pathname === "/api/config") {
       const validation = validateStartupEnvironment();
       return send(res, validation.ok ? 200 : 503, {
         success: validation.ok,
         configuration: validation.diagnostics,
-        errors: validation.errors
+        errors: validation.errors,
+        advisories: getAdvisories(process.env, 20),
+        decisionPolicy: "advisory-only",
+        autoApply: false
       });
     }
 
@@ -767,6 +796,9 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, {
         success: true,
         providers: getProviderStatuses(),
+        advisories: getAdvisories(process.env, 30),
+        decisionPolicy: "advisory-only",
+        autoApply: false,
         huggingFace3DQuota: getHuggingFaceQuotaStatus(),
         storage: { mode: "device-local", persistentServerDatabase: false },
         worker: { mode: "manual-process", persistent: false }
@@ -783,10 +815,22 @@ const server = http.createServer(async (req, res) => {
         const status = error.code === "PROVIDER_NOT_CONFIGURED" ? 503 :
           error.code === "INVALID_CHAT_REQUEST" ? 400 :
           error.status || 502;
+        const advisory = recordAdvisory(error.advisory || {
+          source: "provider-registry",
+          severity: "warning",
+          code: error.code || "CHAT_PROVIDER_ADVISORY",
+          title: "AI provider response",
+          message: error.message || "AI provider request was not executed.",
+          suggestion: "Review this provider response manually. No provider suggestion is automatically applied."
+        });
         return send(res, status, {
           success: false,
           code: error.code || "CHAT_PROVIDER_ERROR",
-          error: error.message || "AI chat request failed."
+          error: error.message || "AI chat request failed.",
+          advisory,
+          advisories: error.advisories || getAdvisories(process.env, 20),
+          decisionPolicy: "advisory-only",
+          applied: false
         });
       }
     }
