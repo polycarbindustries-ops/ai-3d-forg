@@ -53,11 +53,18 @@ function readQueueFallback(){try{const value=JSON.parse(localStorage.getItem(QUE
 function writeQueueFallback(items){try{localStorage.setItem(QUEUE_FALLBACK_KEY,JSON.stringify(items));return true;}catch{return false;}}
 export async function enqueueChat(item){
   if(!item||typeof item.id!=="string"||typeof item.conversationId!=="string"||!Array.isArray(item.messages))throw new Error("Invalid queued chat request");
-  const entries=await allEntries(),queue=entries.filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);
-  if(queue.length>=LOCAL_QUEUE_LIMIT)throw new Error("Offline queue is full (100 requests)");
   const bytes=new TextEncoder().encode(JSON.stringify(item)).length;
   if(bytes>256*1024)throw new Error("Queued chat payload exceeds 256 KB");
-  try{await putEntry({id:item.id,kind:"chat-queue",...item,bytes,createdAt:Date.now(),lastUsedAt:Date.now()});return {queued:true,position:queue.length+1,storage:"indexeddb"};}catch(error){const fallback=readQueueFallback();if(fallback.length>=LOCAL_QUEUE_LIMIT||!writeQueueFallback([...fallback,{...item,kind:"chat-queue",bytes}]))throw error;return {queued:true,position:fallback.length+1,storage:"localstorage"};}
+  try{
+    const entries=await allEntries(),queue=entries.filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);
+    if(queue.length>=LOCAL_QUEUE_LIMIT)throw new Error("Offline queue is full (100 requests)");
+    await putEntry({id:item.id,kind:"chat-queue",...item,bytes,createdAt:Date.now(),lastUsedAt:Date.now()});
+    return {queued:true,position:queue.length+1,storage:"indexeddb"};
+  }catch(error){
+    const fallback=readQueueFallback();
+    if(fallback.length>=LOCAL_QUEUE_LIMIT||!writeQueueFallback([...fallback,{...item,kind:"chat-queue",bytes}]))throw error;
+    return {queued:true,position:fallback.length+1,storage:"localstorage"};
+  }
 }
 export async function listQueuedChats(){try{return (await allEntries()).filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);}catch{return readQueueFallback().sort((a,b)=>a.createdAt-b.createdAt);}}
 export async function removeQueuedChat(id){try{await withStore("readwrite",store=>store.delete(id));}catch{}writeQueueFallback(readQueueFallback().filter(item=>item.id!==id));}
