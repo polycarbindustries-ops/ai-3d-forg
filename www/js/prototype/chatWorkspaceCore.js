@@ -26,3 +26,6 @@ export function updateConversationById(items,id,updater){
   if(!isConversation(next)||next.id!==id)throw Error("Updated conversation is invalid");
   return items.map((item,i)=>i===index?next:item);
 }
+
+/** History is restored only when the user's saved preference explicitly allows it. */
+export function shouldRestoreWorkspaceHistory(settings){return validateSettings(settings).saveHistory;}
