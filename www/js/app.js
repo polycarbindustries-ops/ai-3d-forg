@@ -3,6 +3,7 @@ import { initViewer } from "./viewer/scene.js";
 
 // Live Render Backend
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
+window.TITAN_API_BASE_URL = API_BASE_URL;
 
 // Common UI
 const viewerContainer = document.getElementById("viewer");
@@ -150,7 +151,7 @@ promptInput?.addEventListener("input", () => {
 });
 
 // Quick prompts
-document.querySelectorAll(".pill-btn").forEach((pill) => {
+document.querySelectorAll(".quick-prompts [data-prompt]").forEach((pill) => {
   pill.addEventListener("click", () => {
     if (!promptInput) return;
 
@@ -160,7 +161,7 @@ document.querySelectorAll(".pill-btn").forEach((pill) => {
       charCount.textContent = `${promptInput.value.length} / 300`;
     }
 
-    promptInput.focus();
+    setStatus("PROMPT ADDED — TAP GENERATE 3D MODEL WHEN READY");
   });
 });
 
@@ -213,7 +214,6 @@ generateBtn?.addEventListener("click", async () => {
 
   if (!prompt) {
     setStatus("Please enter a prompt first!", true);
-    promptInput?.focus();
     return;
   }
 
