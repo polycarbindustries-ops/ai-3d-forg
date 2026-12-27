@@ -71,7 +71,12 @@ export async function runBatch({ tasks, handlers, concurrency = MAX_CONCURRENCY,
       task.status = "RUNNING"; task.attempts += 1; await onUpdate({ ...task });
       try {
         const result = await handler(task);
-        if (!result || result.passed !== true) throw new Error("Handler did not return passed:true");
+        if (!result || result.passed !== true) {
+          // Preserve bounded structured evidence from failed handlers so operators can
+          // diagnose the underlying command failure without rerunning blind.
+          task.evidence = result && typeof result === "object" ? (result.evidence ?? null) : null;
+          throw new Error(result?.error ?? result?.summary ?? "Handler did not return passed:true");
+        }
         task.status = "PASSED"; task.result = result.summary ?? "Acceptance handler passed"; task.evidence = result.evidence ?? null;
         completed.add(task.id); await onUpdate({ ...task }); return;
       } catch (error) {
