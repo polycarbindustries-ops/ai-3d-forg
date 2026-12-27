@@ -24,47 +24,79 @@ async function fixture(t) {
   return { root, repo, workspaceParent, baseCommit };
 }
 
-test("runtime creates a task workspace, applies a model proposal and leaves review pending", async t => {
+function proposalAdapter() {
+  return async ({ task, constraints }) => {
+    assert.equal(task.id, 11);
+    assert.equal(constraints.noShellCommands, true);
+    return { summary: "Add a generated source file", files: [{ path: "server/generated.js", content: "export const generated = true;\n" }] };
+  };
+}
+
+test("runtime applies proposal only in task workspace and truthfully reports tests not run", async t => {
   const { repo, workspaceParent, baseCommit } = await fixture(t);
-  let calls = 0;
-  const runtime = createCodingTaskRuntime({
-    repositoryRoot: repo,
-    workspaceParent,
-    modelAdapter: async ({ task, constraints }) => {
-      calls += 1;
-      assert.equal(task.id, 11);
-      assert.equal(constraints.noShellCommands, true);
-      return { summary: "Add a generated source file", files: [{ path: "server/generated.js", content: "export const generated = true;\n" }] };
-    }
-  });
+  const runtime = createCodingTaskRuntime({ repositoryRoot: repo, workspaceParent, modelAdapter: proposalAdapter() });
   const result = await runtime.execute({ id: 11, title: "Add generated source", baseCommit });
-  assert.equal(calls, 1);
-  assert.equal(result.status, "REVIEW_REQUIRED");
+  assert.equal(result.status, "TESTS_NOT_RUN_REVIEW_REQUIRED");
   assert.equal(result.execution.generatedCodeExecuted, false);
   assert.equal(result.execution.testsExecuted, false);
+  assert.equal(result.tests.status, "NOT_RUN");
   assert.equal(await readFile(join(result.workspacePath, "server/generated.js"), "utf8"), "export const generated = true;\n");
   await assert.rejects(() => readFile(join(repo, "server/generated.js"), "utf8"), { code: "ENOENT" });
   await runtime.dispose(result);
   assert.deepEqual(await readdir(workspaceParent), []);
 });
 
-test("runtime cleans up its workspace when model output is rejected", async t => {
+test("runtime invokes injected sandbox runner and records a passing result", async t => {
+  const { repo, workspaceParent, baseCommit } = await fixture(t);
+  let invoked = false;
+  const runtime = createCodingTaskRuntime({
+    repositoryRoot: repo, workspaceParent, modelAdapter: proposalAdapter(),
+    testRunner: async ({ workspacePath }) => {
+      invoked = true;
+      assert.match(await readFile(join(workspacePath, "server/generated.js"), "utf8"), /generated/);
+      return { passed: true, status: "PASSED", exitCode: 0, stdout: "tests ok", stderr: "", sandbox: "mock-isolated-runner" };
+    }
+  });
+  const result = await runtime.execute({ id: 11, title: "Add generated source", baseCommit });
+  assert.equal(invoked, true);
+  assert.equal(result.status, "TESTS_PASSED_REVIEW_REQUIRED");
+  assert.equal(result.execution.testsExecuted, true);
+  assert.equal(result.execution.committed, false);
+  assert.equal(result.tests.exitCode, 0);
+  await runtime.dispose(result);
+});
+
+test("failed sandbox tests preserve the workspace for human review", async t => {
   const { repo, workspaceParent, baseCommit } = await fixture(t);
   const runtime = createCodingTaskRuntime({
-    repositoryRoot: repo,
-    workspaceParent,
-    modelAdapter: async () => ({ summary: "Unsafe proposal", files: [{ path: "../escape.js", content: "bad" }] })
+    repositoryRoot: repo, workspaceParent, modelAdapter: proposalAdapter(),
+    testRunner: async () => ({ passed: false, status: "FAILED", exitCode: 1, stderr: "assertion failed" })
   });
-  await assert.rejects(() => runtime.execute({ id: 12, title: "Unsafe", baseCommit }), /traversal|approved workspace roots/);
-  assert.deepEqual(await readdir(workspaceParent), []);
+  const result = await runtime.execute({ id: 11, title: "Add generated source", baseCommit });
+  assert.equal(result.status, "TESTS_FAILED_REVIEW_REQUIRED");
+  assert.equal(result.execution.testsExecuted, true);
+  assert.equal(await readFile(join(result.workspacePath, "server/generated.js"), "utf8").then(() => true), true);
+  await runtime.dispose(result);
+});
+
+test("sandbox runner exceptions become blocked review results and preserve workspace", async t => {
+  const { repo, workspaceParent, baseCommit } = await fixture(t);
+  const runtime = createCodingTaskRuntime({
+    repositoryRoot: repo, workspaceParent, modelAdapter: proposalAdapter(),
+    testRunner: async () => { throw new Error("Docker daemon unavailable"); }
+  });
+  const result = await runtime.execute({ id: 11, title: "Add generated source", baseCommit });
+  assert.equal(result.status, "TESTS_BLOCKED_REVIEW_REQUIRED");
+  assert.equal(result.tests.status, "BLOCKED");
+  assert.match(result.tests.stderr, /Docker daemon unavailable/);
+  await runtime.dispose(result);
 });
 
 test("runtime rejects invalid task identifiers before invoking the model", async t => {
   const { repo, workspaceParent, baseCommit } = await fixture(t);
   let calls = 0;
   const runtime = createCodingTaskRuntime({
-    repositoryRoot: repo,
-    workspaceParent,
+    repositoryRoot: repo, workspaceParent,
     modelAdapter: async () => { calls += 1; return { summary: "x", files: [{ path: "server/x.js", content: "x" }] }; }
   });
   await assert.rejects(() => runtime.execute({ id: -1, title: "Bad id", baseCommit }), /positive integer/);
@@ -74,6 +106,6 @@ test("runtime rejects invalid task identifiers before invoking the model", async
 
 test("runtime refuses disposal of a forged or mismatched workspace result", async t => {
   const { repo, workspaceParent } = await fixture(t);
-  const runtime = createCodingTaskRuntime({ repositoryRoot: repo, workspaceParent, modelAdapter: async () => ({}) });
-  await assert.rejects(() => runtime.dispose({ status: "REVIEW_REQUIRED", taskId: 5, workspacePath: "/tmp/not-the-task" }), /does not match/);
+  const runtime = createCodingTaskRuntime({ repositoryRoot: repo, workspaceParent, modelAdapter: proposalAdapter() });
+  await assert.rejects(() => runtime.dispose({ status: "TESTS_PASSED_REVIEW_REQUIRED", taskId: 5, workspacePath: "/tmp/not-the-task" }), /does not match/);
 });

@@ -188,6 +188,7 @@ export function initViewer(container) {
 
   let currentModel = null;
   let currentGltf = null;
+  let baseModelScale = 1;
   let animationFrameId = null;
   let isDisposed = false;
   let loadRequestId = 0;
@@ -222,135 +223,60 @@ export function initViewer(container) {
 
   // LOAD 3D MODEL
   function loadModel(url, callbacks = {}) {
-    if (isDisposed) return;
-
+    if (isDisposed) return Promise.reject(new Error("Viewer has been disposed"));
+    if (typeof url !== "string" || !url.trim()) return Promise.reject(new Error("A model URL is required"));
     const requestId = ++loadRequestId;
-
     safeCallback(callbacks.onStart);
-
-    gltfLoader.load(
-      url,
-
-      (gltf) => {
-        if (isDisposed || requestId !== loadRequestId) {
-          disposeGltfResources(gltf);
-          return;
-        }
-
-        const model = gltf.scene;
-
-        if (!model) {
-          safeCallback(
-            callbacks.onError,
-            new Error("3D model scene not found")
-          );
-          return;
-        }
-
-        // MODEL SHADOW SETTINGS
-        model.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-          }
-        });
-
-        // MODEL BOUNDING BOX
-        const box = new THREE.Box3().setFromObject(model);
-
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-
-        // CENTER MODEL
-        model.position.sub(center);
-
-        // SCALE MODEL
-        const maxDimension = Math.max(
-          size.x,
-          size.y,
-          size.z
-        );
-
-        if (maxDimension > 0) {
-          const targetSize = 3;
-          const scale = targetSize / maxDimension;
-
-          model.scale.setScalar(scale);
-        }
-
-        // REMOVE PREVIOUS MODEL
-        if (currentModel) {
-          scene.remove(currentModel);
-        }
-
-        if (currentGltf) {
-          disposeGltfResources(currentGltf);
-        }
-
-        currentModel = model;
-        currentGltf = gltf;
-
-        scene.add(model);
-
-        // RESET CAMERA
-        const scaledSize = size.clone().multiplyScalar(
-          model.scale.x
-        );
-
-        const maxScaledDimension = Math.max(
-          scaledSize.x,
-          scaledSize.y,
-          scaledSize.z
-        );
-
-        const distance = Math.max(
-          maxScaledDimension * 2.2,
-          4
-        );
-
-        camera.position.set(
-          distance,
-          distance * 0.65,
-          distance
-        );
-
-        camera.near = 0.01;
-        camera.far = 1000;
-        camera.updateProjectionMatrix();
-
-        controls.target.set(0, 0, 0);
-        controls.update();
-
-        safeCallback(callbacks.onProgress, 1);
-        safeCallback(callbacks.onLoad, gltf);
-      },
-
-      (progress) => {
-        if (isDisposed || requestId !== loadRequestId) {
-          return;
-        }
-
-        if (progress.total > 0) {
-          const percent = progress.loaded / progress.total;
-
-          safeCallback(
-            callbacks.onProgress,
-            percent
-          );
-        }
-      },
-
-      (error) => {
-        if (isDisposed || requestId !== loadRequestId) {
-          return;
-        }
-
-        console.error("3D model loading failed:", error);
-
-        safeCallback(callbacks.onError, error);
-      }
-    );
+    return new Promise((resolve, reject) => {
+      gltfLoader.load(url,
+        (gltf) => {
+          if (isDisposed || requestId !== loadRequestId) { disposeGltfResources(gltf); reject(new Error("Model load was superseded")); return; }
+          const model = gltf.scene;
+          if (!model) { const error = new Error("3D model scene not found"); safeCallback(callbacks.onError, error); reject(error); return; }
+          model.traverse((child) => { if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; } });
+          const box = new THREE.Box3().setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          model.position.sub(center);
+          const maxDimension = Math.max(size.x, size.y, size.z);
+          baseModelScale = maxDimension > 0 ? 3 / maxDimension : 1;
+          model.scale.setScalar(baseModelScale);
+          if (currentModel) scene.remove(currentModel);
+          if (currentGltf) disposeGltfResources(currentGltf);
+          currentModel = model; currentGltf = gltf; scene.add(model);
+          const scaledSize = size.clone().multiplyScalar(model.scale.x);
+          const maxScaledDimension = Math.max(scaledSize.x, scaledSize.y, scaledSize.z);
+          const distance = Math.max(maxScaledDimension * 2.2, 4);
+          camera.position.set(distance, distance * 0.65, distance);
+          camera.near = 0.01; camera.far = 1000; camera.updateProjectionMatrix();
+          controls.target.set(0, 0, 0); controls.update();
+          safeCallback(callbacks.onProgress, 1); safeCallback(callbacks.onLoad, gltf); resolve(gltf);
+        },
+        (progress) => { if (isDisposed || requestId !== loadRequestId) return; if (progress.total > 0) safeCallback(callbacks.onProgress, progress.loaded / progress.total); },
+        (error) => { if (isDisposed || requestId !== loadRequestId) return; console.error("3D model loading failed:", error); safeCallback(callbacks.onError, error); reject(error instanceof Error ? error : new Error("3D model could not be loaded")); }
+      );
+    });
   }
+
+  function applyStudioSettings(settings = {}) {
+    const backgrounds = { dark: 0x101722, light: 0xe8edf4, neutral: 0xa7afb9 };
+    const background = settings.background ?? "dark";
+    const scale = Number(settings.scale ?? 1); const rotation = Number(settings.rotation ?? 0); const preset = settings.preset ?? "balanced";
+    if (!Number.isFinite(scale) || scale < 0.1 || scale > 10) throw new Error("Invalid model scale");
+    if (!Number.isFinite(rotation) || rotation < 0 || rotation > 360) throw new Error("Invalid model rotation");
+    if (!Object.hasOwn(backgrounds, background)) throw new Error("Invalid scene background");
+    if (!["draft", "balanced", "detail"].includes(preset)) throw new Error("Invalid quality preset");
+    scene.background.setHex(backgrounds[background]);
+    if (currentModel) { currentModel.scale.setScalar(baseModelScale * scale); currentModel.rotation.y = rotation * Math.PI / 180; }
+    const ratio = preset === "draft" ? 1 : preset === "detail" ? 1.75 : 1.4;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratio));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = preset !== "draft";
+    return { background, scale, rotation, preset, modelLoaded: Boolean(currentModel) };
+  }
+
+  function resetView() { camera.position.set(4, 3, 5); controls.target.set(0, 0, 0); controls.update(); }
+  function setInteractionEnabled(enabled) { controls.enabled = Boolean(enabled); return controls.enabled; }
 
   // VIEWER DISPOSAL
   function dispose() {
@@ -399,6 +325,9 @@ export function initViewer(container) {
 
   return {
     loadModel,
+    applyStudioSettings,
+    resetView,
+    setInteractionEnabled,
     dispose
   };
 }

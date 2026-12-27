@@ -56,6 +56,7 @@ let selectedImageFile = null;
 let imagePreviewUrl = null;
 
 const viewer = initViewer(viewerContainer);
+window.titanViewer = viewer;
 
 // Status helper
 function setStatus(message, isError = false) {
@@ -83,6 +84,8 @@ function updateDownloadState(url, filename, objectUrl = false) {
     downloadBtn.disabled = !currentModelUrl;
   }
 }
+
+window.titanDownloadModel = updateDownloadState;
 
 // Safe filename
 function createSafeFilename(name, suffix = "") {
@@ -532,14 +535,8 @@ glbUpload?.addEventListener("change", async (event) => {
 
   try {
     await viewer.loadModel(objectUrl, {
-      onProgress: (xhr) => {
-        if (xhr && xhr.lengthComputable) {
-          const percent = Math.round(
-            (xhr.loaded / xhr.total) * 100
-          );
-
-          setStatus(`LOADING MODEL: ${percent}%`);
-        }
+      onProgress: (progress) => {
+        if (Number.isFinite(progress)) setStatus(`LOADING MODEL: ${Math.round(progress * 100)}%`);
       }
     });
 
