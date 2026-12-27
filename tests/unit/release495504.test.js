@@ -1,0 +1,12 @@
+import test from "node:test";import assert from "node:assert/strict";import * as o from "../../server/ops/release495504.js";
+test("495 evaluation suite requires cases",()=>assert.throws(()=>o.createEvalSuite({id:"e",cases:[]})));
+test("496 evaluation run computes pass rate",()=>assert.equal(o.scoreEvalRun([{passed:true},{passed:false}]).passRate,0.5));
+test("497 incident starts open",()=>assert.equal(o.createIncident({id:"i",severity:"high",summary:"x",reportedBy:"u"}).status,"open"));
+test("497 incident transitions are validated",()=>assert.throws(()=>o.transitionIncident({id:"i",status:"open"},"mitigate",{actorId:"u"})));
+test("498 rollback plan is not executed automatically",()=>assert.equal(o.createRollbackPlan({releaseId:"r",previousVersion:"1",reason:"bad"}).executed,false));
+test("499 feature flags have default-off policy",()=>assert.equal(o.validateFeatureFlag({key:"x",owner:"u"}).defaultOff,true));
+test("500 telemetry is consent-gated",()=>assert.equal(o.validateTelemetryConsent({userId:"u",purpose:"quality"}).collectionAllowed,false));
+test("501 deletion verification does not assume external completion",()=>assert.equal(o.buildDeletionVerification({resourceIds:["x"],checks:[{target:"local",completed:true}]}).externalSystemsVerified,false));
+test("502 provenance ledger is append-only contract",()=>assert.equal(o.createProvenanceLedger([]).appendOnlyContract,true));
+test("503 API contract requires CSRF for writes",()=>assert.equal(o.validateApiContract({method:"POST",path:"/x"}).csrfRequired,true));
+test("504 offline fallback does not claim equal quality",()=>assert.equal(o.selectOfflineFallback({providerAvailable:false,taskType:"chat",localCapabilities:["chat"]}).claimsEquivalentQuality,false));
