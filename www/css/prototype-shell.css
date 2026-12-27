@@ -13,3 +13,26 @@
 .titan-access button{min-height:44px}
 .titan-access .titan-stop{border-color:#ef4444;color:#fca5a5}
 .titan-message p{white-space:pre-wrap;overflow-wrap:anywhere}
+/* Chat-first workspace refresh */
+.titan-chat-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:16px}
+.titan-chat-heading h2{font-size:1.45rem;margin:4px 0}
+.titan-chat-heading p{font-size:.82rem;color:var(--titan-muted)}
+.titan-chat-layout{display:grid;grid-template-columns:minmax(190px,245px) minmax(0,1fr);gap:14px;min-height:560px}
+.titan-chat-sidebar{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid var(--titan-line);border-radius:15px;background:rgba(6,15,28,.62);min-width:0}
+.titan-chat-sidebar input,.titan-chat-sidebar select{width:100%;min-width:0;padding:10px;border:1px solid var(--titan-line);border-radius:9px;background:#091426;color:#f4f7ff}
+.titan-chat-sidebar .pill-btn{width:100%;text-align:left}
+.titan-conversation-list{display:grid;align-content:start;gap:6px;overflow:auto;max-height:360px;min-height:100px}
+.titan-history-item{max-width:none;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.titan-chat-main{display:flex;flex-direction:column;min-width:0;min-height:560px}
+.titan-chat-history{flex:1;min-height:330px;max-height:60vh;overflow-y:auto;overscroll-behavior:contain;padding:5px 3px 14px;scroll-behavior:smooth}
+.titan-message{max-width:94%;margin:10px 0;padding:14px 15px}
+.titan-message.user{margin-left:auto}
+.titan-message.assistant{margin-right:auto}
+.titan-message p{line-height:1.6}
+.titan-chat-form{position:sticky;bottom:0;padding:12px;border:1px solid var(--titan-line);border-radius:15px;background:rgba(8,18,33,.96);box-shadow:0 12px 30px rgba(0,0,0,.24)}
+.titan-chat-form textarea{min-height:76px;max-height:190px;resize:vertical;line-height:1.5}
+.titan-composer-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.titan-composer-footer span{font-size:.7rem;color:var(--titan-muted)}
+.titan-composer-footer .primary-action-btn{width:auto;min-width:105px;padding:10px 16px}
+@media(max-width:650px){.titan-chat-layout{grid-template-columns:1fr;min-height:0}.titan-chat-sidebar{order:2}.titan-chat-main{order:1;min-height:470px}.titan-chat-history{min-height:300px;max-height:52vh}.titan-conversation-list{display:flex;max-height:none;min-height:0;overflow-x:auto}.titan-history-item{width:auto;min-width:125px;max-width:190px}.titan-chat-sidebar{display:grid;grid-template-columns:1fr 1fr}.titan-chat-sidebar input,.titan-chat-sidebar .titan-conversation-list{grid-column:1/-1}.titan-chat-heading{align-items:flex-start}.titan-chat-heading .pill-btn{white-space:nowrap}}
+@media(max-width:380px){.titan-chat-sidebar{grid-template-columns:1fr}.titan-chat-sidebar>*{grid-column:1!important}.titan-chat-heading h2{font-size:1.2rem}}
