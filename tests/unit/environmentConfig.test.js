@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { inspectEnvironment, validateStartupEnvironment } from "../../server/config/environment.js";
+
+test("Cloudflare configuration requires both token and account ID", () => {
+  assert.equal(inspectEnvironment({ CLOUDFLARE_API_TOKEN: "token" }).providers.cloudflare.configured, false);
+  assert.equal(inspectEnvironment({ CLOUDFLARE_ACCOUNT_ID: "account" }).providers.cloudflare.configured, false);
+  assert.equal(inspectEnvironment({ CLOUDFLARE_API_TOKEN: "token", CLOUDFLARE_ACCOUNT_ID: "account" }).providers.cloudflare.configured, true);
+});
+
+test("startup validation reports incomplete Cloudflare configuration without exposing secrets", () => {
+  const result = validateStartupEnvironment({ CLOUDFLARE_API_TOKEN: "top-secret" });
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.includes("CLOUDFLARE_ACCOUNT_ID")));
+  assert.equal(JSON.stringify(result).includes("top-secret"), false);
+});
+
+test("missing optional providers do not block startup", () => {
+  const result = validateStartupEnvironment({ PORT: "3000" });
+  assert.equal(result.ok, true);
+  assert.equal(result.diagnostics.providers.gemini.configured, false);
+});
+
+test("invalid port is reported clearly", () => {
+  assert.equal(validateStartupEnvironment({ PORT: "99999" }).ok, false);
+});
+
+test("free-only and paid-call protections are visible in diagnostics", () => {
+  const result = inspectEnvironment({});
+  assert.equal(result.costPolicy.freeTierOnly, true);
+  assert.equal(result.costPolicy.paidCallsAllowed, false);
+  assert.equal(result.costPolicy.liveCallsEnabled, false);
+});
