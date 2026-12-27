@@ -19,7 +19,7 @@ export function appendMessage(conversation, role, content, now=Date.now()) {
   const text=normalizeText(content);
   if (!text) throw new Error("Message content is required");
   const messages=[...conversation.messages,{id:String(now)+"-"+conversation.messages.length,role,content:text,createdAt:now}];
-  return {...conversation,messages,updatedAt:now,title:conversation.messages.length===0&&role==="user"?text.slice(0,80):conversation.title};
+  return {...conversation,messages,updatedAt:now,title:conversation.title==="New conversation"&&conversation.messages.length===0&&role==="user"?text.slice(0,80):conversation.title};
 }
 export function validateWorkspaceRoute(route) { return WORKSPACE_ROUTES.includes(route)?route:"dashboard"; }
 export function validateTaskTransition(from,to) {
