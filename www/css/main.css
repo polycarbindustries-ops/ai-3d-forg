@@ -403,3 +403,35 @@ body {
   .upload-card input[type="file"] { font-size: .78rem; }
   .viewer-placeholder { font-size: .8rem; padding: 18px; }
 }
+
+
+/* Mobile touch and history controls: keep primary targets comfortable on phones. */
+.titan-premium-nav button,
+.titan-chat-sidebar button,
+.titan-chat-form button,
+.titan-inline-action {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.titan-history-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 2px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.titan-history-toggle input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  accent-color: #0099dc;
+}
+
+#viewer canvas {
+  display: block;
+  max-width: 100%;
+}
