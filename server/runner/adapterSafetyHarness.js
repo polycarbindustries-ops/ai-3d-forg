@@ -100,8 +100,8 @@ export function createAdapterGateway({ adapter, timeoutMs = DEFAULT_TIMEOUT_MS, 
       let abortListener;
       const timeout = new Promise((_, reject) => {
         timer = setTimeout(() => {
-          controller.abort(new Error("Adapter timeout"));
           reject(Object.assign(new Error("Adapter timeout"), { name: "TimeoutError" }));
+          controller.abort(new Error("Adapter timeout"));
         }, timeoutMs);
       });
       const cancelled = new Promise((_, reject) => {
