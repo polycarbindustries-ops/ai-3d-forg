@@ -1,3 +1,4 @@
+import { recordAdvisory } from "../ai/advisory.js";
 
 import {
   getAllEngines,
@@ -304,19 +305,36 @@ export async function buildAgentPlan({
 
   const selected = createEngineInfo(selectedEngine);
 
-  // Online Research Agent
-  let research;
-
+  // External research is non-blocking and advisory-only. The plan is never delayed
+  // or modified by a remote suggestion; completion is recorded as a review item.
+  const research = {
+    status: prompt.trim() ? "pending" : "skipped",
+    query: prompt.trim().slice(0, 200),
+    summary: "",
+    sources: [],
+    provider: "Wikipedia",
+    note: "External research runs asynchronously as advisory context only."
+  };
   if (prompt.trim()) {
-    research = await researchObject(prompt);
-  } else {
-    research = {
-      status: "skipped",
-      query: "",
-      summary: "",
-      sources: [],
-      note: "A prompt is required for online research."
-    };
+    void researchObject(prompt).then(result => {
+      recordAdvisory({
+        source: "wikipedia-research",
+        severity: result.status === "unavailable" ? "warning" : "info",
+        code: "ASYNC_RESEARCH_" + String(result.status || "completed").toUpperCase().replace(/[^A-Z0-9_]/g, "_"),
+        title: "Asynchronous research " + String(result.status || "completed"),
+        message: "External research completed in the background. Its result is supporting context only and does not change the approved plan.",
+        suggestion: "Review source titles and original references independently before relying on research claims."
+      });
+    }).catch(() => {
+      recordAdvisory({
+        source: "wikipedia-research",
+        severity: "warning",
+        code: "ASYNC_RESEARCH_UNAVAILABLE",
+        title: "Research provider unavailable",
+        message: "The background research request could not be completed. The agent plan remains unchanged.",
+        suggestion: "Continue with the current plan or perform manual source review."
+      });
+    });
   }
   designBlueprint.researchInsights = {
     status: research.status,
