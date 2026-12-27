@@ -316,7 +316,7 @@ export async function buildAgentPlan({
     note: "External research runs asynchronously as advisory context only."
   };
   if (prompt.trim()) {
-    void researchProvider(prompt).then(result => {
+    void Promise.resolve().then(() => researchProvider(prompt)).then(result => {
       recordAdvisory({
         source: "wikipedia-research",
         severity: result.status === "unavailable" ? "warning" : "info",
