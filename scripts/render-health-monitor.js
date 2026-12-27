@@ -80,6 +80,21 @@ export async function checkRenderOnce({
   }
 
   try {
+    // No credential is sent. A 401 proves TITAN_ACCESS_CODE is configured
+    // and meets the minimum length; 503 means owner setup is still required.
+    // Authentication rejects this request before any route/provider work.
+    const ownerGateResponse = await request(fetchImpl, `${base}/api/advisories`, {
+      headers: { Accept: "application/json", Origin: frontendOrigin }
+    }, timeoutMs);
+    const ownerGate = await readJson(ownerGateResponse);
+    check("Owner access-code configuration", ownerGateResponse.status === 401 &&
+      ownerGate.code === "UNAUTHORIZED",
+      `HTTP ${ownerGateResponse.status}; ${ownerGate.code || ownerGate.error || "unexpected response"}`);
+  } catch (error) {
+    check("Owner access-code configuration", false,
+      error.name === "AbortError" ? "request timed out" : error.message);
+  }
+  try {
     const preflight = await request(fetchImpl, `${base}/api/chat`, {
       method: "OPTIONS",
       headers: {
@@ -160,8 +175,8 @@ export function formatMonitorSummary(result) {
     ...result.checks.map(item => `| ${item.name} | ${item.ok ? "PASS" : "PENDING"} | ${item.detail.replaceAll("|", "/")} |`),
     "",
     result.ready
-      ? "Backend, advisory diagnostics, CORS and frontend checks responded successfully. No provider generation API was called."
-      : "Render or one of the cross-origin checks is not ready yet. This monitor records Pending / Retrying and exits successfully so frontend, unit, build and Android jobs are not blocked. The scheduled monitor will retry. No provider generation API was called."
+      ? "Backend, owner access-code gate, advisory diagnostics, CORS and frontend checks responded successfully. No provider generation API was called."
+      : "Render, owner access-code configuration, or one of the cross-origin checks is not ready yet. This monitor records Pending / Retrying and exits successfully so frontend, unit, build and Android jobs are not blocked. The scheduled monitor will retry. No provider generation API was called."
   ];
   return lines.join("\n") + "\n";
 }
