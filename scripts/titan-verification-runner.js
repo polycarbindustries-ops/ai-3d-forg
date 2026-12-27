@@ -187,7 +187,7 @@ async function main() {
       advisoryChatBody.advisory?.decision === "advisory-only",
       `HTTP ${advisoryChat.status}; no live provider execution`);
 
-    const advisoryRead = await fetch(`${baseUrl}/api/advisories`);
+    const advisoryRead = await fetch(`${baseUrl}/api/advisories`, { headers: accessHeaders });
     const advisoryReadBody = await advisoryRead.json();
     record("Advisory endpoint is non-blocking and read-only", advisoryRead.status === 200 &&
       advisoryReadBody.decisionPolicy === "advisory-only" && advisoryReadBody.autoApply === false,
@@ -245,6 +245,10 @@ async function main() {
     }));
     record("Every AI POST route requires owner access",
       routeChecks.every(Boolean), `${routeChecks.filter(Boolean).length}/${protectedRoutes.length} protected routes reject anonymous requests (401/429)`);
+
+    const privateAdvisoryRead = await fetch(`${baseUrl}/api/advisories`);
+    record("Advisory history rejects anonymous reads", [401, 429].includes(privateAdvisoryRead.status),
+      `received HTTP ${privateAdvisoryRead.status}`);
 
   } catch (error) {
     record("Backend HTTP smoke suite", false, error.message);
