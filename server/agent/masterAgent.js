@@ -256,11 +256,11 @@ export async function buildAgentPlan({
     };
   }
 
-  if (typeof prompt !== "string") {
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.trim().length > 4000) {
     return {
       success: false,
       status: "invalid-prompt",
-      message: "Prompt must be a text string."
+      message: "Prompt must contain between 1 and 4000 non-whitespace characters."
     };
   }
 
