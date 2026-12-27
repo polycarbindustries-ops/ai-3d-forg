@@ -1,0 +1,166 @@
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:net";
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import process from "node:process";
+
+const root = process.cwd();
+const results = [];
+const record = (name, ok, detail = "") => {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? " — " + detail : ""}`);
+};
+
+async function collectJavaScript(directory, files = []) {
+  let entries;
+  try { entries = await readdir(directory, { withFileTypes: true }); }
+  catch { return files; }
+  for (const entry of entries) {
+    if (["node_modules", ".git", "dist", "android", "coverage"].includes(entry.name)) continue;
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) await collectJavaScript(full, files);
+    else if (/\.(js|mjs|cjs)$/.test(entry.name)) files.push(full);
+  }
+  return files;
+}
+
+async function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const port = probe.address().port;
+      probe.close(error => error ? reject(error) : resolve(port));
+    });
+  });
+}
+
+async function waitForHealth(baseUrl, child) {
+  const deadline = Date.now() + 20000;
+  let lastError;
+  while (Date.now() < deadline && child.exitCode === null) {
+    try {
+      const response = await fetch(`${baseUrl}/health`);
+      if (response.ok) return response;
+      lastError = new Error(`health returned HTTP ${response.status}`);
+    } catch (error) { lastError = error; }
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  throw lastError || new Error("Server did not start within 20 seconds.");
+}
+
+async function main() {
+  const jsFiles = await collectJavaScript(root);
+  let syntaxFailures = [];
+  for (const file of jsFiles) {
+    const check = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+    if (check.status !== 0) syntaxFailures.push({ file, error: (check.stderr || check.stdout).trim() });
+  }
+  record("JavaScript syntax scan", syntaxFailures.length === 0,
+    `${jsFiles.length} files scanned${syntaxFailures.length ? "; " + JSON.stringify(syntaxFailures.slice(0, 3)) : ""}`);
+
+  const requiredFiles = [
+    "index.html",
+    "www/js/prototype/prototypeShell.js",
+    "www/js/agent.js"
+  ];
+  const frontend = {};
+  for (const file of requiredFiles) {
+    try { frontend[file] = await readFile(path.join(root, file), "utf8"); }
+    catch { frontend[file] = ""; }
+  }
+  const chatVisibleSource =
+    frontend["index.html"].length > 0 &&
+    frontend["www/js/prototype/prototypeShell.js"].includes("AI Chat") &&
+    frontend["www/js/prototype/prototypeShell.js"].includes("titan-chat");
+  record("Frontend entry and AI Chat source", chatVisibleSource,
+    "index.html, prototypeShell.js and agent.js located; chat UI markers checked");
+
+  const agentUi = frontend["www/js/agent.js"];
+  record("Research report renderer", agentUi.length > 0 && agentUi.includes("renderResearchReport"),
+    "agent.js contains renderResearchReport");
+
+  const port = await getFreePort();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const child = spawn(process.execPath, ["server/server.js"], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PORT: String(port),
+      FRONTEND_ORIGIN: "http://localhost",
+      TITAN_AI_CALLS_ENABLED: "true"
+    },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  let serverLogs = "";
+  child.stdout.on("data", chunk => { serverLogs += chunk.toString(); });
+  child.stderr.on("data", chunk => { serverLogs += chunk.toString(); });
+
+  try {
+    const health = await waitForHealth(baseUrl, child);
+    const healthBody = await health.json();
+    record("Backend /health HTTP 200", health.status === 200 && healthBody.success === true,
+      healthBody.status || "health endpoint responded");
+
+    const providersResponse = await fetch(`${baseUrl}/api/providers`);
+    const providersBody = await providersResponse.json();
+    const allDisabled = Array.isArray(providersBody.providers) &&
+      providersBody.providers.every(provider => provider.enabled === false);
+    record("Provider zero-spend lock", providersResponse.status === 200 && allDisabled,
+      "provider live calls must remain disabled in CI");
+
+    const invalidStyle = await fetch(`${baseUrl}/api/agent/plan`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ inputType: "image", outputStyle: "invalid", prompt: "test" })
+    });
+    record("Agent plan invalid output style HTTP 400", invalidStyle.status === 400,
+      `received HTTP ${invalidStyle.status}`);
+
+    const invalidPrompt = await fetch(`${baseUrl}/api/agent/plan`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ inputType: "image", outputStyle: "standard", prompt: "   " })
+    });
+    record("Agent plan blank prompt HTTP 400", invalidPrompt.status === 400,
+      `received HTTP ${invalidPrompt.status}`);
+
+    const malformed = await fetch(`${baseUrl}/api/agent/plan`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{bad-json"
+    });
+    record("Malformed JSON HTTP 400", malformed.status === 400,
+      `received HTTP ${malformed.status}`);
+
+    const unknown = await fetch(`${baseUrl}/api/runner-smoke-route-that-does-not-exist`);
+    record("Unknown route HTTP 404", unknown.status === 404,
+      `received HTTP ${unknown.status}`);
+
+    const configResponse = await fetch(`${baseUrl}/api/config`);
+    const configBody = await configResponse.json();
+    const leaked = JSON.stringify(configBody).includes("test-secret");
+    record("Safe configuration diagnostics", [200, 503].includes(configResponse.status) && !leaked,
+      `HTTP ${configResponse.status}; no test secret leaked`);
+  } catch (error) {
+    record("Backend HTTP smoke suite", false, error.message);
+    console.error(serverLogs.slice(-4000));
+  } finally {
+    child.kill("SIGTERM");
+    await new Promise(resolve => {
+      if (child.exitCode !== null) return resolve();
+      child.once("exit", resolve);
+      setTimeout(() => { child.kill("SIGKILL"); resolve(); }, 3000).unref();
+    });
+  }
+
+  console.log("\nTITAN VERIFICATION REPORT");
+  console.log(`Passed: ${results.filter(item => item.ok).length}/${results.length}`);
+  console.log(`Failed: ${results.filter(item => !item.ok).length}/${results.length}`);
+  if (results.some(item => !item.ok)) process.exitCode = 1;
+}
+
+main().catch(error => {
+  console.error("Verification runner crashed:", error);
+  process.exitCode = 1;
+});
