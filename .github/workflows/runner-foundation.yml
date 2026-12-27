@@ -1,7 +1,7 @@
 name: TITAN operational runner validation
 on:
   push:
-    branches: [titan-v50/runner-operational-worker]
+    branches: [titan-v50/runner-operational-worker, titan-v50/isolated-coding-workspaces]
     paths:
       - 'server/runner/**'
       - 'tests/unit/**'
