@@ -17,7 +17,7 @@ async function fixture(t) {
   execFileSync("git", ["-C", repo, "config", "user.email", "test@example.invalid"]);
   execFileSync("git", ["-C", repo, "config", "user.name", "TITAN Tests"]);
   await mkdir(join(repo, "server"));
-  await writeFile(join(repo, "server/original.js"), "export const original = true;\\n");
+  await writeFile(join(repo, "server/original.js"), "export const original = true;\n");
   execFileSync("git", ["-C", repo, "add", "server/original.js"]);
   execFileSync("git", ["-C", repo, "commit", "-qm", "fixture"]);
   const baseCommit = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -28,7 +28,7 @@ function proposalAdapter() {
   return async ({ task, constraints }) => {
     assert.equal(task.id, 11);
     assert.equal(constraints.noShellCommands, true);
-    return { summary: "Add a generated source file", files: [{ path: "server/generated.js", content: "export const generated = true;\\n" }] };
+    return { summary: "Add a generated source file", files: [{ path: "server/generated.js", content: "export const generated = true;\n" }] };
   };
 }
 
@@ -40,7 +40,7 @@ test("runtime applies proposal only in task workspace and truthfully reports tes
   assert.equal(result.execution.generatedCodeExecuted, false);
   assert.equal(result.execution.testsExecuted, false);
   assert.equal(result.tests.status, "NOT_RUN");
-  assert.equal(await readFile(join(result.workspacePath, "server/generated.js"), "utf8"), "export const generated = true;\\n");
+  assert.equal(await readFile(join(result.workspacePath, "server/generated.js"), "utf8"), "export const generated = true;\n");
   await assert.rejects(() => readFile(join(repo, "server/generated.js"), "utf8"), { code: "ENOENT" });
   await runtime.dispose(result);
   assert.deepEqual(await readdir(workspaceParent), []);
