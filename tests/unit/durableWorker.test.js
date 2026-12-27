@@ -24,7 +24,7 @@ test("worker consumes an encrypted queue and records a real successful build", a
 
   const state = await loadEncryptedState(statePath, key);
   assert.equal(state.tasks.length, 1);
-  assert.equal(state.tasks[0].status, "PASSED", state.tasks[0].evidence?.stderrTail);
+  assert.equal(state.tasks[0].status, "PASSED", JSON.stringify(state.tasks[0].evidence ?? { error: state.tasks[0].error }));
   assert.equal(state.tasks[0].evidence.exitCode, 0);
 
   const health = JSON.parse(await readFile(statePath.replace(/\.enc$/, ".health.json"), "utf8"));
