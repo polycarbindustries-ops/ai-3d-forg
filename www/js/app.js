@@ -4,6 +4,7 @@ import { apiFetch } from "./apiClient.js";
 import { initViewer } from "./viewer/scene.js";
 import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
+import {putAsset,listAssets,getAsset} from "./localFirstStore.js";
 
 // Live Render Backend
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
@@ -106,6 +107,23 @@ function updateDownloadState(url, filename, objectUrl = false) {
 }
 
 window.titanDownloadModel = updateDownloadState;
+async function restoreCachedModelPreview(){
+  if(!viewer?.available||typeof viewer.loadModel!=="function")return;
+  try{
+    const assets=await listAssets();
+    const latest=assets[0];
+    if(!latest)return;
+    const cached=await getAsset(latest.id);
+    if(!cached?.blob)return;
+    const url=URL.createObjectURL(cached.blob);
+    await viewer.loadModel(url);
+    markViewerModelLoaded();
+    updateDownloadState(url,cached.name,true);
+    setStatus("RESTORED LOCAL 3D PREVIEW: "+cached.name);
+  }catch(error){console.warn("Cached 3D preview restore skipped:",error.message);}
+}
+setTimeout(restoreCachedModelPreview,0);
+
 
 // Safe filename
 function createSafeFilename(name, suffix = "") {
@@ -588,8 +606,13 @@ glbUpload?.addEventListener("change", async (event) => {
     markViewerModelLoaded();
 
     updateDownloadState(objectUrl, file.name, true);
-
-    setStatus(`MODEL LOADED: ${file.name}`);
+    const cacheId="glb-"+file.size+"-"+file.lastModified+"-"+file.name.slice(0,80);
+    try{
+      const cached=await putAsset(cacheId,file,{name:file.name});
+      setStatus(`MODEL LOADED AND CACHED LOCALLY: ${file.name} · ${Math.round(cached.bytes/1024)} KB`);
+    }catch(cacheError){
+      setStatus(`MODEL LOADED: ${file.name} · local cache skipped (${cacheError.message})`);
+    }
 
   } catch (error) {
     URL.revokeObjectURL(objectUrl);
