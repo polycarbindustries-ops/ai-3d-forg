@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {getViewerQualityProfile} from "../www/js/viewer/qualityProfile.js";
+import {getViewerQualityProfile} from "../../www/js/viewer/qualityProfile.js";
 
 test("mobile viewport selects low-memory renderer settings",()=>{
   assert.deepEqual(getViewerQualityProfile({deviceMemory:8,viewportWidth:430}),{
