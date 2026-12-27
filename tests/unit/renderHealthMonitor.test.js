@@ -23,8 +23,11 @@ function readyFetch(url, options = {}) {
   }
   if (url.endsWith("/api/config")) {
     return Promise.resolve(response(503, {
-      success: false, decisionPolicy: "advisory-only", autoApply: false, errors: ["owner access code missing"]
+      success: false, decisionPolicy: "advisory-only", autoApply: false, errors: ["optional config warning"]
     }));
+  }
+  if (url.endsWith("/api/advisories")) {
+    return Promise.resolve(response(401, { success: false, code: "UNAUTHORIZED", error: "Access code is missing or incorrect." }));
   }
   if (url.endsWith("/api/chat")) {
     return Promise.resolve(response(204, "", {
@@ -46,9 +49,10 @@ test("Render monitor verifies health, advisory policy, CORS and Pages while acce
     fetchImpl: readyFetch
   });
   assert.equal(result.status, "verified", JSON.stringify(result.checks));
-  assert.equal(result.checks.length, 6);
+  assert.equal(result.checks.length, 7);
   assert.equal(result.checks.every(item => item.ok), true);
   assert.match(result.checks.find(item => item.name === "Safe config diagnostics").detail, /HTTP 503/);
+  assert.equal(result.checks.find(item => item.name === "Owner access-code configuration").ok, true);
 });
 
 test("Unavailable Render remains pending after bounded retries without throwing", async () => {
@@ -65,7 +69,7 @@ test("Unavailable Render remains pending after bounded retries without throwing"
   assert.equal(result.status, "pending");
   assert.equal(result.ready, false);
   assert.equal(result.attemptsUsed, 3);
-  assert.equal(calls, 18); // six endpoints attempted on all three retries
+  assert.equal(calls, 21); // seven endpoints attempted on all three retries
 });
 
 test("CORS mismatch prevents verified status", async () => {
@@ -93,4 +97,22 @@ test("Pending summary is explicit and does not imply backend failure of the enti
   });
   assert.match(summary, /Pending \/ Retrying/);
   assert.match(summary, /frontend, unit, build and Android jobs are not blocked/);
+});
+
+test("missing or undersized owner access code prevents verified monitor status", async () => {
+  const result = await checkRenderOnce({
+    renderBaseUrl: "https://render.test",
+    pagesUrl: "https://pages.test/",
+    frontendOrigin: "https://pages.test",
+    fetchImpl: async (url, options = {}) => {
+      if (url.endsWith("/api/advisories")) {
+        return response(503, { success: false, code: "ACCESS_CODE_NOT_CONFIGURED", error: "Owner access code is not configured on the server." });
+      }
+      return readyFetch(url, options);
+    }
+  });
+  assert.equal(result.status, "pending");
+  const ownerCheck = result.checks.find(item => item.name === "Owner access-code configuration");
+  assert.equal(ownerCheck.ok, false);
+  assert.match(ownerCheck.detail, /ACCESS_CODE_NOT_CONFIGURED/);
 });
