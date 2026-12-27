@@ -519,7 +519,7 @@ async function generateAgentModel() {
         engine.id === "hunyuan3d-2-shape"
       );
 
-      if (!isQuotaError(firstError.message) || !backupEngine) {
+      if (firstError.code === "HF_FREE_QUOTA_LOCKED" || !isQuotaError(firstError.message) || !backupEngine) {
         throw firstError;
       }
 
