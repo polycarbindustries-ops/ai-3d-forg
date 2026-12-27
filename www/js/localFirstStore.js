@@ -48,17 +48,19 @@ export async function getAsset(id){
 }
 export async function listAssets(){return (await allEntries()).filter(x=>x.kind==="asset").sort((a,b)=>b.lastUsedAt-a.lastUsedAt).map(({id,name,bytes,mime,lastUsedAt})=>({id,name,bytes,mime,lastUsedAt}));}
 export async function removeAsset(id){return withStore("readwrite",store=>store.delete(id));}
+const QUEUE_FALLBACK_KEY="titan-offline-chat-queue-v1";
+function readQueueFallback(){try{const value=JSON.parse(localStorage.getItem(QUEUE_FALLBACK_KEY)||"[]");return Array.isArray(value)?value:[];}catch{return [];}}
+function writeQueueFallback(items){try{localStorage.setItem(QUEUE_FALLBACK_KEY,JSON.stringify(items));return true;}catch{return false;}}
 export async function enqueueChat(item){
   if(!item||typeof item.id!=="string"||typeof item.conversationId!=="string"||!Array.isArray(item.messages))throw new Error("Invalid queued chat request");
   const entries=await allEntries(),queue=entries.filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);
   if(queue.length>=LOCAL_QUEUE_LIMIT)throw new Error("Offline queue is full (100 requests)");
   const bytes=new TextEncoder().encode(JSON.stringify(item)).length;
   if(bytes>256*1024)throw new Error("Queued chat payload exceeds 256 KB");
-  await putEntry({id:item.id,kind:"chat-queue",...item,bytes,createdAt:Date.now(),lastUsedAt:Date.now()});
-  return {queued:true,position:queue.length+1};
+  try{await putEntry({id:item.id,kind:"chat-queue",...item,bytes,createdAt:Date.now(),lastUsedAt:Date.now()});return {queued:true,position:queue.length+1,storage:"indexeddb"};}catch(error){const fallback=readQueueFallback();if(fallback.length>=LOCAL_QUEUE_LIMIT||!writeQueueFallback([...fallback,{...item,kind:"chat-queue",bytes}]))throw error;return {queued:true,position:fallback.length+1,storage:"localstorage"};}
 }
-export async function listQueuedChats(){return (await allEntries()).filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);}
-export async function removeQueuedChat(id){return withStore("readwrite",store=>store.delete(id));}
+export async function listQueuedChats(){try{return (await allEntries()).filter(x=>x.kind==="chat-queue").sort((a,b)=>a.createdAt-b.createdAt);}catch{return readQueueFallback().sort((a,b)=>a.createdAt-b.createdAt);}}
+export async function removeQueuedChat(id){try{await withStore("readwrite",store=>store.delete(id));}catch{}writeQueueFallback(readQueueFallback().filter(item=>item.id!==id));}
 export async function localCacheStats(){const entries=await allEntries();const assets=entries.filter(x=>x.kind==="asset");const queue=entries.filter(x=>x.kind==="chat-queue");return {assetCount:assets.length,assetBytes:assets.reduce((n,x)=>n+x.bytes,0),queuedChats:queue.length,queueBytes:queue.reduce((n,x)=>n+x.bytes,0),limitBytes:LOCAL_CACHE_LIMIT};}
 export function createQueuedChat(conversationId,messages){
   return {id:globalThis.crypto?.randomUUID?.()||"queue-"+Date.now()+"-"+Math.random().toString(36).slice(2),conversationId,messages:messages.slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,4000)})),createdAt:Date.now(),attempts:0};
