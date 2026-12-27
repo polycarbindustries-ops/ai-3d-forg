@@ -1,5 +1,5 @@
 import {apiFetch,setAccessCode,getAccessCode} from "../apiClient.js";
-import {enqueueChat,listQueuedChats,removeQueuedChat,createQueuedChat} from "../localFirstStore.js";
+import {enqueueChat,listQueuedChats,removeQueuedChat,updateQueuedChat,queueRetryDelayMs,createQueuedChat} from "../localFirstStore.js";
 import {initStudioWorkspace} from "./studioIntegration.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
@@ -97,25 +97,49 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   function persist(){if(!settings.saveHistory){try{localStorage.removeItem(storeKey);}catch{}return;}try{localStorage.setItem(storeKey,JSON.stringify(storageEnvelope({conversations,projects,activeId,settings})));}catch{status("Local storage is full or unavailable. Export your workspace to keep a copy.");}}
   async function retryQueuedChats(){
     if(retryingQueuedChats||navigator.onLine===false||!window.TITAN_API_BASE_URL)return;
-    retryingQueuedChats=true;
-    try{
-      const queued=await listQueuedChats();
-      for(const item of queued){
-        try{
-          const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Titan-Queue-Id":item.id},body:JSON.stringify({messages:item.messages})});
-          const result=await response.json().catch(()=>({}));
-          if(!response.ok){if([401,429,502,503,504].includes(response.status))break;await removeQueuedChat(item.id);continue;}
-          await removeQueuedChat(item.id);
-          if(typeof result.text==="string"&&result.text.trim()&&conversations.some(c=>c.id===item.conversationId)){
-            conversations=updateConversationById(conversations,item.conversationId,current=>appendMessage({...current,messages:current.messages.filter(m=>!m.content.startsWith("[PENDING SYNC —"))},"assistant",result.text));
-            if(activeId===item.conversationId)render();persist();
+    const execute=async()=>{
+      if(retryingQueuedChats)return;
+      retryingQueuedChats=true;
+      try{
+        const queued=await listQueuedChats();
+        for(const item of queued){
+          if(Number(item.nextAttemptAt||0)>Date.now())continue;
+          try{
+            const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Titan-Queue-Id":item.id},body:JSON.stringify({messages:item.messages})});
+            const result=await response.json().catch(()=>({}));
+            if(!response.ok){
+              if([401].includes(response.status))break;
+              if([408,425,429,500,502,503,504].includes(response.status)){
+                const attempts=(Number(item.attempts)||0)+1,delay=queueRetryDelayMs(attempts);
+                await updateQueuedChat(item.id,{attempts,lastAttemptAt:Date.now(),nextAttemptAt:Date.now()+delay});
+                status("Offline queue retry delayed "+Math.ceil(delay/1000)+"s · "+item.id.slice(0,8));
+                break;
+              }
+              await removeQueuedChat(item.id);
+              status("A queued request was rejected permanently (HTTP "+response.status+").");
+              continue;
+            }
+            await removeQueuedChat(item.id);
+            if(typeof result.text==="string"&&result.text.trim()&&conversations.some(c=>c.id===item.conversationId)){
+              conversations=updateConversationById(conversations,item.conversationId,current=>appendMessage({...current,messages:current.messages.filter(m=>!m.content.startsWith("[PENDING SYNC —"))},"assistant",result.text));
+              if(activeId===item.conversationId)render();persist();
+            }
+          }catch{
+            const attempts=(Number(item.attempts)||0)+1,delay=queueRetryDelayMs(attempts);
+            await updateQueuedChat(item.id,{attempts,lastAttemptAt:Date.now(),nextAttemptAt:Date.now()+delay});
+            status("Network unavailable · queued request will retry in "+Math.ceil(delay/1000)+"s.");
+            break;
           }
-        }catch{break;}
-      }
-      const remaining=await listQueuedChats();
-      if(remaining.length)status("Offline queue: "+remaining.length+" request(s) waiting for a secure backend response.");
-      else status("Local queue synced. Provider availability remains subject to zero-spend and server policy.");
-    }finally{retryingQueuedChats=false;}
+        }
+        const remaining=await listQueuedChats();
+        if(remaining.length)status("Offline queue: "+remaining.length+" request(s) waiting for secure backend sync.");
+        else status("Local queue synced. Provider availability remains subject to zero-spend and server policy.");
+      }finally{retryingQueuedChats=false;}
+    };
+    if(navigator.locks?.request){
+      try{await navigator.locks.request("titan-offline-queue-sync",{mode:"exclusive",ifAvailable:true},lock=>lock?execute():undefined);}
+      catch(error){status("Queue sync lock unavailable: "+error.message);}
+    }else await execute();
   }
   window.addEventListener("titan:network-online",retryQueuedChats);
   window.addEventListener("online",retryQueuedChats);
