@@ -82,6 +82,8 @@ export function queueRetryDelayMs(attempts){
   return Math.min(5*60*1000,10000*(2**n));
 }
 export async function localCacheStats(){const entries=await allEntries();const assets=entries.filter(x=>x.kind==="asset");const queue=entries.filter(x=>x.kind==="chat-queue");return {assetCount:assets.length,assetBytes:assets.reduce((n,x)=>n+x.bytes,0),queuedChats:queue.length,queueBytes:queue.reduce((n,x)=>n+x.bytes,0),limitBytes:LOCAL_CACHE_LIMIT};}
-export function createQueuedChat(conversationId,messages){
-  return {id:globalThis.crypto?.randomUUID?.()||"queue-"+Date.now()+"-"+Math.random().toString(36).slice(2),conversationId,messages:messages.slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,4000)})),createdAt:Date.now(),attempts:0,nextAttemptAt:0,lastAttemptAt:0};
+export function createQueuedChat(conversationId,messages,id=null){
+  const queueId=id||globalThis.crypto?.randomUUID?.()||"queue-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  if(typeof queueId!=="string"||!/^[A-Za-z0-9._:-]{8,128}$/.test(queueId))throw new Error("Invalid queue idempotency key");
+  return {id:queueId,conversationId,messages:messages.slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,4000)})),createdAt:Date.now(),attempts:0,nextAttemptAt:0,lastAttemptAt:0};
 }
