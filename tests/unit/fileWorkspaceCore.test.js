@@ -3,7 +3,7 @@ import {FILE_LIMITS,cleanFileName,fileExtension,classifyLocalFile,normalizeDocum
 const txt={name:"notes.txt",type:"text/plain",size:12},img={name:"photo.png",type:"image/png",size:100},pdf={name:"report.pdf",type:"application/pdf",size:200};
 test("01 text limit is 1 MiB",()=>assert.equal(FILE_LIMITS.textBytes,1048576));
 test("02 image limit is 5 MiB",()=>assert.equal(FILE_LIMITS.imageBytes,5242880));
-test("03 preview cap is 20k",()=>assert.equal(FILE_LIMITS.previewChars,20000));
+test("05 removes controls",()=>assert.equal(cleanFileName("a"+String.fromCharCode(0)+"b.txt"),"ab.txt"));
 test("04 cleans path separators",()=>assert.equal(cleanFileName("../notes.txt"),"..notes.txt"));
 test("05 removes controls",()=>assert.equal(cleanFileName("a\\u0000b.txt"),"ab.txt"));
 test("06 caps filename",()=>assert.equal(cleanFileName("a".repeat(220)).length,180));
@@ -28,14 +28,14 @@ test("24 accepts blank mime by extension",()=>assert.equal(classifyLocalFile({..
 test("25 rejects oversized text",()=>assert.equal(classifyLocalFile({...txt,size:FILE_LIMITS.textBytes+1}).reason,"FILE_TOO_LARGE"));
 test("26 accepts text at limit",()=>assert.equal(classifyLocalFile({...txt,size:FILE_LIMITS.textBytes}).ok,true));
 test("27 rejects oversized image",()=>assert.equal(classifyLocalFile({...img,size:FILE_LIMITS.imageBytes+1}).reason,"FILE_TOO_LARGE"));
-test("28 normalizes CRLF",()=>assert.equal(normalizeDocumentText("a\\r\\nb"),"a\\nb"));
-test("29 strips nulls",()=>assert.equal(normalizeDocumentText("a\\u0000b"),"ab"));
+test("28 normalizes CRLF",()=>assert.equal(normalizeDocumentText("a"+String.fromCharCode(13,10)+"b"),"a\nb"));
+test("29 strips nulls",()=>assert.equal(normalizeDocumentText("a"+String.fromCharCode(0)+"b"),"ab"));
 test("30 trims text",()=>assert.equal(normalizeDocumentText("  hi  "),"hi"));
 test("31 rejects non-string",()=>assert.throws(()=>normalizeDocumentText(4)));
 test("32 rejects huge text",()=>assert.throws(()=>normalizeDocumentText("x".repeat(FILE_LIMITS.textBytes+1))));
 test("33 counts words",()=>assert.equal(analyzeTextDocument("one two").words,2));
-test("34 counts lines",()=>assert.equal(analyzeTextDocument("a\\nb").lines,2));
-test("35 counts paragraphs",()=>assert.equal(analyzeTextDocument("a\\n\\nb").paragraphs,2));
+test("34 counts lines",()=>assert.equal(analyzeTextDocument("a\nb").lines,2));
+test("35 counts paragraphs",()=>assert.equal(analyzeTextDocument("a\n\nb").paragraphs,2));
 test("36 empty text has zero words",()=>assert.equal(analyzeTextDocument("").words,0));
 test("37 preview capped",()=>assert.equal(analyzeTextDocument("x".repeat(22000)).excerpt.length,20000));
 test("38 marks truncation",()=>assert.equal(analyzeTextDocument("x".repeat(22000)).truncated,true));
@@ -49,5 +49,5 @@ test("45 summary never uploads",()=>assert.equal(createFileSummary(createLocalFi
 test("46 text summary includes stats",()=>assert.equal(createFileSummary(createLocalFileRecord(txt),analyzeTextDocument("a b")).preview.words,2));
 test("47 pdf summary metadata only",()=>assert.equal(createFileSummary(createLocalFileRecord(pdf)).preview,"metadata_only"));
 test("48 rejects malformed summary",()=>assert.throws(()=>createFileSummary({})));
-test("49 path redaction",()=>{const path=redactFilePath("C:\\\\Users\\\\A\\\\notes.txt");assert.ok(path.endsWith("[local]/notes.txt"));assert.equal(path.includes("Users"),false);});
+test("49 path redaction",()=>{const path=redactFilePath(["C:","Users","A","notes.txt"].join(String.fromCharCode(92)));assert.ok(path.endsWith("[local]/notes.txt"));assert.equal(path.includes("Users"),false);});
 test("50 export content",()=>assert.equal(exportTextDocument("a.txt","hello").content,"hello"));
