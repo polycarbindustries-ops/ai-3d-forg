@@ -1,3 +1,5 @@
+import { getAdvisories } from "./advisory.js";
+
 const PROVIDERS = [
   {
     id: "gemini",
@@ -50,7 +52,14 @@ export function getProviderStatuses(env = process.env) {
       enabled: configured && enabled,
       mode: !configured ? "not-configured" : "disabled-by-zero-spend-policy",
       model: env[provider.id.toUpperCase() + "_MODEL"] || provider.defaultModel,
-      credentialLocation: "server-environment"
+      credentialLocation: "server-environment",
+      advisory: {
+        decision: "advisory-only",
+        applied: false,
+        note: configured
+          ? "Credential is present, but authentication and free quota are unverified; live calls remain disabled."
+          : "Provider is not configured; no provider call was attempted."
+      }
     };
   });
 }
@@ -119,7 +128,19 @@ function extractCohereText(payload) {
 export async function generateProviderReply(body, env = process.env, fetchImpl = fetch) {
   // Permanent zero-spend lock: environment variables cannot enable billable calls.
   // Provider adapters remain dormant until a verified free-quota gate is implemented.
-  throw safeError("Live provider calls are locked until a verified free-tier quota guard is available.", "PROVIDER_CALLS_DISABLED", 503);
+  const error = safeError("Live provider calls are locked until a verified free-tier quota guard is available.", "PROVIDER_CALLS_DISABLED", 503);
+  error.advisories = getAdvisories(env);
+  error.advisory = {
+    source: "provider-registry",
+    severity: "warning",
+    code: "LIVE_PROVIDER_CALLS_LOCKED",
+    title: "Provider execution is advisory-only",
+    message: "Configured API credentials do not prove authentication or free-tier quota. No external provider call was made.",
+    suggestion: "Review provider credentials and current free-tier eligibility manually. Do not enable a provider based only on a suggestion.",
+    decision: "advisory-only",
+    applied: false
+  };
+  throw error;
   const normalized = normalizeProviderChat(body);
   if (!normalized.ok) throw safeError(normalized.error, "INVALID_CHAT_REQUEST", 400);
 
