@@ -49,5 +49,5 @@ test("45 summary never uploads",()=>assert.equal(createFileSummary(createLocalFi
 test("46 text summary includes stats",()=>assert.equal(createFileSummary(createLocalFileRecord(txt),analyzeTextDocument("a b")).preview.words,2));
 test("47 pdf summary metadata only",()=>assert.equal(createFileSummary(createLocalFileRecord(pdf)).preview,"metadata_only"));
 test("48 rejects malformed summary",()=>assert.throws(()=>createFileSummary({})));
-test("49 path redaction",()=>assert.match(redactFilePath("C:\\\\Users\\\\A\\\\notes.txt"),/\\[local]\\/));
+test("49 path redaction",()=>{const path=redactFilePath("C:\\\\Users\\\\A\\\\notes.txt");assert.ok(path.endsWith("[local]/notes.txt"));assert.equal(path.includes("Users"),false);});
 test("50 export content",()=>assert.equal(exportTextDocument("a.txt","hello").content,"hello"));
