@@ -7,7 +7,8 @@ const allEnv = {
   GROQ_API_KEY: "groq-secret",
   COHERE_API_KEY: "cohere-secret",
   CLOUDFLARE_API_TOKEN: "cf-secret",
-  CLOUDFLARE_ACCOUNT_ID: "account-123"
+  CLOUDFLARE_ACCOUNT_ID: "account-123",
+  TITAN_AI_CALLS_ENABLED: "true"
 };
 
 test("provider status reports configured flags without exposing credentials", () => {
@@ -90,5 +91,14 @@ test("provider errors never return upstream body or credential details", async (
     generateProviderReply({ provider: "groq", messages: [{ role: "user", content: "Hi" }] }, allEnv,
       async () => ({ ok: false, status: 401, json: async () => ({ error: "groq-secret private response" }) })),
     error => error.code === "PROVIDER_AUTH_FAILED" && !error.message.includes("groq-secret")
+  );
+});
+
+test("live provider calls are disabled unless the zero-spend switch is explicitly enabled", async () => {
+  await assert.rejects(
+    generateProviderReply({ provider: "groq", messages: [{ role: "user", content: "Hi" }] }, { GROQ_API_KEY: "secret" }, async () => {
+      throw new Error("fetch must not be called");
+    }),
+    error => error.code === "PROVIDER_CALLS_DISABLED"
   );
 });
