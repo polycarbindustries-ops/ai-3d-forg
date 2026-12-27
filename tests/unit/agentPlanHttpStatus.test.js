@@ -38,7 +38,7 @@ test("agent plan does not wait for external research and labels it advisory-only
     inputType: "image",
     outputStyle: "standard",
     prompt: "A simple test object"
-  });
+  }, { research: () => new Promise(() => {}) });
   assert.equal(plan.success, true);
   assert.equal(plan.research.status, "pending");
   assert.equal(plan.research.note.includes("asynchronously"), true);
