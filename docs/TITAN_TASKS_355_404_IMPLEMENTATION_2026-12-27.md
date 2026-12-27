@@ -1,6 +1,6 @@
 # TITAN BRAIN V50 — Tasks 355–404 Implementation Foundations
 Date: 2026-12-27
-Status: implementation branch; validation pending.
+Status: focused tests passed (69/69), full repository suite passed (885/885), Vite build passed, and Android web build passed. PR validation run: 52078179343; full regression run: 52078176085. Draft PR #139; merge pending.
 
 ## Workstream D — Retrieval and long-context understanding (355–374)
 355 lexical retrieval; 356 vector-search interface with caller-supplied vectors; 357 hybrid ranking; 358 metadata filters; 359 deny-by-default access filters; 360 query decomposition; 361 deterministic sub-question generation; 362 source diversity; 363 reranking validation; 364 token-budget context packing; 365 citation-preserving compression; 366 bounded map/reduce chunk preparation; 367 cross-document comparison; 368 contradiction-aware ranking; 369 temporal retrieval; 370 Unicode/multilingual lexical retrieval; 371 retrieval traces; 372 evidence coverage; 373 abstention decisions; 374 precision/recall/MRR evaluation.
