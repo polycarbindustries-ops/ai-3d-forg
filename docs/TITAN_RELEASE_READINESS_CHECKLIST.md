@@ -36,6 +36,10 @@ Status: engineering checklist; release is **not certified** until every applicab
 - [ ] Turning history saving off clears the stored workspace snapshot and prevents restoring it.
 - [ ] Export/import round-trip succeeds; malformed and oversized imports are rejected.
 - [ ] Browser storage quota/unavailable errors are handled without losing the visible session.
+- [ ] IndexedDB offline queue survives reload and retries only through the authenticated API client.
+- [ ] Local GLB preview cache obeys the 24 MiB total / 12 MiB per-file cap and evicts least-recently-used assets.
+- [ ] Service worker caches only same-origin shell/static GET assets; API routes are never cached.
+- [ ] Offline → online queue replay, duplicate handling, and pending status are tested on a physical Android device.
 - [ ] No private chat content is sent to telemetry or provider diagnostics.
 
 ## 5. Security and zero-spend
@@ -53,6 +57,8 @@ Status: engineering checklist; release is **not certified** until every applicab
 - [ ] Viewer render loop pauses while the document is hidden.
 - [ ] Repeated navigation and upload cycles do not leak object URLs or listeners.
 - [ ] Low-memory and WebGL-unavailable devices retain access to chat/workspaces.
+- [ ] Low-memory viewer profile caps pixel ratio at 1.25, disables antialiasing, and reduces shadow-map resolution.
+- [ ] WebGL context-loss recovery displays a reload instruction without crashing other workspaces.
 
 ## 7. Final sign-off
 - [ ] Automated CI evidence linked to the exact commit.
