@@ -159,6 +159,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
         if(activeId===conversationId)status("Response received · "+(result.provider||"provider")+" / "+(result.model||"configured model"));
       }else{
         try{
+          if(!settings.saveHistory)throw new Error("Local history is disabled; offline queue storage is off.");
           const queued=await enqueueChat(createQueuedChat(conversationId,conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —"))));
           conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for backend availability]"));
           if(activeId===conversationId)status((navigator.onLine===false?"Device offline. ":"No backend configured. ")+"Saved to "+queued.storage+" queue · position "+queued.position+".");
@@ -171,6 +172,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
       const retryable=!error.status||[401,429,502,503,504].includes(error.status);
       if(retryable){
         try{
+          if(!settings.saveHistory)throw new Error("Local history is disabled; offline queue storage is off.");
           const queued=await enqueueChat(createQueuedChat(conversationId,conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —"))));
           conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for connectivity and authorization]"));
           if(activeId===conversationId)status("Saved to "+queued.storage+" offline queue · position "+queued.position+".");
