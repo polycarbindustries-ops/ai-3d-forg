@@ -1,3 +1,4 @@
+import {initStudioWorkspace} from "./studioIntegration.js";
 import {WORKSPACE_ROUTES,createConversation,appendMessage,createMockReply,validateWorkspaceRoute,validateFileMetadata} from "./workspaceCore.js";
 import {searchConversations,updateConversationTitle,editMessage,regenerateLastAssistant,assignProject,groupByProject,createProject,validateSettings,exportWorkspace,importWorkspace,deleteConversation,filePreviewMetadata,storageEnvelope,readStorageEnvelope} from "./chatWorkspaceCore.js";
 const main=document.querySelector(".main-content");
@@ -13,6 +14,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   const files=document.createElement("section");files.id="titanFiles";files.className="card titan-workspace-card hidden";
   files.innerHTML='<h2>Files workspace</h2><p>Select a supported file for a local metadata preview. Files are not uploaded.</p><input id="titanLocalFile" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.glb,.gltf"><p id="titanFileStatus" class="status-text" aria-live="polite">No file selected.</p>';
   nav.after(home,chat,files);
+  initStudioWorkspace(main);
   const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});
   const active=()=>conversations.find(c=>c.id===activeId);
   const status=t=>{document.getElementById("titanWorkspaceStatus").textContent=t;};
