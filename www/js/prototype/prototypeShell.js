@@ -3,8 +3,8 @@ import {initStudioWorkspace} from "./studioIntegration.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
 import {initPremiumShell} from "./premiumShell.js";
-import {WORKSPACE_ROUTES,createConversation,appendMessage,createMockReply,validateWorkspaceRoute,validateFileMetadata} from "./workspaceCore.js";
-import {searchConversations,updateConversationTitle,editMessage,regenerateLastAssistant,assignProject,groupByProject,createProject,validateSettings,exportWorkspace,importWorkspace,deleteConversation,filePreviewMetadata,storageEnvelope,readStorageEnvelope,shouldFetchPrivateAdvisoryHistory} from "./chatWorkspaceCore.js";
+import {WORKSPACE_ROUTES,createConversation,appendMessage,createMockReply,validateWorkspaceRoute,validateFileMetadata,shouldFetchPrivateAdvisoryHistory} from "./workspaceCore.js";
+import {searchConversations,updateConversationTitle,editMessage,regenerateLastAssistant,assignProject,groupByProject,createProject,validateSettings,exportWorkspace,importWorkspace,deleteConversation,filePreviewMetadata,storageEnvelope,readStorageEnvelope} from "./chatWorkspaceCore.js";
 const main=document.querySelector(".main-content");
 if(main&&!document.getElementById("titanWorkspaceNav")){
   const nav=document.createElement("nav");nav.id="titanWorkspaceNav";nav.className="titan-workspace-nav";nav.setAttribute("aria-label","TITAN workspaces");
