@@ -30,7 +30,43 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   function renderMessages(){const root=document.getElementById("titanChatHistory");root.replaceChildren();const c=active();if(!c)return;c.messages.forEach(m=>{const item=document.createElement("article");item.className="titan-message "+m.role;const label=document.createElement("strong");label.textContent=m.role==="user"?"You":"TITAN Demo";const body=document.createElement("p");body.textContent=m.content;item.append(label,body);if(m.role==="user"){const edit=document.createElement("button");edit.type="button";edit.className="titan-inline-action";edit.textContent="Edit";edit.addEventListener("click",()=>{const value=window.prompt("Edit your message",m.content);if(value===null)return;try{const updated=editMessage(active(),m.id,value);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(edit); }if(m.role==="assistant"){const regen=document.createElement("button");regen.type="button";regen.className="titan-inline-action";regen.textContent="Regenerate";regen.addEventListener("click",()=>{try{const updated=regenerateLastAssistant(active(),createMockReply);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(regen);}root.append(item);});root.scrollTop=root.scrollHeight;}
   function render(){renderList();renderProjects();renderMessages();}
   function newChat(){const c=createConversation("local-"+Date.now()+"-"+Math.random().toString(36).slice(2,7));conversations.unshift(c);activeId=c.id;render();persist();}
-  document.getElementById("titanChatForm").addEventListener("submit",event=>{event.preventDefault();const input=document.getElementById("titanChatInput");const value=input.value.trim();if(!value)return;let c=active();if(!c){newChat();c=active();}c=appendMessage(c,"user",value);c=appendMessage(c,"assistant",createMockReply(value));conversations=conversations.map(x=>x.id===activeId?c:x);input.value="";render();persist();});
+  document.getElementById("titanChatForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const input=document.getElementById("titanChatInput");
+    const value=input.value.trim();
+    if(!value)return;
+    let c=active();
+    if(!c){newChat();c=active();}
+    c=appendMessage(c,"user",value);
+    conversations=conversations.map(x=>x.id===activeId?c:x);
+    input.value="";
+    render();persist();
+    status("Connecting to configured AI provider...");
+    const apiBase=window.TITAN_API_BASE_URL;
+    if(apiBase){
+      try{
+        const response=await fetch(apiBase+"/api/chat",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({messages:c.messages.slice(-20).map(m=>({role:m.role,content:m.content}))})
+        });
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.error||"AI provider unavailable");
+        c=appendMessage(active(),"assistant",result.text);
+        conversations=conversations.map(x=>x.id===activeId?c:x);
+        status("Live AI response · "+(result.provider||"provider")+" / "+(result.model||"configured model"));
+        render();persist();
+        return;
+      }catch(error){
+        status("Live AI unavailable ("+error.message+"). Showing clearly labelled offline demo reply.");
+      }
+    }else{
+      status("No AI backend configured. Showing offline demo reply.");
+    }
+    c=appendMessage(active(),"assistant","[OFFLINE DEMO — not a live AI response]\n"+createMockReply(value));
+    conversations=conversations.map(x=>x.id===activeId?c:x);
+    render();persist();
+  });
   document.getElementById("titanNewChat").addEventListener("click",newChat);
   document.getElementById("titanChatSearch").addEventListener("input",renderList);
   document.getElementById("titanProjectSelect").addEventListener("change",e=>{try{const c=assignProject(active(),e.target.value||null);conversations=conversations.map(x=>x.id===activeId?c:x);persist();renderList();}catch(err){status(err.message);}});
