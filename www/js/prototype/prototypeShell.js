@@ -1,4 +1,5 @@
 import {apiFetch,setAccessCode,getAccessCode} from "../apiClient.js";
+import {enqueueChat,listQueuedChats,removeQueuedChat,createQueuedChat} from "../localFirstStore.js";
 import {initStudioWorkspace} from "./studioIntegration.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
@@ -52,7 +53,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   initStudioWorkspace(main);
   initAgentResearchWorkspace(main);
   initFileWorkspace(main);
-  const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});const pendingChatIds=new Set();const chatForm=document.getElementById("titanChatForm");const chatSendButton=chatForm.querySelector('button[type="submit"]');
+  const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});const pendingChatIds=new Set();let retryingQueuedChats=false;const chatForm=document.getElementById("titanChatForm");const chatSendButton=chatForm.querySelector('button[type="submit"]');
   const active=()=>conversations.find(c=>c.id===activeId);
   const status=t=>{document.getElementById("titanWorkspaceStatus").textContent=t;};
   function renderAdvisories(items){
@@ -94,6 +95,30 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
     }).catch(()=>status("AI backend unavailable. Advisory status could not be loaded; offline demo mode remains available."));
   }
   function persist(){if(!settings.saveHistory){try{localStorage.removeItem(storeKey);}catch{}return;}try{localStorage.setItem(storeKey,JSON.stringify(storageEnvelope({conversations,projects,activeId,settings})));}catch{status("Local storage is full or unavailable. Export your workspace to keep a copy.");}}
+  async function retryQueuedChats(){
+    if(retryingQueuedChats||navigator.onLine===false||!window.TITAN_API_BASE_URL)return;
+    retryingQueuedChats=true;
+    try{
+      const queued=await listQueuedChats();
+      for(const item of queued){
+        try{
+          const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Titan-Queue-Id":item.id},body:JSON.stringify({messages:item.messages})});
+          const result=await response.json().catch(()=>({}));
+          if(!response.ok){if([401,429,502,503,504].includes(response.status))break;await removeQueuedChat(item.id);continue;}
+          await removeQueuedChat(item.id);
+          if(typeof result.text==="string"&&result.text.trim()&&conversations.some(c=>c.id===item.conversationId)){
+            conversations=updateConversationById(conversations,item.conversationId,current=>appendMessage({...current,messages:current.messages.filter(m=>!m.content.startsWith("[PENDING SYNC —"))},"assistant",result.text));
+            if(activeId===item.conversationId)render();persist();
+          }
+        }catch{break;}
+      }
+      const remaining=await listQueuedChats();
+      if(remaining.length)status("Offline queue: "+remaining.length+" request(s) waiting for a secure backend response.");
+      else status("Local queue synced. Provider availability remains subject to zero-spend and server policy.");
+    }finally{retryingQueuedChats=false;}
+  }
+  window.addEventListener("titan:network-online",retryQueuedChats);
+  window.addEventListener("online",retryQueuedChats);
   function renderList(){const root=document.getElementById("titanConversationList");root.replaceChildren();const q=document.getElementById("titanChatSearch").value;const visible=searchConversations(conversations,q);visible.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c.title||"New conversation";b.className="titan-history-item"+(c.id===activeId?" active":"");b.addEventListener("click",()=>{activeId=c.id;render();persist();});root.append(b);});if(!visible.length){const p=document.createElement("p");p.className="titan-demo-note";p.textContent="No matching conversations.";root.append(p);}}
   function renderProjects(){const select=document.getElementById("titanProjectSelect");select.replaceChildren();const none=document.createElement("option");none.value="";none.textContent="No project";select.append(none);projects.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;select.append(o);});select.value=active()?.projectId||"";}
   function renderMessages(){const root=document.getElementById("titanChatHistory");root.replaceChildren();const c=active();if(!c)return;c.messages.forEach(m=>{const item=document.createElement("article");item.className="titan-message "+m.role;const label=document.createElement("strong");label.textContent=m.role==="user"?"You":"TITAN";const body=document.createElement("p");body.textContent=m.content;item.append(label,body);if(m.role==="user"){const edit=document.createElement("button");edit.type="button";edit.className="titan-inline-action";edit.textContent="Edit";edit.addEventListener("click",()=>{const value=window.prompt("Edit your message",m.content);if(value===null)return;try{const updated=editMessage(active(),m.id,value);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(edit); }if(m.role==="assistant"){const regen=document.createElement("button");regen.type="button";regen.className="titan-inline-action";regen.textContent="Regenerate";regen.addEventListener("click",()=>{try{const updated=regenerateLastAssistant(active(),createMockReply);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(regen);}root.append(item);});root.scrollTop=root.scrollHeight;}
@@ -127,7 +152,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
         });
         const result=await response.json().catch(()=>({}));
         if(result.advisories||result.advisory)renderAdvisories(result.advisories||[result.advisory]);
-        if(!response.ok)throw new Error(result.error||"AI provider unavailable");
+        if(!response.ok){const requestError=new Error(result.error||"AI provider unavailable");requestError.status=response.status;throw requestError;}
         if(typeof result.text!=="string"||!result.text.trim())throw new Error("The chat service returned an empty response.");
         if(!conversationStillExists()){if(activeId===conversationId)status("This conversation was removed before its reply arrived.");return;}
         conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant",result.text));
@@ -137,8 +162,20 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
         conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\n"+createMockReply(value)));
       }
     }catch(error){
-      conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\n"+createMockReply(value)));
-      if(activeId===conversationId)status("Live AI unavailable ("+error.message+"). Showing clearly labelled offline demo reply.");
+      const retryable=!error.status||[401,429,502,503,504].includes(error.status);
+      if(retryable){
+        try{
+          const queued=await enqueueChat(createQueuedChat(conversationId,conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —"))));
+          conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for connectivity and authorization]"));
+          if(activeId===conversationId)status("Saved to "+queued.storage+" offline queue · position "+queued.position+".");
+        }catch(queueError){
+          conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
+          if(activeId===conversationId)status("Backend unavailable and local queue could not save: "+queueError.message);
+        }
+      }else{
+        conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
+        if(activeId===conversationId)status("Live AI unavailable ("+error.message+"). Showing clearly labelled offline demo reply.");
+      }
     }finally{
       pendingChatIds.delete(conversationId);
       chatSendButton.disabled=Boolean(activeId&&pendingChatIds.has(activeId));
@@ -159,6 +196,7 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   try{const raw=localStorage.getItem(storeKey);const saved=readStorageEnvelope(raw);if(saved&&Array.isArray(saved.conversations)&&Array.isArray(saved.projects)){settings=validateSettings(saved.settings);if(shouldRestoreWorkspaceHistory(settings)){conversations=saved.conversations.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages));projects=saved.projects;activeId=saved.activeId;}else{localStorage.removeItem(storeKey);}}}catch{}
   saveHistoryToggle.checked=settings.saveHistory;
   if(!conversations.length)newChat();else if(!active())activeId=conversations[0].id;render();
+  retryQueuedChats();
   function showRoute(route){const selected=validateWorkspaceRoute(route);home.classList.toggle("hidden",selected!=="dashboard");chat.classList.toggle("hidden",selected!=="chat");files.classList.toggle("hidden",selected!=="files");const studio=main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section");studio.forEach(el=>el.classList.toggle("hidden",selected!=="studio"));const hero=main.querySelector(".hero");if(hero)hero.classList.toggle("hidden",selected!=="dashboard");const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");const agentWorkspace=document.getElementById("titanAgentWorkspace");if(agentWorkspace)agentWorkspace.classList.toggle("hidden",selected!=="agents");nav.querySelectorAll("button").forEach(b=>{b.classList.toggle("active",b.dataset.route===selected);b.setAttribute("aria-current",b.dataset.route===selected?"page":"false");});}
   const observer=new MutationObserver(()=>{const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");});observer.observe(main,{childList:true});showRoute("chat");
   window.dispatchEvent(new Event("titan:workspace-ready"));
