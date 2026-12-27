@@ -94,6 +94,42 @@ export async function checkRenderOnce({
     check("Owner access-code configuration", false,
       error.name === "AbortError" ? "request timed out" : error.message);
   }
+  for (const route of [
+    {
+      name: "AI Agent plan owner gate",
+      path: "/api/agent/plan",
+      body: { inputType: "text", outputStyle: "standard", prompt: "read-only health probe" }
+    },
+    {
+      name: "AI Chat owner gate",
+      path: "/api/chat",
+      body: { messages: [{ role: "user", content: "read-only health probe" }] }
+    }
+  ]) {
+    try {
+      // Empty Authorization is intentional: the gate must reject before parsing,
+      // planning, or invoking any provider. No credentials or paid calls are used.
+      const response = await request(fetchImpl, `${base}${route.path}`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Origin: frontendOrigin
+        },
+        body: JSON.stringify(route.body)
+      }, timeoutMs);
+      const payload = await readJson(response);
+      const deniedByGate =
+        (response.status === 401 && payload.code === "UNAUTHORIZED") ||
+        (response.status === 503 && payload.code === "ACCESS_CODE_NOT_CONFIGURED");
+      check(route.name, deniedByGate,
+        `HTTP ${response.status}; ${payload.code || payload.error || "unexpected response"}`);
+    } catch (error) {
+      check(route.name, false,
+        error.name === "AbortError" ? "request timed out" : error.message);
+    }
+  }
+
   try {
     const preflight = await request(fetchImpl, `${base}/api/chat`, {
       method: "OPTIONS",
@@ -175,7 +211,7 @@ export function formatMonitorSummary(result) {
     ...result.checks.map(item => `| ${item.name} | ${item.ok ? "PASS" : "PENDING"} | ${item.detail.replaceAll("|", "/")} |`),
     "",
     result.ready
-      ? "Backend, owner access-code gate, advisory diagnostics, CORS and frontend checks responded successfully. No provider generation API was called."
+      ? "Backend, owner access-code gate, agent/chat route guards, advisory diagnostics, CORS and frontend checks responded successfully. No provider generation API was called."
       : "Render, owner access-code configuration, or one of the cross-origin checks is not ready yet. This monitor records Pending / Retrying and exits successfully so frontend, unit, build and Android jobs are not blocked. The scheduled monitor will retry. No provider generation API was called."
   ];
   return lines.join("\n") + "\n";
