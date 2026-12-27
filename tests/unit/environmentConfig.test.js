@@ -5,7 +5,10 @@ import { inspectEnvironment, validateStartupEnvironment } from "../../server/con
 test("Cloudflare configuration requires both token and account ID", () => {
   assert.equal(inspectEnvironment({ CLOUDFLARE_API_TOKEN: "token" }).providers.cloudflare.configured, false);
   assert.equal(inspectEnvironment({ CLOUDFLARE_ACCOUNT_ID: "account" }).providers.cloudflare.configured, false);
-  assert.equal(inspectEnvironment({ CLOUDFLARE_API_TOKEN: "token", CLOUDFLARE_ACCOUNT_ID: "account" }).providers.cloudflare.configured, true);
+  assert.equal(inspectEnvironment({
+    CLOUDFLARE_API_TOKEN: "token",
+    CLOUDFLARE_ACCOUNT_ID: "account"
+  }).providers.cloudflare.configured, true);
 });
 
 test("startup validation reports incomplete Cloudflare configuration without exposing secrets", () => {
@@ -21,13 +24,18 @@ test("missing optional providers do not block startup", () => {
   assert.equal(result.diagnostics.providers.gemini.configured, false);
 });
 
-test("invalid port is reported clearly", () => {
+test("invalid and whitespace ports are reported clearly", () => {
   assert.equal(validateStartupEnvironment({ PORT: "99999" }).ok, false);
+  assert.equal(validateStartupEnvironment({ PORT: "   " }).ok, false);
 });
 
-test("free-only and paid-call protections are visible in diagnostics", () => {
-  const result = inspectEnvironment({});
+test("free-only policy cannot be overridden by environment variables", () => {
+  const result = inspectEnvironment({ TITAN_AI_CALLS_ENABLED: "true", HF_TOKEN: "present" });
   assert.equal(result.costPolicy.freeTierOnly, true);
   assert.equal(result.costPolicy.paidCallsAllowed, false);
   assert.equal(result.costPolicy.liveCallsEnabled, false);
+  assert.equal(result.costPolicy.liveCallOverrideAccepted, false);
+  assert.equal(result.features.huggingFace3D.configured, true);
+  assert.equal(result.features.huggingFace3D.enabled, false);
+  assert.equal(result.providers.cloudflare.enabled, false);
 });
