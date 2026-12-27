@@ -7,16 +7,18 @@ import {searchConversations,updateConversationTitle,editMessage,regenerateLastAs
 const main=document.querySelector(".main-content");
 if(main&&!document.getElementById("titanWorkspaceNav")){
   const nav=document.createElement("nav");nav.id="titanWorkspaceNav";nav.className="titan-workspace-nav";nav.setAttribute("aria-label","TITAN workspaces");
-  const labels={dashboard:"Home",chat:"AI Chat",studio:"3D Studio",agents:"AI Agents",files:"Files"};
-  ["chat","dashboard","studio","agents","files"].forEach(route=>{const b=document.createElement("button");b.type="button";b.textContent=labels[route];b.dataset.route=route;b.addEventListener("click",()=>showRoute(route));nav.append(b);});
+  const labels={dashboard:"Home",chat:"AI Chat",council:"AI Council",studio:"3D Studio",agents:"AI Agents",files:"Files"};
+  ["chat","council","dashboard","studio","agents","files"].forEach(route=>{const b=document.createElement("button");b.type="button";b.textContent=labels[route];b.dataset.route=route;b.addEventListener("click",()=>showRoute(route));nav.append(b);});
   main.prepend(nav);
   const home=document.createElement("section");home.id="titanDashboard";home.className="card titan-workspace-card";
   home.innerHTML='<h2>TITAN BRAIN V50</h2><p>Your unified AI creation workspace.</p><div class="titan-status-grid"><div><strong>AI Chat</strong><span>Local workspace and history</span></div><div><strong>3D Studio</strong><span>Existing viewer and upload tools</span></div><div><strong>AI Agents</strong><span>Bounded local mock tasks and public-source review</span></div><div><strong>Files</strong><span>Local file preview</span></div></div><p class="titan-demo-note">Local demo mode: no paid API, no cloud AI calls, and no automatic external actions.</p>';
   const chat=document.createElement("section");chat.id="titanChat";chat.className="card titan-workspace-card hidden";
   chat.innerHTML='<div class="titan-chat-heading"><div><span class="titan-dashboard-kicker">YOUR AI WORKSPACE</span><h2>AI Chat</h2><p>Talk to TITAN using your connected Gemini provider.</p></div><button id="titanNewChat" type="button" class="pill-btn">＋ New chat</button></div><div class="titan-chat-layout"><aside class="titan-chat-sidebar"><input id="titanChatSearch" type="search" placeholder="Search conversations" aria-label="Search chat history"><div id="titanConversationList" class="titan-conversation-list" aria-label="Conversation history"></div><button id="titanCreateProject" type="button" class="pill-btn">＋ New project</button><select id="titanProjectSelect" aria-label="Assign project"><option value="">No project</option></select><button id="titanRenameChat" type="button" class="pill-btn">Rename chat</button><button id="titanExport" type="button" class="pill-btn">Export workspace</button><label class="pill-btn titan-import-label">Import workspace<input id="titanImport" type="file" accept="application/json" hidden></label></aside><div class="titan-chat-main"><div id="titanChatHistory" class="titan-chat-history" aria-live="polite" aria-relevant="additions text"></div><form id="titanChatForm" class="titan-chat-form"><textarea id="titanChatInput" rows="3" maxlength="4000" placeholder="Message TITAN... (Enter to send, Shift+Enter for new line)" required></textarea><div class="titan-composer-footer"><span>Gemini connected through secure backend</span><button type="submit" class="primary-action-btn">Send ↑</button></div></form><p id="titanWorkspaceStatus" class="titan-demo-note" role="status" aria-live="polite">Checking AI provider connection…</p></div></div>';
+  const council=document.createElement("section");council.id="titanCouncil";council.className="card titan-workspace-card hidden";
+  council.innerHTML='<div class="titan-chat-heading"><div><span class="titan-dashboard-kicker">MULTI-MODEL COLLABORATION</span><h2>TITAN AI Council</h2><p>ChatGPT, Claude and Gemini analyze independently, then a configured chair reviews their shared findings.</p></div></div><div id="titanCouncilProviders" class="titan-council-providers">Checking provider connections…</div><label class="titan-agent-field">Council task<textarea id="titanCouncilPrompt" rows="4" maxlength="4000" placeholder="Describe the task for all available AI models…"></textarea></label><button id="titanCouncilRun" type="button" class="primary-action-btn">Run AI Council</button><p id="titanCouncilStatus" class="titan-demo-note" role="status">No council session has run.</p><div id="titanCouncilResults" class="titan-council-results" aria-live="polite"></div><p class="titan-demo-note">Live provider calls require server-side API keys and may incur provider charges. No repository edits or external actions are performed by this council.</p>';
   const files=document.createElement("section");files.id="titanFiles";files.className="card titan-workspace-card hidden";
   files.innerHTML='<h2>Files workspace</h2><p>Select a supported file for a local metadata preview. Files are not uploaded.</p><input id="titanLocalFile" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.glb,.gltf"><p id="titanFileStatus" class="status-text" aria-live="polite">No file selected.</p>';
-  nav.after(home,chat,files);
+  nav.after(home,chat,council,files);
   initPremiumShell({nav,home,routes:WORKSPACE_ROUTES});
   initStudioWorkspace(main);
   initAgentResearchWorkspace(main);
@@ -84,7 +86,33 @@ if(main&&!document.getElementById("titanWorkspaceNav")){
   document.getElementById("titanLocalFile").addEventListener("change",event=>{const file=event.target.files?.[0];const statusNode=document.getElementById("titanFileStatus");if(!file){statusNode.textContent="No file selected.";return;}const base=validateFileMetadata(file),preview=filePreviewMetadata(file);statusNode.textContent=base.ok&&preview.ok?"Selected locally: "+file.name+" ("+preview.kind+")": "File rejected: "+[...base.issues,preview.reason||"UNSUPPORTED_PREVIEW"].filter(Boolean).join(", ");});
   try{const raw=localStorage.getItem(storeKey);const saved=readStorageEnvelope(raw);if(saved&&Array.isArray(saved.conversations)&&Array.isArray(saved.projects)){conversations=saved.conversations.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages));projects=saved.projects;activeId=saved.activeId;settings=validateSettings(saved.settings);}}catch{}
   if(!conversations.length)newChat();else if(!active())activeId=conversations[0].id;render();
-  function showRoute(route){const selected=validateWorkspaceRoute(route);home.classList.toggle("hidden",selected!=="dashboard");chat.classList.toggle("hidden",selected!=="chat");files.classList.toggle("hidden",selected!=="files");const studio=main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section");studio.forEach(el=>el.classList.toggle("hidden",selected!=="studio"));const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");const agentWorkspace=document.getElementById("titanAgentWorkspace");if(agentWorkspace)agentWorkspace.classList.toggle("hidden",selected!=="agents");nav.querySelectorAll("button").forEach(b=>{b.classList.toggle("active",b.dataset.route===selected);b.setAttribute("aria-current",b.dataset.route===selected?"page":"false");});}
+  function showRoute(route){const selected=validateWorkspaceRoute(route);home.classList.toggle("hidden",selected!=="dashboard");chat.classList.toggle("hidden",selected!=="chat");council.classList.toggle("hidden",selected!=="council");files.classList.toggle("hidden",selected!=="files");const studio=main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section");studio.forEach(el=>el.classList.toggle("hidden",selected!=="studio"));const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");const agentWorkspace=document.getElementById("titanAgentWorkspace");if(agentWorkspace)agentWorkspace.classList.toggle("hidden",selected!=="agents");nav.querySelectorAll("button").forEach(b=>{b.classList.toggle("active",b.dataset.route===selected);b.setAttribute("aria-current",b.dataset.route===selected?"page":"false");});}
   const observer=new MutationObserver(()=>{const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");});observer.observe(main,{childList:true});showRoute("chat");
+  const councilProviders=document.getElementById("titanCouncilProviders");
+  const councilStatus=document.getElementById("titanCouncilStatus");
+  const councilResults=document.getElementById("titanCouncilResults");
+  const councilApi=window.TITAN_API_BASE_URL;
+  if(councilApi){
+    fetch(councilApi+"/api/providers").then(r=>r.json()).then(data=>{
+      const providers=data.council||[];
+      councilProviders.replaceChildren();
+      providers.forEach(provider=>{const item=document.createElement("div");item.className="titan-council-provider";const name=document.createElement("strong");name.textContent=provider.label;const state=document.createElement("span");state.textContent=provider.configured?"Connected · "+provider.model:"API key not configured";item.append(name,state);councilProviders.append(item);});
+    }).catch(()=>{councilProviders.textContent="Backend unavailable. Provider status cannot be checked.";});
+  }else{councilProviders.textContent="Backend URL not configured.";}
+  document.getElementById("titanCouncilRun").addEventListener("click",async()=>{
+    const prompt=document.getElementById("titanCouncilPrompt").value.trim();
+    if(!prompt){councilStatus.textContent="Enter a task before starting the Council.";return;}
+    if(!councilApi){councilStatus.textContent="AI backend is unavailable.";return;}
+    const button=document.getElementById("titanCouncilRun");button.disabled=true;councilStatus.textContent="Running independent model analyses and cross-review…";councilResults.replaceChildren();
+    try{
+      const response=await fetch(councilApi+"/api/council",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"Council request failed.");
+      data.contributions.forEach(result=>{const card=document.createElement("article");card.className="titan-council-result";const heading=document.createElement("strong");heading.textContent=(result.provider||"Provider")+" · "+result.status;const body=document.createElement("p");body.textContent=result.status==="success"?result.text:result.error;card.append(heading,body);councilResults.append(card);});
+      const finalCard=document.createElement("article");finalCard.className="titan-council-result titan-council-final";const finalHeading=document.createElement("strong");finalHeading.textContent="Council synthesis · "+(data.synthesis.provider||"Chair");const finalBody=document.createElement("p");finalBody.textContent=data.synthesis.text;finalCard.append(finalHeading,finalBody);councilResults.append(finalCard);
+      councilStatus.textContent="Council completed · "+data.contributions.filter(x=>x.status==="success").length+" successful model contributions. Review the recommendation before acting.";
+    }catch(error){councilStatus.textContent=error.message;}
+    finally{button.disabled=false;}
+  });
   window.dispatchEvent(new Event("titan:workspace-ready"));
 }
