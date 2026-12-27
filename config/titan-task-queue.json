@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "description": "Zero-spend, event-driven TITAN continuation queue. External checks are advisory and never block independent tasks.",
+  "maxAttempts": 2,
+  "retryBackoffMinutes": [5, 15],
+  "workflows": {
+    "fullRegression": 469392065,
+    "androidApk": 467786627
+  },
+  "render": {
+    "baseUrl": "https://ai-3d-forg.onrender.com",
+    "ownerProbePath": "/api/agent/plan"
+  },
+  "manualGates": [
+    "physical-android-acceptance",
+    "owner-code-401-verification",
+    "release-owner-approval"
+  ],
+  "guardrails": {
+    "providerCalls": false,
+    "paidFallback": false,
+    "secretMutation": false,
+    "automaticRelease": false,
+    "autoMerge": false
+  }
+}
