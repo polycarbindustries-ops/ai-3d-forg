@@ -16,3 +16,13 @@ export function deleteConversation(items,id){if(!Array.isArray(items))return [];
 export function filePreviewMetadata(file){if(!file||typeof file.name!=="string"||!Number.isFinite(file.size)||file.size<0)return {ok:false,reason:"INVALID_METADATA"};if(file.size>10*1024*1024)return {ok:false,reason:"FILE_TOO_LARGE"};const type=typeof file.type==="string"?file.type:"";const supported=["application/pdf","text/plain","image/png","image/jpeg","image/webp"].includes(type);return {ok:supported,kind:supported?(type==="application/pdf"?"pdf":type==="text/plain"?"text":"image"):"unsupported",name:safeText(file.name,180),size:file.size};}
 export function storageEnvelope(value){return {version:1,savedAt:Date.now(),data:value};}
 export function readStorageEnvelope(raw){try{const v=JSON.parse(raw);return v&&v.version===1&&"data" in v?v.data:null;}catch{return null;}}
+
+/** Update one conversation by its stable id, never whichever thread is currently selected. */
+export function updateConversationById(items,id,updater){
+  if(!Array.isArray(items)||typeof id!=="string"||!id||typeof updater!=="function")throw Error("Invalid conversation update");
+  const index=items.findIndex(item=>isConversation(item)&&item.id===id);
+  if(index<0)throw Error("Conversation not found");
+  const next=updater(items[index]);
+  if(!isConversation(next)||next.id!==id)throw Error("Updated conversation is invalid");
+  return items.map((item,i)=>i===index?next:item);
+}
