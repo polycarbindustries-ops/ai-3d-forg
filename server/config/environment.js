@@ -50,8 +50,11 @@ export function inspectEnvironment(env = process.env) {
     features: {
       huggingFace3D: {
         configured: isPresent(env, "HF_TOKEN"),
+        freeQuotaVerified: env.HF_FREE_QUOTA_VERIFIED === "true" &&
+          Number.isSafeInteger(Number(env.HF_FREE_QUOTA_REMAINING)) &&
+          Number(env.HF_FREE_QUOTA_REMAINING) > 0,
         enabled: false,
-        note: "Credential presence does not establish free quota or live readiness."
+        note: "HF generation remains locked until a free-tier quota is verified and a positive HF_FREE_QUOTA_REMAINING count is configured."
       },
       tripo: { configured: isPresent(env, "TRIPO_API_KEY"), enabled: false }
     },
