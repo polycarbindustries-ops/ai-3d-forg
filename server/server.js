@@ -7,7 +7,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { buildAgentPlan } from "./agent/masterAgent.js";
+import { buildAgentPlan, getAgentPlanHttpStatus } from "./agent/masterAgent.js";
 import { getProviderStatuses, generateProviderReply } from "./ai/providerRegistry.js";
 
 const PORT = process.env.PORT || 3000;
@@ -610,15 +610,7 @@ const server = http.createServer(async (req, res) => {
         prompt
       });
 
-      const invalidPlanStatuses = new Set([
-        "invalid-input",
-        "invalid-output-style",
-        "invalid-prompt"
-      ]);
-      const statusCode =
-        invalidPlanStatuses.has(plan.status) ? 400 :
-        plan.status === "engine-unavailable" ? 503 :
-        200;
+      const statusCode = getAgentPlanHttpStatus(plan);
 
       return send(res, statusCode, plan);
     }
