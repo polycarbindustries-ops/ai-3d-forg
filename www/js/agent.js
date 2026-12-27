@@ -425,6 +425,7 @@ function isQuotaError(message) {
 async function request3DGeneration(endpoint, imageData) {
   const response = await apiFetch(`${API_BASE_URL}${endpoint}`, {
     method: "POST",
+    timeoutMs: 300_000,
     headers: {
       "Content-Type": "application/json"
     },
