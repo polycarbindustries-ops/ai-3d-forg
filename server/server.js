@@ -788,6 +788,7 @@ const server = http.createServer(async (req, res) => {
 
     return send(res, statusCode, {
       success: false,
+      code: error.code || "BACKEND_REQUEST_ERROR",
       error: errorMessage,
       message: errorMessage
     });
