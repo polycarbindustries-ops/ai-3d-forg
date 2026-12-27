@@ -1,6 +1,6 @@
 export const CHAT_SETTINGS_DEFAULTS=Object.freeze({theme:"system",density:"comfortable",saveHistory:true});
 const MAX_EXPORT_BYTES=1024*1024;
-export function safeText(value,max=4000){return typeof value==="string"?value.replace(/\\u0000/g,"").trim().slice(0,Math.max(0,max)):"";}
+export function safeText(value,max=4000){return typeof value==="string"?value.replace(/\u0000/g,"").trim().slice(0,Math.max(0,max)):"";}
 export function isConversation(value){return Boolean(value&&typeof value.id==="string"&&Array.isArray(value.messages)&&value.messages.every(m=>m&&typeof m.id==="string"&&["user","assistant","system"].includes(m.role)&&typeof m.content==="string"));}
 export function searchConversations(items,query){const q=safeText(query,200).toLocaleLowerCase();if(!Array.isArray(items))return [];if(!q)return [...items];return items.filter(c=>isConversation(c)&&[c.title,...c.messages.map(m=>m.content)].some(s=>s.toLocaleLowerCase().includes(q)));}
 export function updateConversationTitle(c,title){if(!isConversation(c))throw Error("Invalid conversation");const t=safeText(title,80);if(!t)throw Error("Title required");return {...c,title:t,updatedAt:Date.now()};}
