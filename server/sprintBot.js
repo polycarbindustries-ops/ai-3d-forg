@@ -127,7 +127,8 @@ export function createSprintBot({
     if (dueIndex < 0) {
       refreshNext();
       await persist();
-      scheduleNext(Math.min(60_000, Math.max(1000, queue[0]?.nextAttemptAt - now() || 60_000)));
+      const earliestRetry = Math.min(...queue.map(task => task.nextAttemptAt || now()));
+      scheduleNext(Math.max(1000, earliestRetry - now()));
       return view();
     }
     const [task] = queue.splice(dueIndex, 1);
@@ -149,13 +150,14 @@ export function createSprintBot({
       state.lastError = { taskId: task.id, code: String(error?.code || "TASK_FAILED").slice(0, 80), message: String(error?.message || "Task failed").slice(0, 240), at: iso(now()) };
       state.activeTask = null;
       if (retryable) queue.push({ ...task, attempts, nextAttemptAt: now() + delay });
-      else state.completedTasks.push({ id: task.id, type: task.type, title: task.title, completedAt: iso(now()), outcome: "blocked-after-retries", attempts });
+      else { state.completedTasks.push({ id: task.id, type: task.type, title: task.title, completedAt: iso(now()), outcome: "blocked-after-retries", attempts }); state.completedTasks = state.completedTasks.slice(-500); }
     } finally {
       busy = false;
       refreshNext();
       await persist();
     }
-    if (state.status === "running") scheduleNext(queue.length ? 1000 : 60_000);
+    if (state.status === "running" && queue.length) scheduleNext(1000);
+    else if (state.status === "running") { state.status = "paused"; state.pausedAt = iso(now()); state.lastError ||= { taskId: null, code: "SPRINT_QUEUE_EMPTY", message: "No remaining sprint tasks.", at: iso(now()) }; await persist(); }
     return view();
   }
 
