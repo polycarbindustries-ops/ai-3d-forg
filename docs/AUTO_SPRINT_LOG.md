@@ -9,7 +9,7 @@
   "extensionCycles": 0,
   "lastProgressAt": "2026-12-28T18:21:15.861Z",
   "lastCommitSha": "4ca5708ac72edf5aa3b2a2dde282befb1bfd7fad",
-  "lastApkCommitSha": "c9a7633b81377ba36d6e169c176c2f93c390e9fb",
+  "lastApkCommitSha": "4ca5708ac72edf5aa3b2a2dde282befb1bfd7fad",
   "history": [
     {
       "cycle": 1,
@@ -144,3 +144,8 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - Source commit: c9a7633b81377ba36d6e169c176c2f93c390e9fb
 
 | 8 | 2026-12-28T18:21:17.244Z | 7s | ACTIVE | 20 pass | 6 partial | 0 fail | none |
+
+
+### APK build result — 2026-12-28T18:21:54.064Z
+- Outcome: **success**
+- Source commit: 4ca5708ac72edf5aa3b2a2dde282befb1bfd7fad
