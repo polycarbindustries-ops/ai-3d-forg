@@ -50,8 +50,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund
@@ -80,11 +80,11 @@ jobs:
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
       JUNGLE_LUDO_DISPATCH_TOKEN: ${{ secrets.JUNGLE_LUDO_DISPATCH_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
 
@@ -94,7 +94,7 @@ jobs:
         run: node scripts/auto-3d-sprint-runner.mjs
       - name: Setup Java
         if: steps.cycle.outputs.build_apk == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -114,7 +114,7 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
       - name: Upload fresh Android Debug APK
         if: steps.cycle.outputs.build_apk == 'true' && steps.apk.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: titan-3d-sprint-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -129,7 +129,7 @@ jobs:
         run: node scripts/auto-3d-sprint-runner.mjs --record-apk
       - name: Upload log snapshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: titan-3d-sprint-log-${{ github.run_number }}
           path: docs/AUTO_SPRINT_LOG.md
