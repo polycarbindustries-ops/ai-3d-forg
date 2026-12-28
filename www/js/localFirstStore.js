@@ -96,6 +96,7 @@ function read3DQueueFallback(){
   }catch{return [];}
 }
 function write3DQueueFallback(rows){
+  if(!globalThis.localStorage)return false;
   try{
     const safe=rows.map(({file,...row})=>row);
     globalThis.localStorage?.setItem(QUEUE_3D_FALLBACK_KEY,JSON.stringify(safe));
