@@ -13,6 +13,7 @@ if(main){
   if(!existingNav){nav.id="titanWorkspaceNav";nav.className="titan-workspace-nav";nav.setAttribute("aria-label","TITAN workspaces");}
   const labels={dashboard:"Home",chat:"AI Chat",studio:"3D Studio",agents:"AI Agents",files:"Files"};
   if(!nav.querySelector("button[data-route]"))["dashboard","chat","studio","agents","files"].forEach(route=>{const b=document.createElement("button");b.type="button";b.textContent=labels[route];b.dataset.route=route;b.addEventListener("click",()=>showRoute(route));nav.append(b);});
+  nav.querySelectorAll("button[data-route]").forEach(button=>{if(button.dataset.titanBound==="true")return;button.dataset.titanBound="true";button.addEventListener("click",()=>showRoute(button.dataset.route));});
   if(!existingNav)main.prepend(nav);
   const home=document.getElementById("titanDashboard")||document.createElement("section");home.id="titanDashboard";home.className="card titan-workspace-card";
   home.innerHTML='<h2>TITAN BRAIN V50</h2><p>Your unified AI creation workspace.</p><div class="titan-status-grid"><div><strong>AI Chat</strong><span>Local workspace and history</span></div><div><strong>3D Studio</strong><span>Existing viewer and upload tools</span></div><div><strong>AI Agents</strong><span>Bounded local mock tasks and public-source review</span></div><div><strong>Files</strong><span>Local file preview</span></div></div><p class="titan-demo-note">Local demo mode: no paid API, no cloud AI calls, and no automatic external actions.</p>';
