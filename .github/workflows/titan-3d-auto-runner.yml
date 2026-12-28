@@ -1,0 +1,134 @@
+name: TITAN 3D 12-hour Autonomous Sprint Runner
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      restart:
+        description: "Start a fresh 12-hour sprint after a previous sprint has stopped"
+        required: false
+        default: false
+        type: boolean
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/titan-3d-auto-runner.yml"
+      - "scripts/auto-3d-sprint-runner.mjs"
+      - "docs/AUTO_SPRINT_LOG.md"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/titan-3d-auto-runner.yml"
+      - "scripts/auto-3d-sprint-runner.mjs"
+      - "docs/AUTO_SPRINT_LOG.md"
+      - "www/js/app.js"
+      - "www/js/procedural/**"
+      - "server/server.js"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "tests/**"
+      - "assets/**/*.glb"
+      - "public/**/*.glb"
+      - "www/**/*.glb"
+      - "models/**/*.glb"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: titan-3d-autonomous-sprint
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: node --check scripts/auto-3d-sprint-runner.mjs
+      - run: npm run test:ci
+      - run: npm run build
+
+  cycle:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      build_apk: ${{ steps.cycle.outputs.build_apk }}
+      sprint_status: ${{ steps.cycle.outputs.sprint_status }}
+      cycle: ${{ steps.cycle.outputs.cycle }}
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_SHA: ${{ github.sha }}
+      GITHUB_EVENT_NAME: ${{ github.event_name }}
+      GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+      SPRINT_RESTART: ${{ github.event.inputs.restart || 'false' }}
+      GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITAN_ZERO_SPEND_CONFIRMED: "true"
+      RENDER_BASE_URL: "https://ai-3d-forg.onrender.com"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm install --no-audit --no-fund
+      - name: Run one autonomous cycle
+        id: cycle
+        run: node scripts/auto-3d-sprint-runner.mjs
+      - name: Setup Java
+        if: steps.cycle.outputs.build_apk == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Gradle
+        if: steps.cycle.outputs.build_apk == 'true'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Prepare Android project
+        if: steps.cycle.outputs.build_apk == 'true'
+        run: |
+          npm run check:android-web
+          npx cap add android
+          npx cap sync android
+      - name: Build fresh Android Debug APK
+        id: apk
+        if: steps.cycle.outputs.build_apk == 'true'
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Upload fresh Android Debug APK
+        if: steps.cycle.outputs.build_apk == 'true' && steps.apk.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: titan-3d-sprint-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record APK outcome
+        if: always() && steps.cycle.outputs.build_apk == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_SHA: ${{ github.sha }}
+          SPRINT_APK_OUTCOME: ${{ steps.apk.outcome }}
+        run: node scripts/auto-3d-sprint-runner.mjs --record-apk
+      - name: Upload log snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: titan-3d-sprint-log-${{ github.run_number }}
+          path: docs/AUTO_SPRINT_LOG.md
+          if-no-files-found: warn
+          retention-days: 30
