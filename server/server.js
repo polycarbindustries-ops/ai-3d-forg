@@ -57,7 +57,7 @@ const MODEL_TTL = 15 * 60 * 1000;
 const modelFiles = new Map();
 const gate = createGate(process.env);
 const chatIdempotency = createIdempotencyRegistry({ttlMs:10*60*1000,maxEntries:500});
-const sprintBot = createSprintBot({ env: process.env, statePath: process.env.SPRINT_STATE_PATH || (process.env.RENDER_DISK_MOUNT_PATH ? path.join(process.env.RENDER_DISK_MOUNT_PATH, "titan-sprint-bot-state.json") : path.join(process.cwd(), "data", "titan-sprint-bot-state.json")) });
+const sprintBot = createSprintBot({ env: process.env, canStart: () => !gate.isStopped(), statePath: process.env.SPRINT_STATE_PATH || (process.env.RENDER_DISK_MOUNT_PATH ? path.join(process.env.RENDER_DISK_MOUNT_PATH, "titan-sprint-bot-state.json") : path.join(process.cwd(), "data", "titan-sprint-bot-state.json")) });
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -948,7 +948,7 @@ if (!startupValidation.ok) {
   console.error("Environment configuration warnings:", startupValidation.errors.join(" "));
 }
 startSprintRelayWatchdog();
-void sprintBot.init().then(status => console.log("[sprint-bot] startup:", JSON.stringify({ status: status.status, startedAt: status.startedAt, elapsedMinutes: status.elapsedMinutes, workerMode: status.workerMode }))).catch(error => console.error("[sprint-bot] startup blocked:", error.message));
+await sprintBot.init().then(status => console.log("[sprint-bot] startup:", JSON.stringify({ status: status.status, startedAt: status.startedAt, elapsedMinutes: status.elapsedMinutes, workerMode: status.workerMode }))).catch(error => console.error("[sprint-bot] startup blocked:", error.message));
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Shape Space: ${HF_SPACE}`);
