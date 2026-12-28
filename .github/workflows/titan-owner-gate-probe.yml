@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/titan-owner-gate-probe.yml"
+      - "server/config/environment.js"
   workflow_dispatch:
     inputs:
       base_url:
