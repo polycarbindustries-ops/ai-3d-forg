@@ -5,13 +5,13 @@ import os from "node:os";
 import path from "node:path";
 import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard } from "../../server/sprintBot.js";
 
-async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title: "Test one" }], now = 1_800_000_000_000, env = { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }, runner = async () => ({ summary: "ok" }) } = {}) {
+async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title: "Test one" }], now = 1_800_000_000_000, env = { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }, runner = async () => ({ summary: "ok" }), checkpointUrl = null, fetchImpl = async () => ({ ok: false, status: 404 }) } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
   await writeFile(queuePath, JSON.stringify({ tasks }));
   let clock = now;
-  const bot = createSprintBot({ env, queuePath, statePath, runner, now: () => clock, schedule: (fn, ms) => ({ fn, ms, unref() {} }), cancelSchedule: () => {} });
+  const bot = createSprintBot({ env, queuePath, statePath, runner, checkpointUrl, fetchImpl, now: () => clock, schedule: (fn, ms) => ({ fn, ms, unref() {} }), cancelSchedule: () => {} });
   await bot.init();
   return { bot, statePath, advance: ms => { clock += ms; } };
 }
@@ -121,4 +121,52 @@ test("manual start fails closed when TITAN_ACCESS_CODE is missing or too short",
   const f = await fixture(t, { env: { TITAN_ACCESS_CODE: "short", TITAN_ZERO_SPEND_CONFIRMED: "true" } });
   await assert.rejects(() => f.bot.start(), /TITAN_ACCESS_CODE/);
   assert.equal((await f.bot.status()).status, "stopped");
+});
+
+
+test("restores a newer validated checkpoint from GitHub after local filesystem loss", async t => {
+  const remoteState = {
+    version: 1,
+    updatedAt: new Date(1_800_000_100_000).toISOString(),
+    status: "running",
+    startedAt: new Date(1_800_000_000_000).toISOString(),
+    completedTasks: [{ id: "already-done", type: "test-suite", title: "Completed test", completedAt: new Date(1_800_000_050_000).toISOString(), result: "passed" }],
+    activeTask: null,
+    nextTask: null,
+    pendingTasks: [{ id: "remote-next", type: "production-build", title: "Remote pending task" }],
+    pausedAt: null,
+    endedAt: null,
+    lastError: null
+  };
+  const f = await fixture(t, {
+    checkpointUrl: "https://raw.githubusercontent.com/example/checkpoint.json",
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ schemaVersion: 1, checkpoint: remoteState }) }),
+    env: { TITAN_ACCESS_CODE: "r".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "false" }
+  });
+  const restored = await f.bot.status();
+  assert.equal(restored.status, "running");
+  assert.equal(restored.completedTasks[0].id, "already-done");
+  assert.equal(restored.nextTask.id, "remote-next");
+});
+
+test("exports a schema-versioned checkpoint without owner secrets", async t => {
+  const f = await fixture(t);
+  await f.bot.start();
+  const exported = await f.bot.exportCheckpoint();
+  assert.equal(exported.schemaVersion, 1);
+  assert.equal(exported.checkpoint.version, 1);
+  assert.ok(exported.checkpoint.updatedAt);
+  assert.ok(Array.isArray(exported.checkpoint.pendingTasks));
+  assert.equal(JSON.stringify(exported).includes("TITAN_ACCESS_CODE"), false);
+});
+
+test("rejects malformed remote checkpoint task types and status", async t => {
+  const f = await fixture(t, {
+    checkpointUrl: "https://raw.githubusercontent.com/example/checkpoint.json",
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ schemaVersion: 1, checkpoint: { version: 1, status: "running", updatedAt: new Date(1_900_000_000_000).toISOString(), pendingTasks: [{ id: "bad", type: "arbitrary-shell" }] } }) }),
+    env: { TITAN_ACCESS_CODE: "r".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "false" }
+  });
+  const status = await f.bot.status();
+  assert.equal(status.status, "stopped");
+  assert.equal(status.nextTask, null);
 });
