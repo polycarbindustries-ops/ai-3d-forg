@@ -1,0 +1,78 @@
+name: Android Production AAB (manual, signed)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_build:
+        description: "Confirm release checklist and owner approval are complete"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: titan-android-production-aab
+  cancel-in-progress: false
+
+jobs:
+  build-aab:
+    if: \${{ inputs.confirm_production_build == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Validate signing secrets
+        env:
+          KEYSTORE_B64: \${{ secrets.TITAN_ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: \${{ secrets.TITAN_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.TITAN_ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: \${{ secrets.TITAN_ANDROID_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" && test -n "$STORE_PASSWORD" || { echo "Required signing secrets missing; refusing unsigned/placeholder release."; exit 1; }
+      - name: Install dependencies
+        run: npm install
+      - name: Build Android web bundle
+        run: npm run build:android
+      - name: Generate ephemeral Capacitor Android project
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+      - name: Configure signing and conservative R8 rules
+        env:
+          KEYSTORE_B64: \${{ secrets.TITAN_ANDROID_KEYSTORE_BASE64 }}
+          TITAN_ANDROID_KEY_ALIAS: \${{ secrets.TITAN_ANDROID_KEY_ALIAS }}
+          TITAN_ANDROID_KEY_PASSWORD: \${{ secrets.TITAN_ANDROID_KEY_PASSWORD }}
+          TITAN_ANDROID_STORE_PASSWORD: \${{ secrets.TITAN_ANDROID_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/titan-upload.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          export TITAN_ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
+          node scripts/prepare-android-release.mjs
+      - name: Build signed Android App Bundle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease
+      - name: Upload signed AAB artifact (no Play publication)
+        uses: actions/upload-artifact@v4
+        with:
+          name: TITAN-BRAIN-V50-Signed-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove ephemeral signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/titan-upload.keystore"
