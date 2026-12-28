@@ -161,3 +161,47 @@ export async function removeQueued3DJob(id){
   if(remaining.length!==fallback.length){write3DQueueFallback(remaining);removed=true;}
   return removed;
 }
+
+
+const SPRINT_INTENT_FALLBACK_KEY="titan-sprint-intent-queue-v1";
+const SPRINT_INTENT_ACTIONS=new Set(["start","resume","pause","next-step"]);
+function readSprintIntentFallback(){try{const value=JSON.parse(globalThis.localStorage?.getItem(SPRINT_INTENT_FALLBACK_KEY)||"[]");return Array.isArray(value)?value:[];}catch{return [];}}
+function writeSprintIntentFallback(rows){try{globalThis.localStorage?.setItem(SPRINT_INTENT_FALLBACK_KEY,JSON.stringify(rows));return true;}catch{return false;}}
+export async function enqueueSprintIntent(action,{id=null,createdAt=Date.now()}={}){
+  if(!SPRINT_INTENT_ACTIONS.has(action))throw new Error("Unsupported sprint intent.");
+  const intentId=id||globalThis.crypto?.randomUUID?.()||"sprint-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  if(typeof intentId!=="string"||!/^[A-Za-z0-9._:-]{8,128}$/.test(intentId))throw new Error("Invalid sprint intent idempotency key.");
+  const record={id:intentId,kind:"sprint-intent",action,createdAt:Number(createdAt)||Date.now(),attempts:0,nextAttemptAt:0,lastAttemptAt:0};
+  try{
+    const rows=(await allEntries()).filter(x=>x.kind==="sprint-intent");
+    const fallback=readSprintIntentFallback();
+    if(rows.length+fallback.length>=LOCAL_QUEUE_LIMIT)throw new Error("Sprint offline queue is full.");
+    await putEntry(record);
+    return {queued:true,id:intentId,position:rows.length+fallback.length+1,storage:"indexeddb"};
+  }catch(error){
+    if(error.message==="Sprint offline queue is full.")throw error;
+    const fallback=readSprintIntentFallback();
+    if(fallback.length>=LOCAL_QUEUE_LIMIT)throw new Error("Sprint offline queue is full.");
+    if(!writeSprintIntentFallback([...fallback,record]))throw new Error("IndexedDB unavailable and localStorage could not persist sprint intent.");
+    return {queued:true,id:intentId,position:fallback.length+1,storage:"localstorage"};
+  }
+}
+export async function listQueuedSprintIntents(){
+  let indexed=[];try{indexed=(await allEntries()).filter(x=>x.kind==="sprint-intent");}catch{}
+  const merged=new Map([...indexed,...readSprintIntentFallback()].map(item=>[item.id,item]));
+  return [...merged.values()].sort((a,b)=>a.createdAt-b.createdAt);
+}
+export async function updateQueuedSprintIntent(id,patch={}){
+  const safe={attempts:Math.max(0,Math.min(10,Number(patch.attempts)||0)),nextAttemptAt:Math.max(0,Number(patch.nextAttemptAt)||0),lastAttemptAt:Date.now()};
+  let updated=false;
+  try{const item=await withStore("readonly",store=>requestValue(store.get(id)));if(item?.kind==="sprint-intent"){await withStore("readwrite",store=>store.put({...item,...safe}));updated=true;}}catch{}
+  const fallback=readSprintIntentFallback().map(item=>{if(item.id!==id)return item;updated=true;return {...item,...safe};});
+  if(fallback.length)writeSprintIntentFallback(fallback);
+  return updated;
+}
+export async function removeQueuedSprintIntent(id){
+  let removed=false;try{await withStore("readwrite",store=>store.delete(id));removed=true;}catch{}
+  const fallback=readSprintIntentFallback(),remaining=fallback.filter(item=>item.id!==id);
+  if(remaining.length!==fallback.length){writeSprintIntentFallback(remaining);removed=true;}
+  return removed;
+}
