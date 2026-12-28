@@ -45,3 +45,6 @@
 .titan-advisory-item p{margin:0;font-size:.88rem;line-height:1.45}
 .titan-advisory-item strong{font-size:.92rem}
 .titan-advisory-item small{line-height:1.35}
+
+/* Keep dashboard/workspace content clear of fixed bottom navigation and device safe area. */
+.main-content{padding-bottom:calc(96px + env(safe-area-inset-bottom));}
