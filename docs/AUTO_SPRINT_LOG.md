@@ -36,3 +36,7 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - Added tests: `tests/unit/offline3DResume.test.js` and `tests/unit/offline3DQueuePersistence.test.js`. Test totals are intentionally pending CI; no test pass count is claimed here.
 - Changes on this branch: `63048d6`, `37ffd88`, `9d2b5c2`, `65f6464`, `f1c38ce` (module, tests, app wiring, IndexedDB/localStorage fallback, persistence tests).
 - No Jungle Ludo repository changes. No paid provider calls, billing, owner-code edits, zero-spend flag edits, Light Theme edits, or PR #198/#199 changes.
+
+- Milestone B local validation slice also added on this PR branch: `www/js/procedural/blueprintValidation.js` validates bounded text blueprints and image decode budgets before local geometry/export. Text-to-3D remains a deterministic local shape registry; no LLM or external free-tier provider is called because free API credentials/quota are not verified.
+- Added `tests/unit/blueprintValidation.test.js` for malformed JSON, unsupported fields, shape/style/schema constraints, MIME/size/dimension limits and no-provider-call metadata. CI for the final PR head is pending.
+- Additional commits: `975928d`, `6c8425d`, `e13b5e1`, `1936870`, `bdc4f14`, `335ce37`, `2325536`.
