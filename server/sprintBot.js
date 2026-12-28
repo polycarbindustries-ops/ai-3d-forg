@@ -73,7 +73,8 @@ export function createSprintBot({
   let timer = null;
   let busy = false;
   let initialized = false;
-  const persist = async () => { state.pendingTasks = clone(queue); await atomicWrite(statePath, state); };
+  let persistChain = Promise.resolve();
+  const persist = () => { state.pendingTasks = clone(queue); const snapshot = clone(state); persistChain = persistChain.then(() => atomicWrite(statePath, snapshot)); return persistChain; };
   const elapsed = () => state?.startedAt ? Math.min(SPRINT_MS, Math.max(0, now() - Date.parse(state.startedAt))) : 0;
   const view = () => ({
     success: true,
@@ -117,6 +118,11 @@ export function createSprintBot({
       await persist(); return view();
     }
     if (await finishIfExpired()) return view();
+    if (queue.length === 0) {
+      state.status = "paused"; state.pausedAt = iso(now()); state.activeTask = null;
+      state.lastError = { taskId: null, code: "SPRINT_QUEUE_EMPTY", message: "No eligible sprint tasks remain. Add allowlisted tasks to docs/sprint-queue.json.", at: iso(now()) };
+      await persist(); return view();
+    }
     const dueIndex = queue.findIndex(task => !task.nextAttemptAt || task.nextAttemptAt <= now());
     if (dueIndex < 0) {
       refreshNext();
