@@ -69,6 +69,7 @@ jobs:
           node-version: 24
       - run: npm install --no-audit --no-fund
       - run: node --check scripts/auto-3d-sprint-runner.mjs
+      - run: node --check scripts/sync-sprint-checkpoint.mjs
       - run: npm run test:ci
       - run: node scripts/generate-jungle-ludo-glbs.mjs
       - run: npm run build
@@ -150,6 +151,16 @@ jobs:
           if (!response.ok) { console.warn("Sprint relay handoff unavailable: HTTP " + response.status); process.exit(0); }
           console.log("Sprint bot cloud handoff recorded.");
           NODE
+      - name: Persist in-app Sprint Bot checkpoint to GitHub
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          TITAN_RELAY_SECRET: ${{ secrets.TITAN_RELAY_SECRET }}
+          RENDER_BASE_URL: https://ai-3d-forg.onrender.com
+        run: node scripts/sync-sprint-checkpoint.mjs
       - name: Setup Java
         if: steps.cycle.outputs.build_apk == 'true'
         uses: actions/setup-java@v5

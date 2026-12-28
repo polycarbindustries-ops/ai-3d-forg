@@ -18,6 +18,47 @@ const TASK_COMMANDS = Object.freeze({
 });
 const iso = ms => new Date(ms).toISOString();
 const clone = value => JSON.parse(JSON.stringify(value));
+const DEFAULT_CHECKPOINT_URL = "https://raw.githubusercontent.com/polycarbindustries-ops/ai-3d-forg/titan-sprint-state/titan-sprint-bot-state.json";
+const VALID_STATUSES = new Set(["stopped", "running", "paused", "completed"]);
+
+function sanitizeCheckpointState(raw) {
+  if (!raw || raw.version !== 1 || !VALID_STATUSES.has(raw.status)) return null;
+  const timestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
+  const pendingTasks = sanitizeQueue({ tasks: raw.pendingTasks });
+  const completedTasks = (Array.isArray(raw.completedTasks) ? raw.completedTasks : [])
+    .filter(item => item && typeof item.id === "string" && Object.hasOwn(TASK_COMMANDS, item.type))
+    .slice(-500)
+    .map(item => ({
+      id: item.id.slice(0, 64), type: item.type,
+      title: String(item.title || item.id).slice(0, 140),
+      completedAt: timestamp(item.completedAt),
+      ...(typeof item.result === "string" ? { result: item.result.slice(0, 240) } : {}),
+      ...(typeof item.outcome === "string" ? { outcome: item.outcome.slice(0, 80) } : {}),
+      ...(Number.isFinite(Number(item.attempts)) ? { attempts: Math.max(0, Math.min(10, Number(item.attempts))) } : {})
+    }));
+  let activeTask = null;
+  if (raw.activeTask && typeof raw.activeTask.id === "string" && Object.hasOwn(TASK_COMMANDS, raw.activeTask.type)) {
+    activeTask = {
+      id: raw.activeTask.id.slice(0, 64), type: raw.activeTask.type,
+      title: String(raw.activeTask.title || raw.activeTask.id).slice(0, 140),
+      startedAt: timestamp(raw.activeTask.startedAt),
+      attempt: Math.max(1, Math.min(11, Number(raw.activeTask.attempt) || 1))
+    };
+  }
+  const lastError = raw.lastError && typeof raw.lastError === "object" ? {
+    taskId: typeof raw.lastError.taskId === "string" ? raw.lastError.taskId.slice(0, 64) : null,
+    code: String(raw.lastError.code || "REMOTE_CHECKPOINT_ERROR").slice(0, 80),
+    message: String(raw.lastError.message || "Restored checkpoint contains an error.").slice(0, 240),
+    at: timestamp(raw.lastError.at)
+  } : null;
+  return {
+    version: 1, updatedAt: timestamp(raw.updatedAt), status: raw.status,
+    startedAt: timestamp(raw.startedAt), completedTasks, activeTask,
+    nextTask: pendingTasks.length ? clone(pendingTasks[0]) : null,
+    pendingTasks, pausedAt: timestamp(raw.pausedAt), endedAt: timestamp(raw.endedAt),
+    lastError
+  };
+}
 
 export function sprintRetryDelayMs(attempt, { baseMs = RETRY_BASE_MS, maxMs = RETRY_MAX_MS, jitter = 0, random = Math.random } = {}) {
   const count = Math.max(0, Math.min(10, Number(attempt) || 0));
@@ -66,7 +107,9 @@ export function createSprintBot({
   now = () => Date.now(),
   schedule = (fn, ms) => setTimeout(fn, ms),
   cancelSchedule = clearTimeout,
-  canStart = () => env.TITAN_EMERGENCY_STOP !== "1"
+  canStart = () => env.TITAN_EMERGENCY_STOP !== "1",
+  checkpointUrl = env.TITAN_SPRINT_CHECKPOINT_URL || DEFAULT_CHECKPOINT_URL,
+  fetchImpl = globalThis.fetch
 } = {}) {
   let state = null;
   let queue = [];
@@ -74,7 +117,7 @@ export function createSprintBot({
   let busy = false;
   let initialized = false;
   let persistChain = Promise.resolve();
-  const persist = () => { state.pendingTasks = clone(queue); const snapshot = clone(state); persistChain = persistChain.then(() => atomicWrite(statePath, snapshot)); return persistChain; };
+  const persist = () => { state.pendingTasks = clone(queue); state.updatedAt = iso(now()); const snapshot = clone(state); persistChain = persistChain.then(() => atomicWrite(statePath, snapshot)); return persistChain; };
   const elapsed = () => state?.startedAt ? Math.min(SPRINT_MS, Math.max(0, now() - Date.parse(state.startedAt))) : 0;
   const view = () => ({
     success: true,
@@ -165,7 +208,23 @@ export function createSprintBot({
     if (initialized) return view();
     const loadedQueue = await readJson(queuePath, { tasks: [] });
     queue = sanitizeQueue(loadedQueue);
-    const saved = await readJson(statePath, null);
+    let saved = await readJson(statePath, null);
+    try {
+      if (typeof fetchImpl === "function" && typeof checkpointUrl === "string" && checkpointUrl.startsWith("https://")) {
+        const response = await fetchImpl(checkpointUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+        if (response.ok) {
+          const document = await response.json();
+          const remote = document?.schemaVersion === 1 ? sanitizeCheckpointState(document?.checkpoint) : null;
+          const localTime = Date.parse(saved?.updatedAt || "") || 0;
+          const remoteTime = Date.parse(remote?.updatedAt || "") || 0;
+          if (remote && remoteTime > localTime) saved = remote;
+        } else if (response.status !== 404) {
+          console.warn("[sprint-bot] remote checkpoint unavailable:", response.status);
+        }
+      }
+    } catch (error) {
+      console.warn("[sprint-bot] remote checkpoint restore skipped:", String(error?.message || "fetch failed").slice(0, 160));
+    }
     const current = now();
     state = saved && saved.version === 1 ? saved : {
       version: 1, status: "stopped", startedAt: null, completedTasks: [],
@@ -223,7 +282,13 @@ export function createSprintBot({
     return view();
   }
   async function resume() { return start(); }
-  return { init, start, pause, resume, nextStep, status: async () => { if (!initialized) await init(); return view(); } };
+  async function exportCheckpoint() {
+    if (!initialized) await init();
+    await persistChain;
+    state.pendingTasks = clone(queue);
+    return { schemaVersion: 1, checkpoint: clone(state) };
+  }
+  return { init, start, pause, resume, nextStep, exportCheckpoint, status: async () => { if (!initialized) await init(); return view(); } };
 }
 
 export async function defaultTaskRunner(task, { cwd = process.cwd(), env = process.env } = {}) {
