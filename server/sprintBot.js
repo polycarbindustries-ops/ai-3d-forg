@@ -86,7 +86,7 @@ export function createSprintBot({
     pausedAt: state?.pausedAt || null,
     endedAt: state?.endedAt || null,
     lastError: state?.lastError || null,
-    persistence: process.env.SPRINT_STATE_PATH || env.SPRINT_STATE_PATH ? "configured-state-path" : "local-filesystem-path-may-be-ephemeral",
+    persistence: env.SPRINT_STATE_PATH || env.RENDER_DISK_MOUNT_PATH ? "configured-state-path" : "local-filesystem-path-may-be-ephemeral",
     zeroSpendConfirmed: env.TITAN_ZERO_SPEND_CONFIRMED === "true",
     providerMicroTasksEnabled: false,
     workerMode: "allowlisted-local-deterministic",
@@ -156,6 +156,8 @@ export function createSprintBot({
       activeTask: null, nextTask: null, pausedAt: null, endedAt: null, lastError: null
     };
     if (!Array.isArray(state.completedTasks)) state.completedTasks = [];
+    const completedIds = new Set(state.completedTasks.filter(item => item?.outcome !== "blocked-after-retries").map(item => item.id));
+    queue = queue.filter(task => !completedIds.has(task.id));
     if (state.activeTask?.id) {
       const interrupted = sanitizeQueue({ tasks: [{ ...state.activeTask, attempts: Math.max(0, Number(state.activeTask.attempt || 1) - 1) }] })[0];
       if (interrupted && !state.completedTasks.some(item => item.id === interrupted.id)) queue.unshift(interrupted);
@@ -198,6 +200,7 @@ export function createSprintBot({
   }
   async function nextStep() {
     if (!initialized) await init();
+    if (timer) cancelSchedule(timer); timer = null;
     if (state.status === "paused") throw Object.assign(new Error("Sprint is paused. Resume it before running the next task."), { status: 409, code: "SPRINT_PAUSED" });
     if (state.status === "stopped") await start();
     if (state.status === "running") return runNextTask();
