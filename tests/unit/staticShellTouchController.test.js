@@ -9,6 +9,7 @@ const premium=readFileSync(new URL("../../www/js/prototype/premiumShell.js",impo
 const agent=readFileSync(new URL("../../www/js/prototype/agentResearchIntegration.js",import.meta.url),"utf8");
 const files=readFileSync(new URL("../../www/js/prototype/fileWorkspaceIntegration.js",import.meta.url),"utf8");
 const shellCss=readFileSync(new URL("../../www/css/titan-premium.css",import.meta.url),"utf8");
+const app=readFileSync(new URL("../../www/js/app.js",import.meta.url),"utf8");
 test("classic diagnostic controller loads before module scripts",()=>assert.ok(html.indexOf('src="./staticShellTouchController.js?v=nav-diag-1"')<html.indexOf('type="module"')));
 test("bare route controller owns clicks and uses synchronous hidden toggles",()=>{assert.match(controller,/document\.addEventListener\("click",onClick,true\)/);assert.match(controller,/panel\.hidden=true/);assert.match(controller,/panel\.hidden=false/);assert.match(controller,/stopImmediatePropagation/);assert.doesNotMatch(controller,/requestAnimationFrame|dispatchEvent|\.click\(\)|history\./);});
 test("debug banner reports tap steps and global errors",()=>{assert.match(controller,/TITAN NAV DIAGNOSTIC/);assert.match(controller,/Last Tap:/);assert.match(controller,/Step:/);assert.match(controller,/addEventListener\("error"/);assert.match(controller,/addEventListener\("unhandledrejection"/);});
@@ -17,3 +18,5 @@ test("service worker registration is disabled and stale caches are cleared",()=>
 test("dashboard cards call route function directly, without synthetic click",()=>{assert.match(premium,/onNavigate\(button\.dataset\.openRoute\)/);assert.doesNotMatch(premium,/target\?\.click\(\)/);});
 test("agent and files panels no longer use attribute MutationObservers",()=>{assert.doesNotMatch(agent,/new MutationObserver/);assert.doesNotMatch(files,/new MutationObserver/);});
 test("diagnostic mode disables blur and transitions",()=>{assert.match(shellCss,/backdrop-filter:none!important/);assert.match(shellCss,/transition:none!important/);assert.match(shellCss,/titan-debug-banner/);});
+
+test("Three.js WebGL viewer initializes only when Studio is opened",()=>{assert.match(app,/function ensureViewer\(\)[\s\S]*?viewer=initViewer\(viewerContainer\)/);assert.match(app,/window\.__titanInitViewer=ensureViewer/);assert.doesNotMatch(app,/\nviewer=initViewer\(viewerContainer\)/);assert.match(app,/function ensureViewer[\s\S]*setTimeout\(restoreCachedModelPreview,0\)/);assert.doesNotMatch(app,/\nsetTimeout\(restoreCachedModelPreview,0\);/);assert.match(controller,/route==="studio"\)setTimeout\(/);});
