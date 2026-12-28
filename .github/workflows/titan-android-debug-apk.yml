@@ -3,7 +3,9 @@ name: TITAN Android debug APK pilot
 on:
   push:
     branches:
+      - main
       - titan-v50/android-mobile-pilot-50
+  workflow_dispatch:
   pull_request:
     branches:
       - titan-v50/runner-execution-android-50
