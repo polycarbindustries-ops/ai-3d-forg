@@ -49,8 +49,20 @@ function build(name){
  }else if(name==="jungle_tree"){cyl(base,0,.45,0,.12,.18,.9);cone(dark,0,1.05,0,.55,1.1);cone(mat(0x4b9b55),0,1.55,0,.42,.9);}
  else if(name==="wooden_dice"){box(base,0,.48,0,.9,.9,.9);const dot=mat(0xf3e2bd);for(const [x,y,z] of [[0,.94,.46],[-.22,.94,.46],[.22,.94,.46],[.46,.48,0],[-.46,.48,0],[0,.48,.46]])sph(dot,x,y,z,.09,.09,.05);}
  else{cyl(base,0,.25,0,.52,.58,.5);cyl(light,0,.53,0,.42,.42,.08);cyl(base,0,.88,0,.32,.32,.62);cyl(light,0,1.22,0,.44,.44,.12);}
- const b=new THREE.Box3().setFromObject(g),center=b.getCenter(new THREE.Vector3());g.position.x-=center.x;g.position.z-=center.z;g.position.y-=b.min.y;g.updateMatrixWorld(true);
- const h=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).y;g.scale.setScalar(1.25/h);g.updateMatrixWorld(true);
+ const b=new THREE.Box3().setFromObject(g);
+ g.position.y-=b.min.y;
+ g.updateMatrixWorld(true);
+ const h=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).y;
+ g.scale.setScalar(1.25/h);
+ g.updateMatrixWorld(true);
+ // Recenter after scaling: group transforms also scale its translation, so
+ // applying the pre-scale center offset leaves a residual on asymmetric meshes.
+ const scaledBounds=new THREE.Box3().setFromObject(g);
+ const scaledCenter=scaledBounds.getCenter(new THREE.Vector3());
+ g.position.x-=scaledCenter.x;
+ g.position.z-=scaledCenter.z;
+ g.position.y-=scaledBounds.min.y;
+ g.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(g),c=bounds.getCenter(new THREE.Vector3());
  if(Math.abs(c.x)>.001||Math.abs(c.z)>.001||Math.abs(bounds.min.y)>.001)throw Error(name+" failed pivot normalization");
  return g;
