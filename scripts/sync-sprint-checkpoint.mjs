@@ -1,19 +1,18 @@
 import { Buffer } from "node:buffer";
 
 const token = process.env.GITHUB_TOKEN || "";
-const relaySecret = process.env.TITAN_RELAY_SECRET || "";
 const renderBase = (process.env.RENDER_BASE_URL || "https://ai-3d-forg.onrender.com").replace(/\/$/, "");
 const repository = process.env.GITHUB_REPOSITORY || "polycarbindustries-ops/ai-3d-forg";
 const stateBranch = "titan-sprint-state";
 const filePath = "titan-sprint-bot-state.json";
 
-if (!token || !relaySecret) {
-  console.log("[sprint-checkpoint] skipped safely: GitHub token or relay secret is unavailable.");
+if (!token) {
+  console.log("[sprint-checkpoint] skipped safely: GitHub workflow token is unavailable.");
   process.exit(0);
 }
 
 const checkpointResponse = await fetch(renderBase + "/api/sprint/relay/checkpoint", {
-  headers: { "X-Titan-Relay-Secret": relaySecret, Accept: "application/json" },
+  headers: { Accept: "application/json" },
   signal: AbortSignal.timeout(12000)
 });
 if (!checkpointResponse.ok) {
