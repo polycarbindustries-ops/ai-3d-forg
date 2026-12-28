@@ -69,6 +69,7 @@ jobs:
           node-version: 24
       - run: npm install --no-audit --no-fund
       - run: node --check scripts/auto-3d-sprint-runner.mjs
+      - run: node --check scripts/sync-sprint-checkpoint.mjs
       - run: npm run test:ci
       - run: node scripts/generate-jungle-ludo-glbs.mjs
       - run: npm run build
