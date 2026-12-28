@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { hardenPbrScene } from "./materialSafety.js";
 
 export function getImageReliefDimensions(width,height,maxSide=1.35){
   const w=Number(width),h=Number(height),limit=Number(maxSide);
@@ -104,6 +105,7 @@ export async function createImageReliefGlb(file,{maxTextureSide=768}={}){
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.52,.58,.10,32),new THREE.MeshStandardMaterial({color:0x3e493f,roughness:.84,metalness:0,side:THREE.DoubleSide}));
     base.position.set(0,.05,0);base.castShadow=true;base.receiveShadow=true;group.add(base);
     group.traverse(object=>{if(object.isMesh)object.geometry.computeVertexNormals();});
+    const materialAudit=hardenPbrScene(group);
     const normalized=normalizeGameAsset(group,{targetHeight:1.35,minHeight:1,maxHeight:1.5});
     const exporter=new GLTFExporter();
     const arrayBuffer=await exporter.parseAsync(group,{binary:true,onlyVisible:true,maxTextureSize:maxTextureSide});
@@ -115,7 +117,7 @@ export async function createImageReliefGlb(file,{maxTextureSide=768}={}){
     return {
       blob,url:URL.createObjectURL(blob),filename:safeName+"-offline-relief.glb",
       shape:hasUsefulAlpha?"transparent-image relief":"textured image standee",
-      stats:{meshes:group.children.filter(mesh=>mesh.isMesh).length,triangles:Math.round(triangles),bytes:validation.bytes,format:"GLB 2.0",validGlb:validation.valid,centered:normalized.centered,baseAtZero:normalized.baseAtZero,height:normalized.height,width:normalized.width,depth:normalized.depth,scaleRange:"1.0–1.5 units",textureIncluded:true,alphaMaskDetected:hasUsefulAlpha,method:"offline-2.5d-relief",engineBadge:"Local Offline Engine"}
+      stats:{meshes:group.children.filter(mesh=>mesh.isMesh).length,triangles:Math.round(triangles),bytes:validation.bytes,format:"GLB 2.0",validGlb:validation.valid,centered:normalized.centered,baseAtZero:normalized.baseAtZero,height:normalized.height,width:normalized.width,depth:normalized.depth,scaleRange:"1.0–1.5 units",textureIncluded:true,alphaMaskDetected:hasUsefulAlpha,method:"offline-2.5d-relief",doubleSided:materialAudit.doubleSided,repairedMaterials:materialAudit.repairedMaterials,engineBadge:"Local Offline Engine"}
     };
   }finally{if(typeof image.close==="function")image.close();}
 }
