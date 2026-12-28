@@ -14,6 +14,13 @@ test("pawn preset normalization rejects unknown values",()=>{
 
 import { createJunglePawnGlb } from "../../www/js/procedural/jungleLudoPawns.js";
 
+// GLTFExporter uses the browser FileReader API; provide the minimal Node test shim.
+if(typeof globalThis.FileReader==="undefined"){
+  globalThis.FileReader=class {
+    async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();queueMicrotask(()=>{this.onloadend?.({target:this});this.onload?.({target:this});});}
+  };
+}
+
 test("each animal exports a binary GLB with centered base metadata",async()=>{
   for(const animal of JUNGLE_LUDO_PRESETS){
     const result=await createJunglePawnGlb(animal,"Draft");
