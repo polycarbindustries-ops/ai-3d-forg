@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { validateGlbBinary } from "./imageReliefGlb.js";
 
 export const JUNGLE_LUDO_PRESETS = Object.freeze(["lion","snake","monkey","turtle","fox","rat"]);
 
@@ -70,6 +71,10 @@ export async function createJunglePawnGlb(kind="lion", quality="Standard") {
   group.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();}});
   const exporter=new GLTFExporter();
   const arrayBuffer=await new Promise((resolve,reject)=>exporter.parse(group,resolve,reject,{binary:true,onlyVisible:true}));
+  const validation=validateGlbBinary(arrayBuffer);
   const blob=new Blob([arrayBuffer],{type:"model/gltf-binary"});
-  return {blob,url:URL.createObjectURL(blob),filename:"jungle-ludo-"+animal+"-pawn.glb",shape:animal,stats:{meshes:group.children.filter(x=>x.isMesh).length,centered:true,baseAtZero:true,pivot:"centered on circular base"}};
+  const bounds=new THREE.Box3().setFromObject(group);
+  const center=bounds.getCenter(new THREE.Vector3());
+  const triangles=group.children.filter(x=>x.isMesh).reduce((sum,mesh)=>sum+(mesh.geometry.index?mesh.geometry.index.count:mesh.geometry.attributes.position.count)/3,0);
+  return {blob,url:URL.createObjectURL(blob),filename:"jungle-ludo-"+animal+"-pawn.glb",shape:animal,stats:{meshes:group.children.filter(x=>x.isMesh).length,triangles:Math.round(triangles),bytes:validation.bytes,format:"GLB 2.0",validGlb:validation.valid,centered:Math.abs(center.x)<1e-5&&Math.abs(center.z)<1e-5,baseAtZero:Math.abs(bounds.min.y)<1e-5,textureIncluded:false,method:"local-procedural-animal-pawn",pivot:"centered on circular base"}};
 }
