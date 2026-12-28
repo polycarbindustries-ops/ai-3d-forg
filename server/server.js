@@ -1,6 +1,6 @@
 
 import http from "node:http";
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { Client } from "@gradio/client";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -18,6 +18,7 @@ import { fetchHuggingFaceFile } from "./ai/huggingFaceFileUrl.js";
 import { createIdempotencyRegistry } from "./security/idempotency.js";
 import { buildAgentMeshSnapshot } from "./agent/agentRouter.js";
 import { runLiveResearch } from "./research/liveResearch.js";
+import { getSprintRelayStatus, recordSprintRelayHeartbeat, startSprintRelayWatchdog } from "./sprintRelay.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -535,6 +536,22 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Sprint relay status is public and contains no credentials. Heartbeats require a dedicated shared secret.
+  if (req.method === "GET" && url.pathname === "/api/sprint/relay") {
+    return send(res, 200, getSprintRelayStatus());
+  }
+  if (req.method === "POST" && url.pathname === "/api/sprint/relay") {
+    const expected = process.env.TITAN_RELAY_SECRET || "";
+    const suppliedHeader = req.headers["x-titan-relay-secret"];
+    const supplied = Array.isArray(suppliedHeader) ? suppliedHeader[0] : suppliedHeader || "";
+    if (!expected || !supplied) return send(res, 503, { success: false, code: "SPRINT_RELAY_NOT_CONFIGURED" });
+    const expectedHash = createHash("sha256").update(expected).digest();
+    const suppliedHash = createHash("sha256").update(String(supplied)).digest();
+    if (!timingSafeEqual(expectedHash, suppliedHash)) return send(res, 401, { success: false, code: "SPRINT_RELAY_UNAUTHORIZED" });
+    const body = await readBody(req, 8 * 1024);
+    return send(res, 200, recordSprintRelayHeartbeat(body));
+  }
+
   // Health check
   if (
     req.method === "GET" &&
@@ -911,6 +928,7 @@ const startupValidation = validateStartupEnvironment();
 if (!startupValidation.ok) {
   console.error("Environment configuration warnings:", startupValidation.errors.join(" "));
 }
+startSprintRelayWatchdog();
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Shape Space: ${HF_SPACE}`);
