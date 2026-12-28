@@ -6,7 +6,7 @@ import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
 import { createJunglePawnGlb } from "./procedural/jungleLudoPawns.js";
 import { createImageReliefGlb } from "./procedural/imageReliefGlb.js";
-import {putAsset,listAssets,getAsset} from "./localFirstStore.js";
+import {putAsset,listAssets,getAsset,enqueue3DJob,listQueued3DJobs,updateQueued3DJob,removeQueued3DJob,queueRetryDelayMs} from "./localFirstStore.js";
 
 // Live Render Backend
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
@@ -535,6 +535,38 @@ function imageToDataURL(file) {
   });
 }
 
+
+let active3DQueueId=null,queueResumeRunning=false;
+async function resumeQueued3DJobs(source="resume"){
+  if(queueResumeRunning)return;
+  queueResumeRunning=true;
+  try{
+    const jobs=await listQueued3DJobs();
+    for(const job of jobs){
+      if(job.id===active3DQueueId||job.nextAttemptAt>Date.now()||!job.file)continue;
+      try{
+        setStatus("RESUMING OFFLINE 3D JOB: "+(job.name||job.id));
+        const model=await createImageReliefGlb(job.file);
+        await ensureViewer().loadModel(model.url);markViewerModelLoaded();
+        updateDownloadState(model.url,model.filename,true);
+        updateGameAssetStats(model.stats,model.filename);
+        await removeQueued3DJob(job.id);
+        setStatus("OFFLINE 3D JOB RESTORED · "+model.filename+" · VALID GLB 2.0");
+      }catch(error){
+        const attempts=Math.min(10,(Number(job.attempts)||0)+1);
+        await updateQueued3DJob(job.id,{attempts,nextAttemptAt:Date.now()+queueRetryDelayMs(attempts)});
+        console.warn("Queued local 3D job will retry:",error.message);
+      }
+    }
+  }catch(error){console.warn("Offline 3D queue scan skipped:",error.message);}
+  finally{queueResumeRunning=false;}
+}
+function schedule3DQueueResume(source){void resumeQueued3DJobs(source);}
+window.addEventListener("online",()=>schedule3DQueueResume("online"));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")schedule3DQueueResume("visible");});
+window.Capacitor?.Plugins?.App?.addListener?.("appStateChange",state=>{if(state?.isActive)schedule3DQueueResume("capacitor-resume");}).catch?.(()=>{});
+setTimeout(()=>schedule3DQueueResume("startup"),1200);
+
 async function runLocalImageRelief(file=selectedImageFile,progressText=imageProgressText,progressFill=imageProgressFill){
   if(!file)throw new Error("Select an image first.");
   if(progressText)progressText.textContent="Building local textured 2.5D relief (no cloud/API call)…";
@@ -566,6 +598,8 @@ async function runImageTo3D({
   }
 
   setImageButtonsDisabled(true);
+  let queuedJobId=null;
+  try{const queued=await enqueue3DJob(imageFile,{kind:"image-relief",name:imageFile.name});queuedJobId=queued.id;active3DQueueId=queued.id;}catch(queueError){console.warn("Persistent 3D queue unavailable; current request will continue:",queueError.message);}
 
   progressWrap?.classList.remove("hidden");
 
@@ -648,6 +682,8 @@ async function runImageTo3D({
           : "Image-to-3D generation complete!";
     }
 
+    if(queuedJobId)await removeQueued3DJob(queuedJobId).catch(()=>{});
+
     setStatus(
       label === "TEXTURED"
         ? "TEXTURED 3D MODEL GENERATED SUCCESSFULLY"
@@ -658,16 +694,19 @@ async function runImageTo3D({
     console.error(`${label} Image-to-3D error:`, error);
     const message = String(error?.message || "An unexpected generation error occurred.");
     const needsOwnerAccess = /access code is missing or incorrect|owner access code is not configured|access_code_(?:missing|invalid|not_configured)/i.test(message + " " + String(error?.code || ""));
-    const quotaOrProviderBlocked = /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(message+" "+String(error?.code||""));
+    const quotaOrProviderBlocked = !navigator.onLine || /failed to fetch|networkerror|load failed|HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(message+" "+String(error?.code||""));
     if(quotaOrProviderBlocked&&!needsOwnerAccess){
       try{
         await runLocalImageRelief(imageFile,progressText,progressFill);
+        if(queuedJobId)await removeQueued3DJob(queuedJobId).catch(()=>{});
         progressWrap?.classList.remove("is-error");
         return;
       }catch(localError){
         console.warn("Offline image relief fallback failed:",localError);
       }
     }
+    if(needsOwnerAccess&&queuedJobId)await removeQueued3DJob(queuedJobId).catch(()=>{});
+    if(queuedJobId&&!needsOwnerAccess)await updateQueued3DJob(queuedJobId,{attempts:1,nextAttemptAt:Date.now()+queueRetryDelayMs(1)}).catch(()=>{});
     const displayError = needsOwnerAccess
       ? "Access code is missing or incorrect. Open AI Chat → Private owner access code and save the same TITAN_ACCESS_CODE configured in Render. If the server code is not configured, set it in Render Environment and redeploy. Access remains locked until valid."
       : message;
@@ -677,6 +716,7 @@ async function runImageTo3D({
     if (progressText) progressText.textContent = "Generation stopped.";
     setStatus(`IMAGE-TO-3D ERROR: ${displayError}`, true);
   } finally {
+    active3DQueueId=null;
     setImageButtonsDisabled(!selectedImageFile);
   }
 }
