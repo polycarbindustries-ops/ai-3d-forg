@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { hardenPbrScene } from "./materialSafety.js";
 
 const SHAPES = [
   { id: "vehicle", words: ["car", "truck", "vehicle", "bus", "van", "tractor"] },
@@ -111,11 +112,12 @@ export async function createProceduralGlb(prompt, style = "Realistic", quality =
     }
   }
 
+  const materialAudit = hardenPbrScene(group);
   const exporter = new GLTFExporter();
   const arrayBuffer = await new Promise((resolve, reject) => {
     exporter.parse(group, resolve, reject, { binary: true, onlyVisible: true });
   });
   const blob = new Blob([arrayBuffer], { type: "model/gltf-binary" });
   const slug = text.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,36) || "titan-model";
-  return { blob, url: URL.createObjectURL(blob), filename: `${slug}-offline-procedural.glb`, shape };
+  return { blob, url: URL.createObjectURL(blob), filename: `${slug}-offline-procedural.glb`, shape, stats: { meshes: materialAudit.meshes, doubleSided: materialAudit.doubleSided, repairedMaterials: materialAudit.repairedMaterials, method: "offline-procedural" } };
 }
