@@ -27,9 +27,10 @@ test("online, visible and Capacitor resume events trigger the queue runner", asy
   const win = target(), doc = target(), calls = [];
   const coordinator = create3DResumeCoordinator({ windowTarget: win, documentTarget: doc, onResume: async source => calls.push(source), startupDelayMs: 60_000 });
   win.emit("online");
+  await new Promise(resolve => setTimeout(resolve, 0));
   doc.visibilityState = "visible";
   doc.emit("visibilitychange");
-  await Promise.resolve(); await Promise.resolve();
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.deepEqual(calls, ["online", "visible"]);
   coordinator.dispose();
 });
