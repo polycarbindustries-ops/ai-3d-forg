@@ -2,6 +2,30 @@ import * as THREE from "three";
 import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
 import {mkdir,writeFile} from "node:fs/promises";
 
+// Node 24 has Blob but no FileReader; GLTFExporter uses FileReader only
+// to convert its generated Blob into an ArrayBuffer for binary GLB output.
+if (typeof globalThis.FileReader === "undefined") {
+  globalThis.FileReader = class FileReader {
+    result = null;
+    error = null;
+    onloadend = null;
+    onerror = null;
+    readAsArrayBuffer(blob) {
+      blob.arrayBuffer()
+        .then((buffer) => {
+          this.result = buffer;
+          this.onloadend?.();
+        })
+        .catch((error) => {
+          this.error = error;
+          this.onerror?.(error);
+          this.onloadend?.();
+        });
+    }
+  };
+}
+
+
 const out="assets/jungle-ludo";
 const palette={lion:0xd99436,snake:0x4b9b55,monkey:0x93603e,turtle:0x438c58,fox:0xd86d2d,rat:0x92949b};
 function build(name){
