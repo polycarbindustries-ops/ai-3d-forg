@@ -74,3 +74,13 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - AI Chat now queues offline sprint controls, drains them in creation order after online/visibility/Capacitor resume, preserves owner-auth failures for later, and retries transient failures with bounded exponential backoff.
 - Added persistence, ordering, allowlist, retry metadata and removal tests in `tests/unit/offline3DQueuePersistence.test.js`.
 - No paid provider calls, secrets, security gates, Light Theme, PR #198/#199 or Jungle Ludo changes. CI counts pending.
+
+
+## GitHub-backed Sprint Bot checkpoint recovery — implementation candidate
+
+- Branch: `feat/titan-sprint-github-checkpoint`.
+- Added a schema-versioned export from the in-app Sprint Bot, exposed only at `GET /api/sprint/relay/checkpoint` and protected by the existing `TITAN_RELAY_SECRET` with constant-time comparison. The endpoint does not return owner credentials or relay secrets.
+- Added `scripts/sync-sprint-checkpoint.mjs`: the scheduled GitHub Actions runner requests the protected Render snapshot and writes only `titan-sprint-bot-state.json` to the dedicated `titan-sprint-state` branch using the workflow's existing `GITHUB_TOKEN` and `contents: write` permission. It skips safely if required credentials or the Render endpoint are unavailable.
+- The Render process checks the latest public raw checkpoint at boot and restores it only when its validated `updatedAt` is newer than local state. Remote task types are allowlisted; status values, timestamps, completion history and active/pending tasks are bounded and sanitized before use.
+- This is a **best-effort 20-minute cloud checkpoint**, not synchronous database durability: changes made after the last successful scheduled sync can be lost on an immediate Render replacement. The dedicated branch contains operational sprint metadata only and must never contain owner codes, tokens, uploaded user files or secrets.
+- No new secrets, paid services, provider calls, Jungle Ludo repository writes, or owner access-code changes. PR CI and live Render boot restoration must pass before calling this milestone verified.
