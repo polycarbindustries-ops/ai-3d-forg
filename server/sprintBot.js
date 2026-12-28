@@ -1,0 +1,223 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { promisify } from "node:util";
+import { execFile } from "node:child_process";
+import { getProviderStatuses } from "./ai/providerRegistry.js";
+
+const execFileAsync = promisify(execFile);
+const HOUR_MS = 60 * 60 * 1000;
+const SPRINT_MS = 12 * HOUR_MS;
+const RETRY_BASE_MS = 30_000;
+const RETRY_MAX_MS = 15 * 60_000;
+const TASK_COMMANDS = Object.freeze({
+  "test-suite": ["run", ["test:ci"]],
+  "production-build": ["run", ["build"]],
+  "security-policy-tests": ["exec", ["node", "--test", "tests/unit/httpPolicy.test.js", "tests/unit/gate.test.js"]],
+  "offline-queue-tests": ["exec", ["node", "--test", "tests/unit/offline3DResume.test.js", "tests/unit/offline3DQueuePersistence.test.js"]],
+  "blueprint-validation-tests": ["exec", ["node", "--test", "tests/unit/blueprintValidation.test.js"]]
+});
+const iso = ms => new Date(ms).toISOString();
+const clone = value => JSON.parse(JSON.stringify(value));
+
+export function sprintRetryDelayMs(attempt, { baseMs = RETRY_BASE_MS, maxMs = RETRY_MAX_MS, jitter = 0, random = Math.random } = {}) {
+  const count = Math.max(0, Math.min(10, Number(attempt) || 0));
+  const base = Math.min(maxMs, baseMs * (2 ** count));
+  const spread = Math.max(0, Math.min(1, Number(jitter) || 0));
+  return Math.max(0, Math.round(base * (1 - spread + 2 * spread * Math.max(0, Math.min(1, Number(random()) || 0)))));
+}
+
+export function sprintAccessGuard(req, env = process.env, gate) {
+  if (typeof env.TITAN_ACCESS_CODE !== "string" || env.TITAN_ACCESS_CODE.trim().length < 16) {
+    return { ok: false, status: 503, code: "ACCESS_CODE_NOT_CONFIGURED" };
+  }
+  if (!gate || typeof gate.authenticate !== "function") return { ok: false, status: 503, code: "ACCESS_GUARD_UNAVAILABLE" };
+  const result = gate.authenticate(req);
+  return result.ok ? { ok: true } : { ok: false, status: result.status, code: result.code };
+}
+
+function sanitizeQueue(value) {
+  const rows = Array.isArray(value?.tasks) ? value.tasks : [];
+  const seen = new Set();
+  const tasks = [];
+  for (const row of rows.slice(0, 100)) {
+    if (!row || typeof row.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/i.test(row.id) ||
+        !Object.hasOwn(TASK_COMMANDS, row.type) || seen.has(row.id)) continue;
+    seen.add(row.id);
+    tasks.push({ id: row.id, type: row.type, title: String(row.title || row.id).slice(0, 140), attempts: 0, maxAttempts: Math.max(1, Math.min(5, Number(row.maxAttempts) || 3)), nextAttemptAt: 0 });
+  }
+  return tasks;
+}
+
+async function readJson(file, fallback) {
+  try { return JSON.parse(await fs.readFile(file, "utf8")); } catch { return clone(fallback); }
+}
+async function atomicWrite(file, value) {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const temp = file + ".tmp";
+  await fs.writeFile(temp, JSON.stringify(value, null, 2), { mode: 0o600 });
+  await fs.rename(temp, file);
+}
+
+export function createSprintBot({
+  env = process.env,
+  queuePath = path.resolve("docs/sprint-queue.json"),
+  statePath = path.resolve("data/titan-sprint-bot-state.json"),
+  runner = defaultTaskRunner,
+  now = () => Date.now(),
+  schedule = (fn, ms) => setTimeout(fn, ms),
+  cancelSchedule = clearTimeout
+} = {}) {
+  let state = null;
+  let queue = [];
+  let timer = null;
+  let busy = false;
+  let initialized = false;
+  const persist = async () => atomicWrite(statePath, state);
+  const elapsed = () => state?.startedAt ? Math.min(SPRINT_MS, Math.max(0, now() - Date.parse(state.startedAt))) : 0;
+  const view = () => ({
+    success: true,
+    status: state?.status || "stopped",
+    startedAt: state?.startedAt || null,
+    elapsedMinutes: Math.floor(elapsed() / 60_000),
+    durationMinutes: 720,
+    completedTasks: clone(state?.completedTasks || []),
+    activeTask: state?.activeTask ? clone(state.activeTask) : null,
+    nextTask: state?.nextTask ? clone(state.nextTask) : null,
+    pausedAt: state?.pausedAt || null,
+    endedAt: state?.endedAt || null,
+    lastError: state?.lastError || null,
+    persistence: process.env.SPRINT_STATE_PATH || env.SPRINT_STATE_PATH ? "configured-state-path" : "local-filesystem-path-may-be-ephemeral",
+    zeroSpendConfirmed: env.TITAN_ZERO_SPEND_CONFIRMED === "true",
+    providerMicroTasksEnabled: false,
+    workerMode: "allowlisted-local-deterministic",
+    queueRemaining: queue.length
+  });
+  const scheduleNext = ms => {
+    if (timer) cancelSchedule(timer);
+    timer = schedule(() => { timer = null; void runNextTask(); }, Math.max(0, ms));
+  };
+  const refreshNext = () => { state.nextTask = queue.length ? clone(queue[0]) : null; };
+  const finishIfExpired = async () => {
+    if (elapsed() < SPRINT_MS) return false;
+    state.status = "completed";
+    state.endedAt = iso(now());
+    state.activeTask = null;
+    refreshNext();
+    await persist();
+    if (timer) cancelSchedule(timer);
+    timer = null;
+    return true;
+  };
+  async function runNextTask() {
+    if (!initialized || busy || state.status !== "running") return view();
+    if (await finishIfExpired()) return view();
+    const dueIndex = queue.findIndex(task => !task.nextAttemptAt || task.nextAttemptAt <= now());
+    if (dueIndex < 0) {
+      refreshNext();
+      await persist();
+      scheduleNext(Math.min(60_000, Math.max(1000, queue[0]?.nextAttemptAt - now() || 60_000)));
+      return view();
+    }
+    const [task] = queue.splice(dueIndex, 1);
+    busy = true;
+    state.activeTask = { id: task.id, type: task.type, title: task.title, startedAt: iso(now()), attempt: task.attempts + 1 };
+    refreshNext();
+    await persist();
+    try {
+      const result = await runner(task, { cwd: process.cwd(), env });
+      state.completedTasks.push({ id: task.id, type: task.type, title: task.title, completedAt: iso(now()), durationMs: Math.max(0, now() - Date.parse(state.activeTask.startedAt)), result: String(result?.summary || "completed").slice(0, 240) });
+      state.activeTask = null;
+      state.lastError = null;
+    } catch (error) {
+      const attempts = task.attempts + 1;
+      const retryable = attempts < task.maxAttempts;
+      const delay = sprintRetryDelayMs(attempts);
+      state.lastError = { taskId: task.id, code: String(error?.code || "TASK_FAILED").slice(0, 80), message: String(error?.message || "Task failed").slice(0, 240), at: iso(now()) };
+      state.activeTask = null;
+      if (retryable) queue.push({ ...task, attempts, nextAttemptAt: now() + delay });
+      else state.completedTasks.push({ id: task.id, type: task.type, title: task.title, completedAt: iso(now()), outcome: "blocked-after-retries", attempts });
+    } finally {
+      busy = false;
+      refreshNext();
+      await persist();
+    }
+    if (state.status === "running") scheduleNext(queue.length ? 1000 : 60_000);
+    return view();
+  }
+
+  async function init() {
+    if (initialized) return view();
+    const loadedQueue = await readJson(queuePath, { tasks: [] });
+    queue = sanitizeQueue(loadedQueue);
+    const saved = await readJson(statePath, null);
+    const current = now();
+    state = saved && saved.version === 1 ? saved : {
+      version: 1, status: "stopped", startedAt: null, completedTasks: [],
+      activeTask: null, nextTask: null, pausedAt: null, endedAt: null, lastError: null
+    };
+    if (!Array.isArray(state.completedTasks)) state.completedTasks = [];
+    if (state.activeTask?.id) {
+      const interrupted = sanitizeQueue({ tasks: [{ ...state.activeTask, attempts: Math.max(0, Number(state.activeTask.attempt || 1) - 1) }] })[0];
+      if (interrupted && !state.completedTasks.some(item => item.id === interrupted.id)) queue.unshift(interrupted);
+      state.activeTask = null;
+    }
+    if (state.status === "running" && state.startedAt && current - Date.parse(state.startedAt) >= SPRINT_MS) {
+      state.status = "completed"; state.endedAt = iso(current);
+    }
+    refreshNext();
+    initialized = true;
+    await persist();
+    if (env.TITAN_ZERO_SPEND_CONFIRMED === "true" && typeof env.TITAN_ACCESS_CODE === "string" && env.TITAN_ACCESS_CODE.trim().length >= 16 && state.status === "stopped" && !state.startedAt) {
+      await start();
+    } else if (state.status === "running") {
+      scheduleNext(0);
+    }
+    return view();
+  }
+
+  async function start() {
+    if (!initialized) await init();
+    if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true") throw Object.assign(new Error("Zero-spend confirmation is not enabled; sprint cannot start."), { status: 423, code: "ZERO_SPEND_NOT_CONFIRMED" });
+    if (typeof env.TITAN_ACCESS_CODE !== "string" || env.TITAN_ACCESS_CODE.trim().length < 16) throw Object.assign(new Error("TITAN_ACCESS_CODE is not configured with the required minimum length."), { status: 503, code: "ACCESS_CODE_NOT_CONFIGURED" });
+    if (state.status === "running") return view();
+    if (state.status === "completed") throw Object.assign(new Error("The 12-hour sprint has already reached its time cap."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
+    if (!state.startedAt) state.startedAt = iso(now());
+    state.status = "running"; state.pausedAt = null; state.endedAt = null; refreshNext();
+    await persist();
+    scheduleNext(0);
+    return view();
+  }
+  async function pause() {
+    if (!initialized) await init();
+    if (state.status === "running") {
+      state.status = "paused"; state.pausedAt = iso(now());
+      if (timer) cancelSchedule(timer); timer = null;
+      await persist();
+    }
+    return view();
+  }
+  async function nextStep() {
+    if (!initialized) await init();
+    if (state.status === "paused") throw Object.assign(new Error("Sprint is paused. Resume it before running the next task."), { status: 409, code: "SPRINT_PAUSED" });
+    if (state.status === "stopped") await start();
+    if (state.status === "running") return runNextTask();
+    return view();
+  }
+  async function resume() { return start(); }
+  return { init, start, pause, resume, nextStep, status: async () => { if (!initialized) await init(); return view(); } };
+}
+
+export async function defaultTaskRunner(task, { cwd = process.cwd(), env = process.env } = {}) {
+  const command = TASK_COMMANDS[task.type];
+  if (!command) throw Object.assign(new Error("Task type is not allowlisted."), { code: "TASK_TYPE_BLOCKED" });
+  const [kind, args] = command;
+  const executable = kind === "run" ? "npm" : process.execPath;
+  const argv = kind === "run" ? args : args;
+  const { stdout = "", stderr = "" } = await execFileAsync(executable, argv, {
+    cwd, env: { ...env, TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    timeout: 8 * 60_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true
+  });
+  return { summary: (stdout + stderr).trim().split("\n").slice(-1)[0] || "command passed" };
+}
+
+export const SPRINT_BOT_LIMITS = Object.freeze({ durationMinutes: 720, maxQueueTasks: 100, retryBaseMs: RETRY_BASE_MS, retryMaxMs: RETRY_MAX_MS });
