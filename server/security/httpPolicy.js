@@ -4,6 +4,7 @@ export const PROTECTED_AI_ROUTES = Object.freeze([
   "/api/image-to-3d",
   "/api/image-to-3d-textured",
   "/api/chat",
+  "/api/research/live",
   "/api/generate",
   "/api/advisories"
 ]);
