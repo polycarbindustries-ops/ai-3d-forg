@@ -56,3 +56,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .titan-startup-fallback{display:none;max-width:900px;margin:18px auto;padding:20px}.titan-startup-fallback:not(.hidden){display:block}.titan-fallback-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.titan-fallback-head h2{margin:5px 0}.titan-fallback-head p{color:var(--titan-muted);font-size:.85rem}.titan-fallback-messages{min-height:190px;max-height:45vh;overflow:auto;padding:12px 0}.titan-fallback-messages .titan-message{max-width:92%;margin:10px 0}.titan-startup-fallback form{display:grid;gap:9px}.titan-startup-fallback textarea{width:100%;padding:12px;border-radius:12px;background:#091426;color:#f4f7ff;border:1px solid var(--titan-line);font:inherit}.titan-startup-fallback .primary-action-btn{width:max-content}@media(max-width:500px){.titan-fallback-head{display:grid}.titan-fallback-head button{width:max-content}}
+
+/* Hidden workspace panels must never intercept Android WebView touches. */
+.hidden,[hidden]{display:none!important;pointer-events:none!important;visibility:hidden!important}
+#titanStaticRouteFallback{position:relative;z-index:1;pointer-events:auto;touch-action:pan-y}
+#titanStaticRouteFallback button,#titanStaticRouteFallback input{pointer-events:auto;touch-action:manipulation}
