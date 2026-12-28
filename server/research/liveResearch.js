@@ -6,11 +6,11 @@ const MAX_RESPONSE_CHARS = 350000;
 function cleanQuery(value) {
   return String(value || "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_QUERY);
 }
-async function fetchJson(url, source) {
+async function fetchJson(url, source, fetcher) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch(url, {
+    const response = await fetcher(url, {
       method: "GET",
       redirect: "error",
       signal: controller.signal,
@@ -46,7 +46,7 @@ export async function runLiveResearch(input, fetcher = fetch) {
   ];
   for (const [name, url, mapResults] of tasks) {
     try {
-      const data = await fetchJson(url, name);
+      const data = await fetchJson(url, name, fetcher);
       const results = mapResults(data).filter(item => typeof item.url === "string" && item.url.startsWith("https://")).slice(0,MAX_RESULTS_PER_SOURCE);
       sources.push(...results.map(item=>({...item,source:name})));
       statuses.push({source:name,status:results.length?"ok":"no-results",count:results.length});
