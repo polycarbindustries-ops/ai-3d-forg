@@ -1,4 +1,5 @@
 import {apiFetch,setAccessCode,getAccessCode} from "../apiClient.js";
+import {App} from "@capacitor/app";
 import {enqueueChat,listQueuedChats,removeQueuedChat,updateQueuedChat,queueRetryDelayMs,createQueuedChat} from "../localFirstStore.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
@@ -110,8 +111,7 @@ if(main){
   }
   window.addEventListener("online",resumeSprintIntent);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")resumeSprintIntent();});
-  const capacitorApp=window.Capacitor?.Plugins?.App;
-  if(capacitorApp?.addListener)Promise.resolve(capacitorApp.addListener("appStateChange",state=>{if(state?.isActive)resumeSprintIntent();})).catch(()=>{});
+  if(window.Capacitor?.isNativePlatform?.())App.addListener("appStateChange",state=>{if(state?.isActive)resumeSprintIntent();}).catch(()=>{});
   void refreshSprintBot();
   window.setInterval(refreshSprintBot,30_000);
 
