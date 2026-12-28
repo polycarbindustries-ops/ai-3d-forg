@@ -117,7 +117,7 @@ jobs:
         id: cycle
         run: node scripts/auto-3d-sprint-runner.mjs
       - name: Publish cloud runner handoff to sprint bot relay
-        if: always() && env.TITAN_RELAY_SECRET != ''
+        if: always()
         env:
           TITAN_RELAY_SECRET: ${{ secrets.TITAN_RELAY_SECRET }}
           RENDER_BASE_URL: https://ai-3d-forg.onrender.com
@@ -127,6 +127,7 @@ jobs:
           SPRINT_CYCLE_STATUS: ${{ steps.cycle.outcome }}
         run: |
           node --input-type=module <<'NODE'
+          if (!process.env.TITAN_RELAY_SECRET) { console.log("Relay secret absent; cloud handoff skipped safely."); process.exit(0); }
           const base = process.env.RENDER_BASE_URL.replace(/\\/+$/, "");
           const response = await fetch(base + "/api/sprint/relay", {
             method: "POST",
