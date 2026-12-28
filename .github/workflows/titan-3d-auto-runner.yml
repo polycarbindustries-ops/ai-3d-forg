@@ -16,6 +16,7 @@ on:
     paths:
       - ".github/workflows/titan-3d-auto-runner.yml"
       - "scripts/auto-3d-sprint-runner.mjs"
+      - "scripts/generate-jungle-ludo-glbs.mjs"
       - "docs/AUTO_SPRINT_LOG.md"
   push:
     branches:
@@ -57,6 +58,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: node --check scripts/auto-3d-sprint-runner.mjs
       - run: npm run test:ci
+      - run: node scripts/generate-jungle-ludo-glbs.mjs
       - run: npm run build
 
   cycle:
@@ -89,6 +91,16 @@ jobs:
           node-version: 24
 
       - run: npm install --no-audit --no-fund
+      - name: Generate and commit verified Jungle Ludo GLBs
+        run: |
+          node scripts/generate-jungle-ludo-glbs.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/jungle-ludo/*.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "build: add nine verified Jungle Ludo GLB assets"
+            git push origin HEAD:main
+          fi
       - name: Run one autonomous cycle
         id: cycle
         run: node scripts/auto-3d-sprint-runner.mjs
