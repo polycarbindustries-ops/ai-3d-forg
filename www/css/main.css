@@ -435,3 +435,7 @@ body {
   display: block;
   max-width: 100%;
 }
+
+/* Defensive touch behavior for inactive panels and fixed navigation. */
+.hidden,[hidden]{display:none!important;pointer-events:none!important;visibility:hidden!important}
+button,[role="button"]{touch-action:manipulation}
