@@ -121,7 +121,6 @@ jobs:
         if: always()
         continue-on-error: true
         env:
-          TITAN_RELAY_SECRET: ${{ secrets.TITAN_RELAY_SECRET }}
           RENDER_BASE_URL: https://ai-3d-forg.onrender.com
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
