@@ -128,7 +128,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           if (!process.env.TITAN_RELAY_SECRET) { console.log("Relay secret absent; cloud handoff skipped safely."); process.exit(0); }
-          const base = process.env.RENDER_BASE_URL.replace(/\\/+$/, "");
+          const base = process.env.RENDER_BASE_URL;
           const response = await fetch(base + "/api/sprint/relay", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Titan-Relay-Secret": process.env.TITAN_RELAY_SECRET },
