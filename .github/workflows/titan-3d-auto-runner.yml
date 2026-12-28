@@ -78,6 +78,7 @@ jobs:
       RENDER_BASE_URL: "https://ai-3d-forg.onrender.com"
       TITAN_RELAY_SECRET: ${{ secrets.TITAN_RELAY_SECRET }}
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      JUNGLE_LUDO_DISPATCH_TOKEN: ${{ secrets.JUNGLE_LUDO_DISPATCH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
