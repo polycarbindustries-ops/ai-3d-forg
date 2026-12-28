@@ -160,7 +160,7 @@ test("exports a schema-versioned checkpoint without owner secrets", async t => {
   assert.equal(JSON.stringify(exported).includes("TITAN_ACCESS_CODE"), false);
 });
 
-test("rejects malformed remote checkpoint task types and status", async t => {
+test("falls back to local queue when remote checkpoint status is invalid", async t => {
   const f = await fixture(t, {
     checkpointUrl: "https://raw.githubusercontent.com/example/checkpoint.json",
     fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ schemaVersion: 1, checkpoint: { version: 1, status: "invalid-status", updatedAt: new Date(1_900_000_000_000).toISOString(), pendingTasks: [{ id: "bad", type: "arbitrary-shell" }] } }) }),
@@ -168,5 +168,5 @@ test("rejects malformed remote checkpoint task types and status", async t => {
   });
   const status = await f.bot.status();
   assert.equal(status.status, "stopped");
-  assert.equal(status.nextTask, null);
+  assert.equal(status.nextTask.id, "test-one");
 });
