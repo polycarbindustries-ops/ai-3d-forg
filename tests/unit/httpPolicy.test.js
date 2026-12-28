@@ -12,6 +12,10 @@ test("every AI and advisory POST route is protected", () => {
   }
 });
 
+test("live public research requires owner authentication", () => {
+  assert.equal(isProtectedRoute("POST", "/api/research/live"), true);
+});
+
 test("private advisory history requires authentication on GET", () => {
   assert.equal(isProtectedRoute("GET", "/api/advisories"), true);
 });

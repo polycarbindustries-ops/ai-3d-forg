@@ -17,6 +17,7 @@ import { getAdvisories, normalizeExternalAdvisory, recordAdvisory } from "./ai/a
 import { fetchHuggingFaceFile } from "./ai/huggingFaceFileUrl.js";
 import { createIdempotencyRegistry } from "./security/idempotency.js";
 import { buildAgentMeshSnapshot } from "./agent/agentRouter.js";
+import { runLiveResearch } from "./research/liveResearch.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -796,6 +797,16 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    // Bounded live public-source research. Only fixed public APIs are contacted.
+    if (req.method === "POST" && url.pathname === "/api/research/live") {
+      const body = await readBody(req, 4 * 1024);
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return send(res, 400, { success: false, code: "INVALID_RESEARCH_BODY", error: "Invalid research request." });
+      }
+      const result = await runLiveResearch(body);
+      return send(res, 200, result);
+    }
+
     // Provider readiness: exposes capabilities only, never credentials.
     if (req.method === "GET" && url.pathname === "/api/providers") {
       return send(res, 200, {
@@ -841,6 +852,7 @@ const server = http.createServer(async (req, res) => {
               advisory,
               advisories: error.advisories || getAdvisories(process.env, 20),
               providerStatuses: error.providerStatuses || getProviderStatuses(process.env),
+              providerAttempts: error.attempts || [],
               decisionPolicy: "advisory-only",
               applied: false
             }

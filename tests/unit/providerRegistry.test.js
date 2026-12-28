@@ -55,3 +55,22 @@ test("provider quota exhaustion is reported clearly and does not fall back to pa
   const env = { GROQ_API_KEY: "test", TITAN_ZERO_SPEND_CONFIRMED: "true", TITAN_FREE_PROVIDER_ALLOWLIST: "groq" };
   await assert.rejects(generateProviderReply(message, env, async () => ({ ok: false, status: 429 })), error => error.code === "PROVIDER_FREE_QUOTA_EXHAUSTED" && /No paid fallback/.test(error.message));
 });
+
+test("quota exhaustion falls back only to the next allowlisted free provider", async () => {
+  const env = {
+    GROQ_API_KEY: "groq-test", GEMINI_API_KEY: "gemini-test",
+    TITAN_ZERO_SPEND_CONFIRMED: "true",
+    TITAN_FREE_PROVIDER_ALLOWLIST: "groq,gemini"
+  };
+  const urls = [];
+  const fakeFetch = async (url) => {
+    urls.push(url);
+    if (url.includes("api.groq.com")) return { ok: false, status: 429 };
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "Gemini fallback answer" }] } }] }) };
+  };
+  const result = await generateProviderReply(message, env, fakeFetch);
+  assert.equal(result.provider, "Google Gemini");
+  assert.equal(result.fallbackUsed, true);
+  assert.equal(result.attempts[0].status, "quota-exhausted");
+  assert.equal(urls.length, 2);
+});
