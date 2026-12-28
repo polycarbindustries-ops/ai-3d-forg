@@ -1,6 +1,10 @@
 name: TITAN live owner gate probe (no secret)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/titan-owner-gate-probe.yml"
   workflow_dispatch:
     inputs:
       base_url:
@@ -16,11 +20,13 @@ jobs:
   owner-gate:
     name: Verify unauthenticated owner gate returns 401
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
+      - name: Allow the Render commit deployment to settle
+        run: sleep 60
       - name: Probe protected route without credentials
         env:
-          BASE_URL: ${{ inputs.base_url }}
+          BASE_URL: ${{ inputs.base_url || 'https://ai-3d-forg.onrender.com' }}
         run: |
           set -euo pipefail
           response_file="$(mktemp)"
