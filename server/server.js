@@ -818,6 +818,7 @@ const server = http.createServer(async (req, res) => {
               error: error.message || "AI chat request failed.",
               advisory,
               advisories: error.advisories || getAdvisories(process.env, 20),
+              providerStatuses: error.providerStatuses || getProviderStatuses(process.env),
               decisionPolicy: "advisory-only",
               applied: false
             }
