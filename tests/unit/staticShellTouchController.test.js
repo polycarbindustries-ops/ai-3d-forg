@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const html=readFileSync(new URL("../../index.html",import.meta.url),"utf8");
-const controller=readFileSync(new URL("../../www/js/staticShellTouchController.js",import.meta.url),"utf8");
+const controller=readFileSync(new URL("../../public/staticShellTouchController.js",import.meta.url),"utf8");
 const shellCss=readFileSync(new URL("../../www/css/titan-premium.css",import.meta.url),"utf8");
 const serviceWorker=readFileSync(new URL("../../public/service-worker.js",import.meta.url),"utf8");
 test("classic touch controller loads before every module script",()=>assert.ok(html.indexOf('src="./www/js/staticShellTouchController.js"')<html.indexOf('type="module"')));
