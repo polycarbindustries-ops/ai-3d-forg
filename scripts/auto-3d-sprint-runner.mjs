@@ -81,6 +81,15 @@ async function issue(token,checks,state){
 }
 async function main(){
  const t=Date.now(),token=process.env.GITHUB_TOKEN,sha=process.env.GITHUB_SHA||'unknown',event=process.env.GITHUB_EVENT_NAME||'manual',before=process.env.GITHUB_EVENT_BEFORE||'',checks=[],zero=process.env.TITAN_ZERO_SPEND_CONFIRMED==='true';
+ const log=await logBranch(token,sha),restart=process.env.SPRINT_RESTART==='true';
+ let state=parseState(log.content);
+ if(!state||restart)state={startedAt:iso(),startMs:Date.now(),cycleCount:0,maxCycles:36,status:'ACTIVE',extensionUsed:false,extensionCycles:0,lastProgressAt:null,lastCommitSha:sha,lastApkCommitSha:sha,history:[]};
+ const terminal=['COMPLETED','STOPPED_FATAL','STOPPED_EXTENSION_LIMIT','STOPPED_NO_ACTIVE_PROGRESS'];
+ if(terminal.includes(state.status)&&!restart){
+  if(process.env.GITHUB_OUTPUT){const fs=await import('node:fs/promises');await fs.appendFile(process.env.GITHUB_OUTPUT,'build_apk=false\\n');await fs.appendFile(process.env.GITHUB_OUTPUT,'sprint_status='+state.status+'\\n');await fs.appendFile(process.env.GITHUB_OUTPUT,'cycle='+state.cycleCount+'\\n');}
+  console.log('Sprint already stopped: '+state.status+'. No cycle executed. Set workflow_dispatch input restart=true to begin a new 12-hour window.');
+  return;
+ }
  checks.push(check('Zero-spend hard guard',zero?'PASS':'FAIL',zero?'TITAN_ZERO_SPEND_CONFIRMED=true; provider calls disabled.':'Zero-spend guard is not true.',!zero));
  const live=await renderChecks();checks.push(...live);
  const paths={app:'www/js/app.js',image:'www/js/procedural/imageReliefGlb.js',text:'www/js/procedural/textTo3d.js',pawn:'www/js/procedural/jungleLudoPawns.js',server:'server/server.js'},s={};for(const[k,p]of Object.entries(paths))s[k]=await readOpt(p);
@@ -91,13 +100,13 @@ async function main(){
  checks.push(check('Production web build',build.ok?'PASS':'FAIL','duration='+build.ms+'ms exit='+build.code+' '+build.tail));
  const ownerBad=live.some(c=>c.name==='Render owner gate fail-closed'&&c.status!=='PASS'),healthBad=live.some(c=>(c.name==='Render /health'||c.name==='Render /api/health')&&c.status!=='PASS'),quotaBad=live.some(c=>c.name==='Hugging Face free quota guard'&&c.status!=='PASS');
  const fatal=!zero?'ZERO_SPEND_GUARD_NOT_CONFIRMED':ownerBad?'OWNER_GATE_NOT_FAIL_CLOSED':quotaBad?'FREE_QUOTA_LOCKED_OR_EXHAUSTED':healthBad?'RENDER_HEALTH_UNAVAILABLE':'';
- const log=await logBranch(token,sha),state=parseState(log.content)||{startedAt:iso(),startMs:Date.now(),cycleCount:0,maxCycles:36,status:'ACTIVE',extensionUsed:false,extensionCycles:0,lastProgressAt:null,lastCommitSha:sha,lastApkCommitSha:sha,history:[]};
+
  const recent=await changed(state.lastCommitSha,sha,token);if(recent.length)state.lastProgressAt=iso();state.lastCommitSha=sha;state.cycleCount++;
  const phase=checks.filter(c=>/Phase 1\.|Nine Jungle Ludo/.test(c.name)),complete=phase.length>=4&&phase.every(c=>c.status==='PASS');
  const phaseNames=['Image-to-3D authenticated generation and validated GLB','Video-to-3D multi-view reconstruction','Text-to-3D LLM blueprint generation','Nine downloadable Jungle Ludo GLB assets'];
  state.remainingPhase1Tasks=phaseNames.filter((n,i)=>phase[i]?.status!=='PASS');state.phase1Complete=complete;state.lastCycleAt=iso();state.lastCycleStatus=checks.every(c=>c.status==='PASS')?'PASS':'INCOMPLETE';state.lastFatalReason=fatal;
  const now=Date.now(),elapsed=now-Number(state.startMs||Date.parse(state.startedAt)),progress=state.lastProgressAt&&now-Date.parse(state.lastProgressAt)<=3600000;
- if(fatal)state.status='STOPPED_FATAL';else if(complete)state.status='COMPLETED';else if(elapsed>=16*3600000||(state.extensionUsed&&state.extensionCycles>=12))state.status='STOPPED_EXTENSION_LIMIT';else if(elapsed>=12*3600000&&!state.extensionUsed){if(progress&&state.cycleCount<=36){state.extensionUsed=true;state.extensionCycles=0;state.maxCycles=48;state.extensionStartedAt=iso();state.extensionEndsAt=new Date(now+4*3600000).toISOString();state.status='EXTENDED_4H';}else state.status='STOPPED_NO_ACTIVE_PROGRESS';}else if(state.extensionUsed){state.extensionCycles++;state.status='EXTENDED_4H';}else if(state.cycleCount>=36)state.status='WAITING_FOR_12H_DECISION';else state.status='ACTIVE';
+ if(fatal)state.status='STOPPED_FATAL';else if(complete)state.status='COMPLETED';else if(elapsed>=16*3600000||(state.extensionUsed&&state.extensionCycles>=12))state.status='STOPPED_EXTENSION_LIMIT';else if(elapsed>=12*3600000&&!state.extensionUsed){if(progress&&state.cycleCount<=37){state.extensionUsed=true;state.extensionCycles=1;state.maxCycles=48;state.extensionStartedAt=iso();state.extensionEndsAt=new Date(now+4*3600000).toISOString();state.status='EXTENDED_4H';}else state.status='STOPPED_NO_ACTIVE_PROGRESS';}else if(state.extensionUsed){state.extensionCycles++;state.status=state.extensionCycles>=12?'STOPPED_EXTENSION_LIMIT':'EXTENDED_4H';}else if(state.cycleCount>=36)state.status='WAITING_FOR_12H_DECISION';else state.status='ACTIVE';
  const buildFiles=event==='push'?await changed(before,sha,token):await changed(state.lastApkCommitSha,sha,token),buildApk=buildFiles.length>0&&event!=='pull_request';if(buildApk)state.lastApkCommitSha=sha;
  const duration=Date.now()-t,failed=checks.filter(c=>c.status==='FAIL'),partial=checks.filter(c=>c.status==='PARTIAL');state.lastIssueAction=await issue(token,checks,state).catch(e=>'issue update error: '+short(e.message));state.history=(state.history||[]).slice(-47);state.history.push({cycle:state.cycleCount,at:iso(),failed:failed.length,partial:partial.length,durationMs:duration});
  let md=log.content;if(!md.includes('# TITAN 3D Autonomous Sprint Log'))md='# TITAN 3D Autonomous Sprint Log\n';md+='\n| '+state.cycleCount+' | '+iso()+' | '+Math.round(duration/1000)+'s | '+state.status+' | '+(checks.length-failed.length)+' pass | '+partial.length+' partial | '+failed.length+' fail | '+short(failed.map(c=>c.name+': '+c.detail).join(' | ')||'none',450)+' |\n';md=putState(md,state);await saveLog(token,sha,md);

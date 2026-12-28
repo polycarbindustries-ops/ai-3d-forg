@@ -4,6 +4,19 @@ on:
   schedule:
     - cron: "*/20 * * * *"
   workflow_dispatch:
+    inputs:
+      restart:
+        description: "Start a fresh 12-hour sprint after a previous sprint has stopped"
+        required: false
+        default: false
+        type: boolean
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/titan-3d-auto-runner.yml"
+      - "scripts/auto-3d-sprint-runner.mjs"
+      - "docs/AUTO_SPRINT_LOG.md"
   push:
     branches:
       - main
@@ -32,7 +45,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: node --check scripts/auto-3d-sprint-runner.mjs
+      - run: npm run test:ci
+      - run: npm run build
+
   cycle:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -44,6 +73,7 @@ jobs:
       GITHUB_SHA: ${{ github.sha }}
       GITHUB_EVENT_NAME: ${{ github.event_name }}
       GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+      SPRINT_RESTART: ${{ github.event.inputs.restart || 'false' }}
       GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TITAN_ZERO_SPEND_CONFIRMED: "true"
       RENDER_BASE_URL: "https://ai-3d-forg.onrender.com"
