@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build-aab:
-    if: \${{ inputs.confirm_production_build == true }}
+    if: ${{ inputs.confirm_production_build == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -33,10 +33,10 @@ jobs:
           java-version: 21
       - name: Validate signing secrets
         env:
-          KEYSTORE_B64: \${{ secrets.TITAN_ANDROID_KEYSTORE_BASE64 }}
-          KEY_ALIAS: \${{ secrets.TITAN_ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: \${{ secrets.TITAN_ANDROID_KEY_PASSWORD }}
-          STORE_PASSWORD: \${{ secrets.TITAN_ANDROID_STORE_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.TITAN_ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.TITAN_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TITAN_ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.TITAN_ANDROID_STORE_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$KEYSTORE_B64" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" && test -n "$STORE_PASSWORD" || { echo "Required signing secrets missing; refusing unsigned/placeholder release."; exit 1; }
@@ -50,10 +50,10 @@ jobs:
           npx cap sync android
       - name: Configure signing and conservative R8 rules
         env:
-          KEYSTORE_B64: \${{ secrets.TITAN_ANDROID_KEYSTORE_BASE64 }}
-          TITAN_ANDROID_KEY_ALIAS: \${{ secrets.TITAN_ANDROID_KEY_ALIAS }}
-          TITAN_ANDROID_KEY_PASSWORD: \${{ secrets.TITAN_ANDROID_KEY_PASSWORD }}
-          TITAN_ANDROID_STORE_PASSWORD: \${{ secrets.TITAN_ANDROID_STORE_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.TITAN_ANDROID_KEYSTORE_BASE64 }}
+          TITAN_ANDROID_KEY_ALIAS: ${{ secrets.TITAN_ANDROID_KEY_ALIAS }}
+          TITAN_ANDROID_KEY_PASSWORD: ${{ secrets.TITAN_ANDROID_KEY_PASSWORD }}
+          TITAN_ANDROID_STORE_PASSWORD: ${{ secrets.TITAN_ANDROID_STORE_PASSWORD }}
         run: |
           set -euo pipefail
           KEYSTORE_PATH="$RUNNER_TEMP/titan-upload.keystore"
@@ -61,6 +61,12 @@ jobs:
           chmod 600 "$KEYSTORE_PATH"
           export TITAN_ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
           node scripts/prepare-android-release.mjs
+          {
+            echo "TITAN_ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "TITAN_ANDROID_KEY_ALIAS=$TITAN_ANDROID_KEY_ALIAS"
+            echo "TITAN_ANDROID_KEY_PASSWORD=$TITAN_ANDROID_KEY_PASSWORD"
+            echo "TITAN_ANDROID_STORE_PASSWORD=$TITAN_ANDROID_STORE_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Build signed Android App Bundle
         working-directory: android
         run: |
