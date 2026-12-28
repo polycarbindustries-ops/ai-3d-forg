@@ -88,6 +88,17 @@ async function sendRelayHeartbeat(checks,state){
   return check("Render relay heartbeat","PASS","Node A heartbeat acknowledged; pendingJobs="+body.pendingJobs+".");
  }catch(error){return check("Render relay heartbeat","PARTIAL",short(error.message));}
 }
+async function dispatchJungleLudoAssets(paths,sha){
+ const glbs=paths.filter(p=>/\.glb$/i.test(p));
+ if(!glbs.length)return check("Jungle Ludo relay","PASS","No GLB asset changes to dispatch.");
+ const token=process.env.JUNGLE_LUDO_DISPATCH_TOKEN;
+ if(!token)return check("Jungle Ludo relay","PARTIAL","GLB changes detected, but JUNGLE_LUDO_DISPATCH_TOKEN is not configured.");
+ try{
+  const response=await fetch("https://api.github.com/repos/polycarbindustries-ops/jungle-ludo/dispatches",{method:"POST",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({event_type:"titan-3d-assets-updated",client_payload:{source_repository:"polycarbindustries-ops/ai-3d-forg",source_commit:sha,changed_assets:glbs,run_url:process.env.GITHUB_RUN_URL||null}}),signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error("repository_dispatch HTTP "+response.status);
+  return check("Jungle Ludo relay","PASS","Dispatched "+glbs.length+" GLB asset change(s) to Jungle Ludo.");
+ }catch(error){return check("Jungle Ludo relay","PARTIAL",short(error.message));}
+}
 function parseState(s){const m=s.match(/<!-- AUTO_SPRINT_STATE_BEGIN\s*([\s\S]*?)\s*AUTO_SPRINT_STATE_END -->/);if(!m)return null;try{return JSON.parse(m[1])}catch{return null}}
 function putState(s,x){const b='<!-- AUTO_SPRINT_STATE_BEGIN\n'+JSON.stringify(x,null,2)+'\nAUTO_SPRINT_STATE_END -->';return/<!-- AUTO_SPRINT_STATE_BEGIN[\s\S]*?AUTO_SPRINT_STATE_END -->/.test(s)?s.replace(/<!-- AUTO_SPRINT_STATE_BEGIN[\s\S]*?AUTO_SPRINT_STATE_END -->/,b):b+'\n\n'+s;}
 async function api(url,token,opt={}){const r=await fetch(url,{...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})},signal:AbortSignal.timeout(20000)}),b=await r.json().catch(()=>({}));if(!r.ok)throw Error('GitHub API '+r.status+': '+short(b.message));return b;}
@@ -130,7 +141,7 @@ async function main(){
  const ownerBad=live.some(c=>c.name==='Render owner gate fail-closed'&&c.status!=='PASS'),healthBad=['Render /health','Render /api/health'].every(n=>live.some(c=>c.name===n&&c.status!=='PASS')),quotaBad=live.some(c=>c.name==='Hugging Face free quota guard'&&c.status==='FAIL');
  const fatal=!zero?'ZERO_SPEND_GUARD_NOT_CONFIRMED':ownerBad?'OWNER_GATE_NOT_FAIL_CLOSED':quotaBad?'FREE_QUOTA_LOCKED_OR_EXHAUSTED':healthBad?'RENDER_HEALTH_UNAVAILABLE':'';
 
- const recent=await changed(state.lastCommitSha,sha,token);if(recent.length)state.lastProgressAt=iso();state.lastCommitSha=sha;state.cycleCount++;
+ const recent=await changed(state.lastCommitSha,sha,token);if(recent.length)state.lastProgressAt=iso();checks.push(await dispatchJungleLudoAssets(recent,sha));state.lastCommitSha=sha;state.cycleCount++;
  const phase=checks.filter(c=>/Phase 1\.|Nine Jungle Ludo/.test(c.name)),complete=phase.length>=4&&phase.every(c=>c.status==='PASS');
  const phaseNames=['Image-to-3D authenticated generation and validated GLB','Video-to-3D multi-view reconstruction','Text-to-3D LLM blueprint generation','Nine downloadable Jungle Ludo GLB assets'];
  state.remainingPhase1Tasks=phaseNames.filter((n,i)=>phase[i]?.status!=='PASS');state.phase1Complete=complete;state.lastCycleAt=iso();state.lastCycleStatus=checks.every(c=>c.status==='PASS')?'PASS':'INCOMPLETE';state.lastFatalReason=fatal;
