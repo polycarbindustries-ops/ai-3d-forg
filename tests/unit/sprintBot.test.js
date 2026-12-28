@@ -105,3 +105,14 @@ test("restores the pending queue from persisted sprint state after restart", asy
   assert.equal(restored.nextTask.id, "persist-me");
   assert.equal(restored.completedTasks.length, 1);
 });
+
+test("emergency stop blocks boot auto-start and manual start", async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-stop-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks: [{ id: "safe", type: "test-suite" }] }));
+  const bot = createSprintBot({ env: { TITAN_ACCESS_CODE: "b".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" }, canStart: () => false, queuePath, statePath, runner: async () => ({ summary: "ok" }), schedule: () => 1, cancelSchedule: () => {} });
+  const state = await bot.init();
+  assert.equal(state.status, "stopped");
+  await assert.rejects(() => bot.start(), /Emergency Stop/);
+});
