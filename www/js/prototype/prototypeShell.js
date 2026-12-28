@@ -1,6 +1,6 @@
 import {apiFetch,setAccessCode,getAccessCode} from "../apiClient.js";
 import {App} from "@capacitor/app";
-import {enqueueChat,listQueuedChats,removeQueuedChat,updateQueuedChat,queueRetryDelayMs,createQueuedChat} from "../localFirstStore.js";
+import {enqueueChat,listQueuedChats,removeQueuedChat,updateQueuedChat,queueRetryDelayMs,createQueuedChat,enqueueSprintIntent,listQueuedSprintIntents,updateQueuedSprintIntent,removeQueuedSprintIntent} from "../localFirstStore.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
 import {initPremiumShell} from "./premiumShell.js";
@@ -93,17 +93,50 @@ if(main){
     finally{sprintRefreshBusy=false;}
     return null;
   }
+  async function queueSprintAction(action){
+    const queued=await enqueueSprintIntent(action);
+    document.getElementById("titanSprintStatus").textContent="Offline: "+action+" saved in "+queued.storage+" queue (position "+queued.position+"). It will sync after reconnect.";
+    return queued;
+  }
+  async function drainSprintIntentQueue(){
+    if(navigator.onLine===false||!window.TITAN_API_BASE_URL)return;
+    const intents=await listQueuedSprintIntents();
+    for(const intent of intents){
+      if(intent.nextAttemptAt>Date.now())break;
+      try{
+        const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/sprint/bot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:intent.action})});
+        const data=await response.json().catch(()=>({}));
+        if(response.status===401||response.status===403){document.getElementById("titanSprintStatus").textContent="Sprint queue waiting for owner authentication.";return;}
+        if(!response.ok)throw Object.assign(new Error(data.error||data.code||"Sprint action rejected"),{status:response.status});
+        await removeQueuedSprintIntent(intent.id);
+        renderSprintBot(data);
+      }catch(error){
+        const attempts=Math.min(10,(intent.attempts||0)+1);
+        const delay=queueRetryDelayMs(attempts,{baseMs:10000,maxMs:5*60*1000});
+        await updateQueuedSprintIntent(intent.id,{attempts,nextAttemptAt:Date.now()+delay});
+        document.getElementById("titanSprintStatus").textContent="Sprint action queued for retry in "+Math.ceil(delay/1000)+"s: "+error.message;
+        window.setTimeout(()=>{if(navigator.onLine!==false)void drainSprintIntentQueue();},delay);
+        break;
+      }
+    }
+  }
   async function sprintAction(action){
     const statusNode=document.getElementById("titanSprintStatus");
     if(action==="start"||action==="resume"){try{localStorage.setItem(sprintIntentKey,"running");}catch{}}
     if(action==="pause"){try{localStorage.setItem(sprintIntentKey,"paused");}catch{}}
-    if(navigator.onLine===false){statusNode.textContent="Offline: "+action+" intent saved on this device; it will sync after reconnect.";return;}
+    if(navigator.onLine===false){try{await queueSprintAction(action);}catch(error){statusNode.textContent="Could not persist offline action: "+error.message;}return;}
     try{
       const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/sprint/bot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action})});
       const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(data.error||data.code||"Sprint action rejected");
+      if(response.status===401||response.status===403)throw new Error(data.error||data.code||"Owner authentication required");
+      if(!response.ok)throw Object.assign(new Error(data.error||data.code||"Sprint action rejected"),{status:response.status});
       renderSprintBot(data);
-    }catch(error){statusNode.textContent="Sprint action blocked: "+error.message;}
+    }catch(error){
+      if(!error.status||[408,425,429,502,503,504].includes(error.status)){
+        try{await queueSprintAction(action);return;}catch(queueError){statusNode.textContent="Sprint action blocked; offline queue failed: "+queueError.message;return;}
+      }
+      statusNode.textContent="Sprint action blocked: "+error.message;
+    }
   }
   document.getElementById("titanSprintStart").addEventListener("click",()=>sprintAction("start"));
   document.getElementById("titanSprintPause").addEventListener("click",()=>sprintAction("pause"));
@@ -111,6 +144,7 @@ if(main){
   async function resumeSprintIntent(){
     let intent="";try{intent=localStorage.getItem(sprintIntentKey)||"";}catch{}
     if(navigator.onLine===false)return;
+    await drainSprintIntentQueue();
     const current=await refreshSprintBot();
     if(intent==="running"&&["paused","stopped"].includes(current?.status))await sprintAction("resume");
     else if(intent==="paused"&&current?.status==="running")await sprintAction("pause");
