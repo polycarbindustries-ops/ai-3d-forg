@@ -7,7 +7,7 @@ const app = read("../../www/js/app.js");
 const shell = read("../../www/js/prototype/prototypeShell.js");
 const html = read("../../index.html");
 const css = read("../../www/css/titan-premium.css");
-const server = read("../../server/server.js");
+const gate = read("../../server/security/gate.js");
 
 test("Image-to-3D preview is responsive and never cropped", () => {
   assert.match(css, /\.image-preview\{[^}]*max-width:100%[^}]*height:auto[^}]*object-fit:contain[^}]*border-radius:/);
@@ -33,8 +33,9 @@ test("AI Chat clearly explains where to save the Render owner code", () => {
 });
 
 test("owner gate remains fail-closed and zero-spend policy is not a network ban", () => {
-  assert.match(server, /TITAN_ACCESS_CODE/);
-  assert.match(server, /401/);
+  assert.match(gate, /TITAN_ACCESS_CODE/);
+  assert.match(gate, /deny\(401, "UNAUTHORIZED", "Access code is missing or incorrect\."/);
+  assert.match(gate, /if \(!timingSafeEqual\(digest\(given\), digest\(expected\)\)\)/);
   assert.match(shell, /Public web research and free-tier tools are allowed/);
   assert.match(shell, /paid calls and billing remain blocked/);
 });
