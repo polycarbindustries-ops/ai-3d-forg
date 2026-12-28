@@ -1,7 +1,6 @@
 import { Buffer } from "node:buffer";
 
 const token = process.env.GITHUB_TOKEN || "";
-const relaySecret = process.env.TITAN_RELAY_SECRET || "";
 const renderBase = (process.env.RENDER_BASE_URL || "https://ai-3d-forg.onrender.com").replace(/\/$/, "");
 const repository = process.env.GITHUB_REPOSITORY || "polycarbindustries-ops/ai-3d-forg";
 const stateBranch = "titan-sprint-state";
