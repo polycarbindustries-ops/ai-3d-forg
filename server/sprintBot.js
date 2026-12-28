@@ -2,7 +2,6 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
-import { getProviderStatuses } from "./ai/providerRegistry.js";
 
 const execFileAsync = promisify(execFile);
 const HOUR_MS = 60 * 60 * 1000;
@@ -43,7 +42,7 @@ function sanitizeQueue(value) {
     if (!row || typeof row.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/i.test(row.id) ||
         !Object.hasOwn(TASK_COMMANDS, row.type) || seen.has(row.id)) continue;
     seen.add(row.id);
-    tasks.push({ id: row.id, type: row.type, title: String(row.title || row.id).slice(0, 140), attempts: 0, maxAttempts: Math.max(1, Math.min(5, Number(row.maxAttempts) || 3)), nextAttemptAt: 0 });
+    tasks.push({ id: row.id, type: row.type, title: String(row.title || row.id).slice(0, 140), attempts: Math.max(0, Math.min(10, Number(row.attempts) || 0)), maxAttempts: Math.max(1, Math.min(5, Number(row.maxAttempts) || 3)), nextAttemptAt: Math.max(0, Number(row.nextAttemptAt) || 0) });
   }
   return tasks;
 }
@@ -72,7 +71,7 @@ export function createSprintBot({
   let timer = null;
   let busy = false;
   let initialized = false;
-  const persist = async () => atomicWrite(statePath, state);
+  const persist = async () => { state.pendingTasks = clone(queue); await atomicWrite(statePath, state); };
   const elapsed = () => state?.startedAt ? Math.min(SPRINT_MS, Math.max(0, now() - Date.parse(state.startedAt))) : 0;
   const view = () => ({
     success: true,
@@ -126,6 +125,8 @@ export function createSprintBot({
     try {
       const result = await runner(task, { cwd: process.cwd(), env });
       state.completedTasks.push({ id: task.id, type: task.type, title: task.title, completedAt: iso(now()), durationMs: Math.max(0, now() - Date.parse(state.activeTask.startedAt)), result: String(result?.summary || "completed").slice(0, 240) });
+      state.completedTasks = state.completedTasks.slice(-500);
+      queue.push({ ...task, attempts: 0, nextAttemptAt: now() + 5 * 60_000 });
       state.activeTask = null;
       state.lastError = null;
     } catch (error) {
@@ -156,8 +157,7 @@ export function createSprintBot({
       activeTask: null, nextTask: null, pausedAt: null, endedAt: null, lastError: null
     };
     if (!Array.isArray(state.completedTasks)) state.completedTasks = [];
-    const completedIds = new Set(state.completedTasks.filter(item => item?.outcome !== "blocked-after-retries").map(item => item.id));
-    queue = queue.filter(task => !completedIds.has(task.id));
+    if (Array.isArray(saved?.pendingTasks)) queue = sanitizeQueue({ tasks: saved.pendingTasks });
     if (state.activeTask?.id) {
       const interrupted = sanitizeQueue({ tasks: [{ ...state.activeTask, attempts: Math.max(0, Number(state.activeTask.attempt || 1) - 1) }] })[0];
       if (interrupted && !state.completedTasks.some(item => item.id === interrupted.id)) queue.unshift(interrupted);
