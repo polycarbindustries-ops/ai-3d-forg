@@ -1,4 +1,4 @@
-const VERSION="titan-shell-v2",SHELL_CACHE=VERSION,ASSET_CACHE="titan-static-v2",MAX_STATIC_ENTRIES=45;
+const VERSION="titan-shell-v3",SHELL_CACHE=VERSION,ASSET_CACHE="titan-static-v3",MAX_STATIC_ENTRIES=45;
 const SHELL=["./","./index.html"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(SHELL)).catch(()=>{}));self.skipWaiting();});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>![SHELL_CACHE,ASSET_CACHE].includes(key)).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
