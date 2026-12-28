@@ -1,4 +1,4 @@
-const VERSION="titan-shell-v1",SHELL_CACHE=VERSION,ASSET_CACHE="titan-static-v1",MAX_STATIC_ENTRIES=45;
+const VERSION="titan-shell-v2",SHELL_CACHE=VERSION,ASSET_CACHE="titan-static-v2",MAX_STATIC_ENTRIES=45;
 const SHELL=["./","./index.html"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(SHELL)).catch(()=>{}));self.skipWaiting();});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>![SHELL_CACHE,ASSET_CACHE].includes(key)).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
@@ -10,9 +10,17 @@ self.addEventListener("fetch",event=>{
     return;
   }
   if(!/\.(?:js|css|svg|png|webp|woff2?)$/i.test(url.pathname))return;
-  event.respondWith(caches.open(ASSET_CACHE).then(async cache=>{
-    const cached=await cache.match(request);
-    const network=fetch(request).then(async response=>{if(response.ok&&response.type!=="opaque"){await cache.put(request,response.clone());const keys=await cache.keys();for(const key of keys.slice(0,Math.max(0,keys.length-MAX_STATIC_ENTRIES)))await cache.delete(key);}return response;}).catch(()=>null);
-    return cached||await network||Response.error();
-  }));
-});
+  event.respondWith((async()=>{
+    const cache=await caches.open(ASSET_CACHE);
+    try{
+      const response=await fetch(request,{cache:"no-cache"});
+      if(response.ok&&response.type!=="opaque"){
+        await cache.put(request,response.clone());
+        const keys=await cache.keys();
+        for(const key of keys.slice(0,Math.max(0,keys.length-MAX_STATIC_ENTRIES)))await cache.delete(key);
+      }
+      return response;
+    }catch{
+      return await cache.match(request)||Response.error();
+    }
+  })());
