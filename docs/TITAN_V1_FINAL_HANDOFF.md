@@ -73,8 +73,8 @@ Generated assets are a starter brand mark, not final store artwork. Review launc
 
 ## Automated verification snapshot — 2026-12-28
 
-**Candidate commit at verification:** `f8566ed2769298bac1346030d954587d7dcffb50`  
-**Render deploy:** `dep-dcoudhtckfvc73aihhtg` — `live`  
+**Latest diagnostics commit:** `03497f5bccd1fa25d9a286d683844ce9d8920891`  
+**Render deploy:** `dep-dcoukugm7kps739v9i0g` — `live`  
 **Render plan:** `free`; no plan change or paid service enabled.
 
 ### Verified automated evidence
@@ -84,11 +84,13 @@ Generated assets are a starter brand mark, not final store artwork. Review launc
 - Full regression `52225109505`: **PASS**; 1,216 Node tests, 0 failures; includes idempotency, offline queue/backoff and retry-key tests.
 - Automated verification `52225109534`: **PASS**; syntax, route, UI/static validation, unit regression, production frontend and Android web bundle checks.
 - Local API/E2E smoke `52225109537`: **PASS**; local backend smoke only, not a physical-device or production-provider test.
-- Owner gate probe `52225109421`, attempt 1 and retry attempt 2: **FAIL**; both returned HTTP `503 ACCESS_CODE_NOT_CONFIGURED`, not the required `401 UNAUTHORIZED`.
+- Owner gate probe `52225109421`, retry attempt 3: **FAIL**, HTTP `503 ACCESS_CODE_NOT_CONFIGURED`.
+- Fresh post-diagnostics probe `52226745738`: **FAIL**, HTTP `503 ACCESS_CODE_NOT_CONFIGURED`.
+- Latest safe diagnostic probe `52227024326`: diagnostic step **PASS**; owner gate assertion **FAIL**, HTTP `503`.
 
 ### Owner-gate diagnosis
 
-The deployed source reads `process.env.TITAN_ACCESS_CODE`, trims it, and rejects values shorter than 16 characters with `503 ACCESS_CODE_NOT_CONFIGURED`. Render's read-only environment inventory lists the key name `TITAN_ACCESS_CODE`, but the value is intentionally not exposed to this audit. Therefore the evidence narrows the runtime cause to one of: the value is blank/short after trimming, or the running deployment has not received the intended value. This audit cannot distinguish those two without exposing the secret value; do not paste it into chat, source, logs or documentation. Keep protected routes fail-closed. The current 503 is a release blocker.
+The deployed source reads `process.env.TITAN_ACCESS_CODE`, trims it, and rejects values shorter than 16 characters with `503 ACCESS_CODE_NOT_CONFIGURED`. The safe runtime diagnostic executed against the live Render service in workflow `52227024326` reported only: `present=true`, `lengthBucket=1-15`, `configured=false`. **Exact root cause confirmed: the running Render process has a non-empty owner code, but after trimming it is shorter than the required 16 characters.** This is not a blank/missing value and is not a stale-runtime mismatch: the same live process's `/api/config` diagnostic returned the short-value bucket, and the protected route independently returned 503. The exact value and exact character count were not read or logged. Do not paste the secret into chat, source, logs or documentation. Keep protected routes fail-closed; the 503 remains a release blocker until the Render environment value is corrected securely.
 
 ### AAB and physical-device gates
 
@@ -98,3 +100,12 @@ The deployed source reads `process.env.TITAN_ACCESS_CODE`, trims it, and rejects
 - Zero-spend remains mandatory; no real AI provider call, paid fallback, billing change, paid service, signed AAB build or Play publication was performed by this audit.
 
 **Release decision:** **NOT APPROVED**. Required next evidence: owner gate HTTP 401, physical Android acceptance, publisher/privacy review, and explicit owner sign-off.
+
+
+### Secret-safe diagnostic implementation
+
+- PR #185 merged as `f69936db183749a32bfaac97f76b864c4dd6b0c8`: `/api/health` and `/api/config` now expose only `accessCodePresent` and `accessCodeLengthBucket` (`0`, `1-15`, `16+`), in addition to the existing configured boolean.
+- PR #186 merged as `03497f5bccd1fa25d9a286d683844ce9d8920891`: owner-gate workflow prints only those safe diagnostic fields before asserting HTTP 401. It does not print the configuration response body or secret.
+- PR #185 CI: full regression and syntax/UI/API/frontend checks **PASS**.
+- PR #186 CI: full regression, syntax/UI/API/frontend, local smoke, and task validation checks **PASS**.
+- The owner-gate workflow itself remains **FAIL** because the configured value falls in bucket `1-15`.
