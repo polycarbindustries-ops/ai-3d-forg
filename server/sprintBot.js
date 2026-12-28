@@ -64,7 +64,8 @@ export function createSprintBot({
   runner = defaultTaskRunner,
   now = () => Date.now(),
   schedule = (fn, ms) => setTimeout(fn, ms),
-  cancelSchedule = clearTimeout
+  cancelSchedule = clearTimeout,
+  canStart = () => env.TITAN_EMERGENCY_STOP !== "1"
 } = {}) {
   let state = null;
   let queue = [];
@@ -109,6 +110,11 @@ export function createSprintBot({
   };
   async function runNextTask() {
     if (!initialized || busy || state.status !== "running") return view();
+    if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true" || !canStart()) {
+      state.status = "paused"; state.pausedAt = iso(now()); state.activeTask = null;
+      state.lastError = { taskId: null, code: !canStart() ? "EMERGENCY_STOP" : "ZERO_SPEND_NOT_CONFIRMED", message: "Sprint paused by a safety gate.", at: iso(now()) };
+      await persist(); return view();
+    }
     if (await finishIfExpired()) return view();
     const dueIndex = queue.findIndex(task => !task.nextAttemptAt || task.nextAttemptAt <= now());
     if (dueIndex < 0) {
@@ -169,7 +175,7 @@ export function createSprintBot({
     refreshNext();
     initialized = true;
     await persist();
-    if (env.TITAN_ZERO_SPEND_CONFIRMED === "true" && typeof env.TITAN_ACCESS_CODE === "string" && env.TITAN_ACCESS_CODE.trim().length >= 16 && state.status === "stopped" && !state.startedAt) {
+    if (env.TITAN_ZERO_SPEND_CONFIRMED === "true" && typeof env.TITAN_ACCESS_CODE === "string" && env.TITAN_ACCESS_CODE.trim().length >= 16 && canStart() && state.status === "stopped" && !state.startedAt) {
       await start();
     } else if (state.status === "running") {
       scheduleNext(0);
@@ -179,6 +185,7 @@ export function createSprintBot({
 
   async function start() {
     if (!initialized) await init();
+    if (!canStart()) throw Object.assign(new Error("Emergency Stop is enabled; sprint cannot start."), { status: 503, code: "EMERGENCY_STOP" });
     if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true") throw Object.assign(new Error("Zero-spend confirmation is not enabled; sprint cannot start."), { status: 423, code: "ZERO_SPEND_NOT_CONFIRMED" });
     if (typeof env.TITAN_ACCESS_CODE !== "string" || env.TITAN_ACCESS_CODE.trim().length < 16) throw Object.assign(new Error("TITAN_ACCESS_CODE is not configured with the required minimum length."), { status: 503, code: "ACCESS_CODE_NOT_CONFIGURED" });
     if (state.status === "running") return view();
@@ -217,7 +224,7 @@ export async function defaultTaskRunner(task, { cwd = process.cwd(), env = proce
   const executable = kind === "run" ? "npm" : process.execPath;
   const argv = kind === "run" ? args : args;
   const { stdout = "", stderr = "" } = await execFileAsync(executable, argv, {
-    cwd, env: { ...env, TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    cwd, env: { ...env },
     timeout: 8 * 60_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true
   });
   return { summary: (stdout + stderr).trim().split("\n").slice(-1)[0] || "command passed" };
