@@ -439,3 +439,6 @@ body {
 /* Defensive touch behavior for inactive panels and fixed navigation. */
 .hidden,[hidden]{display:none!important;pointer-events:none!important;visibility:hidden!important}
 button,[role="button"]{touch-action:manipulation}
+
+
+.game-asset-stats{margin:14px 0;padding:12px 14px;border:1px solid var(--border-color,#d7dfdc);border-radius:12px;background:var(--card-bg,#fff);color:var(--text-color,#24332d)}.game-asset-stats h3{margin:0 0 8px;font-size:1rem}.game-asset-stats p{margin:5px 0;font-size:.86rem;overflow-wrap:anywhere}.game-asset-stats strong{font-weight:650}
