@@ -652,7 +652,7 @@ async function extractBestVideoFrame(file){
     const samples=[.2,.5,.8].map(r=>Math.max(0,Math.min(video.duration-.05,video.duration*r)));
     let best=null;
     for(let i=0;i<samples.length;i++){
-      video.currentTime=samples[i];await waitForMedia(video,"seeked");
+      const seeked=waitForMedia(video,"seeked");video.currentTime=samples[i];await seeked;
       ctx.drawImage(video,0,0,width,height);
       const pixels=ctx.getImageData(0,0,width,height).data;let sum=0,sum2=0,count=0;
       for(let p=0;p<pixels.length;p+=16){const l=.2126*pixels[p]+.7152*pixels[p+1]+.0722*pixels[p+2];sum+=l;sum2+=l*l;count++;}
@@ -666,7 +666,7 @@ async function extractBestVideoFrame(file){
 }
 videoGenerateBtn?.addEventListener("click",async()=>{
   if(!selectedVideoFile)return;
-  videoGenerateBtn.disabled=true;videoProgressWrap.classList.remove("hidden");
+  videoGenerateBtn.disabled=true;currentModelUrl=null;videoProgressWrap.classList.remove("hidden");
   videoProgressFill.style.width="5%";videoProgressText.textContent="Uploading video locally for frame extraction…";
   try{
     const frame=await extractBestVideoFrame(selectedVideoFile);
