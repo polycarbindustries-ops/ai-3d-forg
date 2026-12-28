@@ -5,6 +5,7 @@ import { initViewer } from "./viewer/scene.js";
 import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
 import { createJunglePawnGlb } from "./procedural/jungleLudoPawns.js";
+import { createImageReliefGlb } from "./procedural/imageReliefGlb.js";
 import {putAsset,listAssets,getAsset} from "./localFirstStore.js";
 
 // Live Render Backend
@@ -48,6 +49,7 @@ const imageProgressText = document.getElementById("imageProgressText");
 
 // Image-to-3D elements (Textured Model)
 const texturedGenerateBtn = document.getElementById("texturedGenerateBtn");
+const imageLocalFallbackBtn = document.getElementById("imageLocalFallbackBtn");
 const texturedProgressWrap = document.getElementById("texturedProgressWrap");
 const texturedProgressFill = document.getElementById("texturedProgressFill");
 const texturedProgressText = document.getElementById("texturedProgressText");
@@ -496,6 +498,19 @@ function imageToDataURL(file) {
   });
 }
 
+async function runLocalImageRelief(file=selectedImageFile,progressText=imageProgressText,progressFill=imageProgressFill){
+  if(!file)throw new Error("Select an image first.");
+  if(progressText)progressText.textContent="Building local textured 2.5D relief (no cloud/API call)…";
+  if(progressFill)progressFill.style.width="65%";
+  const model=await createImageReliefGlb(file);
+  await ensureViewer().loadModel(model.url);markViewerModelLoaded();
+  updateDownloadState(model.url,model.filename,true);
+  if(progressFill)progressFill.style.width="100%";
+  if(progressText)progressText.textContent="Offline relief ready · "+model.stats.meshes+" meshes · "+model.stats.triangles+" triangles · texture embedded";
+  setStatus("OFFLINE IMAGE RELIEF READY — TEXTURED 2.5D STANDEE, NOT FULL AI 3D RECONSTRUCTION");
+  return model;
+}
+
 // Reusable Image-to-3D runner
 async function runImageTo3D({
   endpoint,
@@ -605,6 +620,16 @@ async function runImageTo3D({
     console.error(`${label} Image-to-3D error:`, error);
     const message = String(error?.message || "An unexpected generation error occurred.");
     const needsOwnerAccess = /access code is missing or incorrect|owner access code is not configured|access_code_(?:missing|invalid|not_configured)/i.test(message + " " + String(error?.code || ""));
+    const quotaOrProviderBlocked = /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(message+" "+String(error?.code||""));
+    if(quotaOrProviderBlocked&&!needsOwnerAccess){
+      try{
+        await runLocalImageRelief(imageFile,progressText,progressFill);
+        progressWrap?.classList.remove("is-error");
+        return;
+      }catch(localError){
+        console.warn("Offline image relief fallback failed:",localError);
+      }
+    }
     const displayError = needsOwnerAccess
       ? "Access code is missing or incorrect. Open AI Chat → Private owner access code and save the same TITAN_ACCESS_CODE configured in Render. If the server code is not configured, set it in Render Environment and redeploy. Access remains locked until valid."
       : message;
@@ -618,6 +643,16 @@ async function runImageTo3D({
   }
 }
 
+
+imageLocalFallbackBtn?.addEventListener("click",async()=>{
+  if(!selectedImageFile)return;
+  imageLocalFallbackBtn.disabled=true;
+  setImageButtonsDisabled(true);
+  imageProgressWrap?.classList.remove("hidden");
+  try{await runLocalImageRelief(selectedImageFile,imageProgressText,imageProgressFill);}
+  catch(error){setStatus("OFFLINE IMAGE FALLBACK ERROR: "+error.message,true);if(imageProgressText)imageProgressText.textContent="Fallback failed: "+error.message;}
+  finally{imageLocalFallbackBtn.disabled=false;setImageButtonsDisabled(!selectedImageFile);}
+});
 
 const videoUpload=document.getElementById("videoUpload");
 const videoGenerateBtn=document.getElementById("videoGenerateBtn");
