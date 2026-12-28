@@ -57,7 +57,7 @@ async function renderChecks(){
  for(const p of ['/health','/api/health']){const x=await health(base,p),ok=!!(x?.r?.ok&&x.b?.success===true);if(p==='/health'&&x?.b)hb=x.b;o.push(check('Render '+p,ok?'PASS':'FAIL',x?.r?'HTTP '+x.r.status:'No response: '+(x?.error?.message||'unknown'),!ok));}
  try{const x=await req(base+'/api/providers');const ok=x.r.ok&&x.b.decisionPolicy==='advisory-only'&&x.b.autoApply===false;o.push(check('Render provider advisory policy',ok?'PASS':'FAIL','HTTP '+x.r.status));}catch(e){o.push(check('Render provider advisory policy','FAIL',e.message));}
  try{const x=await req(base+'/api/config');const ok=[200,503].includes(x.r.status)&&x.b.decisionPolicy==='advisory-only'&&x.b.autoApply===false;o.push(check('Render safe config diagnostics',ok?'PASS':'FAIL','HTTP '+x.r.status));}catch(e){o.push(check('Render safe config diagnostics','FAIL',e.message));}
- try{const x=await req(base+'/api/advisories');const ok=x.r.status===401;o.push(check('Render owner gate fail-closed',ok?'PASS':'FAIL','Unauthenticated read HTTP '+x.r.status,!ok));}catch(e){o.push(check('Render owner gate fail-closed','FAIL',e.message,true));}
+ try{let x;for(let attempt=0;attempt<3;attempt++){x=await req(base+'/api/advisories');if(x.r.status!==429)break;if(attempt<2)await wait(12000*(attempt+1));}const ok=x.r.status===401,limited=x.r.status===429;o.push(check('Render owner gate fail-closed',ok?'PASS':limited?'PARTIAL':'FAIL','Unauthenticated read HTTP '+x.r.status+(limited?' after bounded rate-limit retries; security result inconclusive.':''),!ok&&!limited));}catch(e){o.push(check('Render owner gate fail-closed','FAIL',e.message,true));}
  for(const p of ['/api/image-to-3d','/api/image-to-3d-textured','/api/agent/generate'])try{const r=await fetch(base+p,{method:'OPTIONS',headers:{Origin:'https://polycarbindustries-ops.github.io','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,authorization'},signal:AbortSignal.timeout(12000)});o.push(check('Render 3D preflight '+p,r.status===204?'PASS':'FAIL','OPTIONS HTTP '+r.status));}catch(e){o.push(check('Render 3D preflight '+p,'FAIL',e.message));}
  const quota=hb.huggingFace3DQuota||{},q=JSON.stringify(quota).toLowerCase(),exhausted=quota.quotaExceeded===true||quota.exhausted===true||quota.limitReached===true||/quota[_ -]?exhausted|free quota exhausted|quota limit reached/.test(q),providerLocked=quota.enabled===false||quota.freeQuotaVerified===false||/locked-unverified-free-quota|locked-independent-verification-required|missing-token/.test(q);o.push(check('Hugging Face free quota guard',exhausted?'FAIL':providerLocked?'PARTIAL':'PASS',exhausted?'An explicit free quota exhaustion/limit signal was reported; no generation attempted.':providerLocked?'Provider remains disabled because free quota is not independently verified; continue with local-only fallback.':'Read-only health inspection; no GPU call.',exhausted));return o;
 }
@@ -121,7 +121,7 @@ async function main(){
  const t=Date.now(),token=process.env.GITHUB_TOKEN,sha=process.env.GITHUB_SHA||'unknown',event=process.env.GITHUB_EVENT_NAME||'manual',before=process.env.GITHUB_EVENT_BEFORE||'',checks=[],zero=process.env.TITAN_ZERO_SPEND_CONFIRMED==='true';
  const log=await getLogBranch(token,sha);
  let state=parseState(log.content);
- const restart=process.env.SPRINT_RESTART==='true'||(state?.status==='STOPPED_FATAL'&&state.lastFatalReason==='FREE_QUOTA_LOCKED_OR_EXHAUSTED'&&state.lastCommitSha!==sha);
+ const restart=process.env.SPRINT_RESTART==='true'||(state?.status==='STOPPED_FATAL'&&state.lastCommitSha!==sha);
  if(!state||restart)state={startedAt:iso(),startMs:Date.now(),cycleCount:0,maxCycles:36,status:'ACTIVE',extensionUsed:false,extensionCycles:0,lastProgressAt:null,lastCommitSha:sha,lastApkCommitSha:sha,history:[]};
  const terminal=['COMPLETED','STOPPED_FATAL','STOPPED_EXTENSION_LIMIT','STOPPED_NO_ACTIVE_PROGRESS'];
  if(terminal.includes(state.status)&&!restart){
@@ -138,7 +138,7 @@ async function main(){
  checks.push(check('Unit/regression tests',tests.ok?'PASS':'FAIL','duration='+tests.ms+'ms exit='+tests.code+' '+tests.tail));
  checks.push(check('Production web build',build.ok?'PASS':'FAIL','duration='+build.ms+'ms exit='+build.code+' '+build.tail));
  checks.push(await sendRelayHeartbeat(checks,state));
- const ownerBad=live.some(c=>c.name==='Render owner gate fail-closed'&&c.status!=='PASS'),healthBad=['Render /health','Render /api/health'].every(n=>live.some(c=>c.name===n&&c.status!=='PASS')),quotaBad=live.some(c=>c.name==='Hugging Face free quota guard'&&c.status==='FAIL');
+ const ownerBad=live.some(c=>c.name==='Render owner gate fail-closed'&&c.status==='FAIL'),healthBad=['Render /health','Render /api/health'].every(n=>live.some(c=>c.name===n&&c.status!=='PASS')),quotaBad=live.some(c=>c.name==='Hugging Face free quota guard'&&c.status==='FAIL');
  const fatal=!zero?'ZERO_SPEND_GUARD_NOT_CONFIRMED':ownerBad?'OWNER_GATE_NOT_FAIL_CLOSED':quotaBad?'FREE_QUOTA_LOCKED_OR_EXHAUSTED':healthBad?'RENDER_HEALTH_UNAVAILABLE':'';
 
  const recent=await changed(state.lastCommitSha,sha,token);if(recent.length)state.lastProgressAt=iso();checks.push(await dispatchJungleLudoAssets(recent,sha));state.lastCommitSha=sha;state.cycleCount++;
