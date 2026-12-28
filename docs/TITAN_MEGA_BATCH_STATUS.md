@@ -23,3 +23,14 @@ Batch branch: release/mega-batch-aab-smoke-handoff.
 - Verified: repository inventory confirms no tracked android/ Gradle project and no dedicated launcher/splash assets. Smoke script makes no real provider calls.
 - Pending: PR CI; actual signed AAB run; privacy/legal review; icon/splash assets; physical Android acceptance; Render deployment and owner-gate probe.
 - Next: run PR CI; after merge, run smoke script against live health endpoint; owner performs approved manual AAB workflow only after secrets and sign-off are ready; record device evidence.
+
+
+## Live checkpoint — 2026-12-28 04:22 UTC
+- PR #183: OPEN, mergeable; current head 7d72282659182de6d8e2339783aeb4c55fca02fc.
+- Local smoke run 52223558616 failed during setup-node because the workflow requested npm caching without a committed lockfile. Both workflows were corrected to remove lockfile-dependent caching.
+- Corrected local smoke run 52223625794: IN_PROGRESS at last check.
+- Full regression 52223623620: QUEUED at last check.
+- Verification runner 52223625934: QUEUED at last check. It is the next owner-gate evidence candidate; no fresh 401 has been observed yet.
+- Render deployment dep-dcou4e61egvs73c3o3mg: LIVE on commit 030d9921030a6671dd3a0fea2b8fe93201629098. This deployment is for PR #182 merge; PR #183 is not merged/deployed.
+- Prior owner-gate evidence remains 503 ACCESS_CODE_NOT_CONFIGURED from run 52213748614. Do not report 401 until a fresh probe records it.
+- No AAB was built or uploaded; manual workflow requires approved confirmation and four GitHub signing secrets. No Play publication occurred.
