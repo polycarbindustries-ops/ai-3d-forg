@@ -40,3 +40,16 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - Milestone B local validation slice also added on this PR branch: `www/js/procedural/blueprintValidation.js` validates bounded text blueprints and image decode budgets before local geometry/export. Text-to-3D remains a deterministic local shape registry; no LLM or external free-tier provider is called because free API credentials/quota are not verified.
 - Added `tests/unit/blueprintValidation.test.js` for malformed JSON, unsupported fields, shape/style/schema constraints, MIME/size/dimension limits and no-provider-call metadata. CI for the final PR head is pending.
 - Additional commits: `975928d`, `6c8425d`, `e13b5e1`, `1936870`, `bdc4f14`, `335ce37`, `2325536`.
+
+## In-app 12-hour Sprint Bot — implementation record
+
+- Branch: `feat/titan-in-app-12h-sprint-bot`.
+- PR #212 checkpoint reverified: merged at `4862ddaa0707bd9e190797aff9b3ef7cd5e2e062`; PR head check-runs: 11 successful, 0 failed; recorded named regression #1213 and V50 verification #599 both SUCCESS.
+- Added `server/sprintBot.js`: 720-minute wall-clock cap, serialized atomic state-file writes, persisted queue, interrupted-task recovery, bounded retry backoff, fixed task-type allowlist, and automatic queue cycling. State reports `startedAt`, `elapsedMinutes`, `completedTasks`, `activeTask`, and `nextTask`.
+- Added protected `GET/POST /api/sprint/bot` routes. All reads authenticate and all mutations use the existing rate-limited owner gate. Boot auto-start requires `TITAN_ZERO_SPEND_CONFIRMED=true`, a configured 16+ character `TITAN_ACCESS_CODE`, and Emergency Stop disabled.
+- The worker executes only fixed local commands: unit tests, production build, security-policy tests, offline queue tests, blueprint validation tests, and local GLB generation. It makes no Groq/Gemini/Cloudflare/Hugging Face calls; provider microtasks remain disabled pending independent free-tier verification.
+- Added `docs/sprint-queue.json`; state is written to `SPRINT_STATE_PATH`, otherwise `RENDER_DISK_MOUNT_PATH` when configured, otherwise the app's local `data/` directory. The default filesystem may be ephemeral across Render instance replacement; a persistent mount must be configured to guarantee state survival across replacement/redeploy.
+- Added AI Chat 12h Sprint Bot panel with progress, current/next task, completed log, Start/Resume/Pause/Next Task controls, offline intent sync, online/visibility resume, and native Capacitor `appStateChange` via `@capacitor/app`.
+- Existing `.github/workflows/titan-3d-auto-runner.yml` retains `*/20 * * * *` and posts sanitized cloud-runner handoff metadata to the relay when `TITAN_RELAY_SECRET` is configured.
+- Added tests in `tests/unit/sprintBot.test.js`; extended route-policy tests; added cloud-handoff assertions to `tests/unit/sprintRelay.test.js`. CI test totals are pending and are not pre-claimed.
+- No Jungle Ludo repository writes. No provider calls, paid services, access-code values, Light Theme changes, or PR #198/#199 edits.
