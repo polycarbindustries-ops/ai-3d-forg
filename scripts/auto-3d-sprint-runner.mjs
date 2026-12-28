@@ -1,4 +1,4 @@
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile,readdir,writeFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {join,basename,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -107,9 +107,9 @@ async function main(){
  state.remainingPhase1Tasks=phaseNames.filter((n,i)=>phase[i]?.status!=='PASS');state.phase1Complete=complete;state.lastCycleAt=iso();state.lastCycleStatus=checks.every(c=>c.status==='PASS')?'PASS':'INCOMPLETE';state.lastFatalReason=fatal;
  const now=Date.now(),elapsed=now-Number(state.startMs||Date.parse(state.startedAt)),progress=state.lastProgressAt&&now-Date.parse(state.lastProgressAt)<=3600000;
  if(fatal)state.status='STOPPED_FATAL';else if(complete)state.status='COMPLETED';else if(elapsed>=16*3600000||(state.extensionUsed&&state.extensionCycles>=12))state.status='STOPPED_EXTENSION_LIMIT';else if(elapsed>=12*3600000&&!state.extensionUsed){if(progress&&state.cycleCount<=37){state.extensionUsed=true;state.extensionCycles=1;state.maxCycles=48;state.extensionStartedAt=iso();state.extensionEndsAt=new Date(now+4*3600000).toISOString();state.status='EXTENDED_4H';}else state.status='STOPPED_NO_ACTIVE_PROGRESS';}else if(state.extensionUsed){state.extensionCycles++;state.status=state.extensionCycles>=12?'STOPPED_EXTENSION_LIMIT':'EXTENDED_4H';}else if(state.cycleCount>=36)state.status='WAITING_FOR_12H_DECISION';else state.status='ACTIVE';
- const buildFiles=event==='push'?await changed(before,sha,token):await changed(state.lastApkCommitSha,sha,token),buildApk=buildFiles.length>0&&event!=='pull_request';if(buildApk)state.lastApkCommitSha=sha;
+ const buildFiles=event==='push'?await changed(before,sha,token):await changed(state.lastApkCommitSha,sha,token),buildApk=buildFiles.length>0&&event!=='pull_request'&&tests.ok&&build.ok;
  const duration=Date.now()-t,failed=checks.filter(c=>c.status==='FAIL'),partial=checks.filter(c=>c.status==='PARTIAL');state.lastIssueAction=await issue(token,checks,state).catch(e=>'issue update error: '+short(e.message));state.history=(state.history||[]).slice(-47);state.history.push({cycle:state.cycleCount,at:iso(),failed:failed.length,partial:partial.length,durationMs:duration});
- let md=log.content;if(!md.includes('# TITAN 3D Autonomous Sprint Log'))md='# TITAN 3D Autonomous Sprint Log\n';md+='\n| '+state.cycleCount+' | '+iso()+' | '+Math.round(duration/1000)+'s | '+state.status+' | '+(checks.length-failed.length)+' pass | '+partial.length+' partial | '+failed.length+' fail | '+short(failed.map(c=>c.name+': '+c.detail).join(' | ')||'none',450)+' |\n';md=putState(md,state);await saveLog(token,sha,md);
+ let md=log.content;if(!md.includes('# TITAN 3D Autonomous Sprint Log'))md='# TITAN 3D Autonomous Sprint Log\n';md+='\n| '+state.cycleCount+' | '+iso()+' | '+Math.round(duration/1000)+'s | '+state.status+' | '+(checks.length-failed.length)+' pass | '+partial.length+' partial | '+failed.length+' fail | '+short(failed.map(c=>c.name+': '+c.detail).join(' | ')||'none',450)+' |\n';md=putState(md,state);await saveLog(token,sha,md);await writeFile(resolve(process.cwd(),logPath),md,'utf8');
  if(process.env.GITHUB_OUTPUT){const fs=await import('node:fs/promises');await fs.appendFile(process.env.GITHUB_OUTPUT,'build_apk='+(buildApk?'true':'false')+'\n');await fs.appendFile(process.env.GITHUB_OUTPUT,'sprint_status='+state.status+'\n');await fs.appendFile(process.env.GITHUB_OUTPUT,'cycle='+state.cycleCount+'\n');}
  console.log(JSON.stringify({cycle:state.cycleCount,status:state.status,elapsedHours:(elapsed/3600000).toFixed(2),extension:state.extensionUsed?'one +4h/+12-cycle window':'not used',phase1Complete:complete,remaining:state.remainingPhase1Tasks,buildApk,buildFiles,progressFiles:recent,issue:state.lastIssueAction,checks,durationMs:duration,note:'GitHub Actions quota cannot be queried by the standard workflow token. No provider/GPU generation calls.'},null,2));
  if(fatal)process.exitCode=2;
@@ -117,7 +117,7 @@ async function main(){
 async function recordApk(){
  const token=process.env.GITHUB_TOKEN,sha=process.env.GITHUB_SHA,outcome=process.env.SPRINT_APK_OUTCOME||'unknown',log=await getLogBranch(token,sha),state=parseState(log.content)||{};
  let md=log.content+'\n\n### APK build result — '+iso()+'\n- Outcome: **'+outcome+'**\n- Source commit: '+sha+'\n';
- if(outcome!=='success')md+='- Tracking issue: '+await issue(token,[check('Fresh Android Debug APK build','FAIL','Outcome: '+outcome)],state)+'\n';
- await saveLog(token,sha,md);console.log('APK outcome recorded: '+outcome);
+ if(outcome!=='success')md+='- Tracking issue: '+await issue(token,[check('Fresh Android Debug APK build','FAIL','Outcome: '+outcome)],state)+'\n';else state.lastApkCommitSha=sha;
+ md=putState(md,state);await saveLog(token,sha,md);console.log('APK outcome recorded: '+outcome);
 }
 if(process.argv.includes('--record-apk'))await recordApk();else await main();
