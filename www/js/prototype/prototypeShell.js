@@ -239,7 +239,33 @@ if(main){
   saveHistoryToggle.checked=settings.saveHistory;
   if(!conversations.length)newChat();else if(!active())activeId=conversations[0].id;render();
   retryQueuedChats();
-  function showRoute(route){const selected=validateWorkspaceRoute(route);home.classList.toggle("hidden",selected!=="dashboard");chat.classList.toggle("hidden",selected!=="chat");files.classList.toggle("hidden",selected!=="files");const studio=main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section");studio.forEach(el=>el.classList.toggle("hidden",selected!=="studio"));const hero=main.querySelector(".hero");if(hero)hero.classList.toggle("hidden",selected!=="dashboard");const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");const agentWorkspace=document.getElementById("titanAgentWorkspace");if(agentWorkspace)agentWorkspace.classList.toggle("hidden",selected!=="agents");nav.querySelectorAll("button").forEach(b=>{b.classList.toggle("active",b.dataset.route===selected);b.setAttribute("aria-current",b.dataset.route===selected?"page":"false");});}
+   let isRouting=false,routeFrame=0,studioInitPromise=null;
+   function ensureStudioWorkspace(){
+     if(studioInitPromise)return studioInitPromise;
+     studioInitPromise=import("./studioIntegration.js").then(({initStudioWorkspace})=>initStudioWorkspace(main)).catch(error=>{studioInitPromise=null;status("3D Studio could not initialize: "+error.message);});
+     return studioInitPromise;
+   }
+   function showRoute(route){
+     const selected=validateWorkspaceRoute(route);
+     if(isRouting)return;
+     isRouting=true;
+     if(routeFrame)cancelAnimationFrame(routeFrame);
+     routeFrame=requestAnimationFrame(()=>{
+       routeFrame=0;
+       try{
+         home.classList.toggle("hidden",selected!=="dashboard");
+         chat.classList.toggle("hidden",selected!=="chat");
+         files.classList.toggle("hidden",selected!=="files");
+         const studio=main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section,#titanStudioWorkspace");
+         studio.forEach(el=>el.classList.toggle("hidden",selected!=="studio"));
+         const hero=main.querySelector(".hero");if(hero)hero.classList.toggle("hidden",selected!=="dashboard"&&selected!=="studio");
+         const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");
+         const agentWorkspace=document.getElementById("titanAgentWorkspace");if(agentWorkspace)agentWorkspace.classList.toggle("hidden",selected!=="agents");
+         nav.querySelectorAll("button[data-route]").forEach(b=>{b.classList.toggle("active",b.dataset.route===selected);b.setAttribute("aria-current",b.dataset.route===selected?"page":"false");});
+       }finally{isRouting=false;}
+       if(selected==="studio")requestAnimationFrame(()=>{void ensureStudioWorkspace();});
+     });
+   }
   window.addEventListener("titan:route-request",event=>{const route=event.detail?.route;if(route)showRoute(route);});
   const observer=new MutationObserver(()=>{const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");});observer.observe(main,{childList:true});showRoute("dashboard");
   window.__titanWorkspaceReady=true;
