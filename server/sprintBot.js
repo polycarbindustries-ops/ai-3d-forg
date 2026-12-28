@@ -11,6 +11,7 @@ const RETRY_MAX_MS = 15 * 60_000;
 const TASK_COMMANDS = Object.freeze({
   "test-suite": ["run", ["test:ci"]],
   "production-build": ["run", ["build"]],
+  "glb-assets": ["exec", ["node", "scripts/generate-jungle-ludo-glbs.mjs"]],
   "security-policy-tests": ["exec", ["node", "--test", "tests/unit/httpPolicy.test.js", "tests/unit/gate.test.js"]],
   "offline-queue-tests": ["exec", ["node", "--test", "tests/unit/offline3DResume.test.js", "tests/unit/offline3DQueuePersistence.test.js"]],
   "blueprint-validation-tests": ["exec", ["node", "--test", "tests/unit/blueprintValidation.test.js"]]
