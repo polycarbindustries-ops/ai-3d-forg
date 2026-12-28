@@ -2,7 +2,7 @@
 {
   "startedAt": "2026-12-28T16:41:34.418Z",
   "startMs": 1798476094418,
-  "cycleCount": 13,
+  "cycleCount": 14,
   "maxCycles": 36,
   "status": "ACTIVE",
   "extensionUsed": false,
@@ -101,6 +101,13 @@
       "failed": 0,
       "partial": 6,
       "durationMs": 22382
+    },
+    {
+      "cycle": 14,
+      "at": "2026-12-28T20:17:59.451Z",
+      "failed": 1,
+      "partial": 6,
+      "durationMs": 21123
     }
   ],
   "remainingPhase1Tasks": [
@@ -109,7 +116,7 @@
     "Text-to-3D LLM blueprint generation"
   ],
   "phase1Complete": false,
-  "lastCycleAt": "2026-12-28T19:29:32.874Z",
+  "lastCycleAt": "2026-12-28T20:17:58.421Z",
   "lastCycleStatus": "INCOMPLETE",
   "lastFatalReason": "",
   "lastIssueAction": "updated #206"
@@ -209,3 +216,5 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - Source commit: 8928d8cf0859589e60e0c231cd69121e19c5b057
 
 | 13 | 2026-12-28T19:29:34.313Z | 22s | ACTIVE | 20 pass | 6 partial | 0 fail | none |
+
+| 14 | 2026-12-28T20:17:59.451Z | 21s | ACTIVE | 19 pass | 6 partial | 1 fail | Unit/regression tests: duration=6078ms exit=1 /source quality (0.225965ms) ✔ 294 produces integrated discovery report (0.369576ms) ✔ viewer fallback is explicitly marked unavailable (1.231758ms) ✔ model load fails with a user-readable reason i |
