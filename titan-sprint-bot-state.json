@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-28T19:29:32.044Z",
+    "updatedAt": "2026-12-28T20:17:52.083Z",
     "status": "running",
     "startedAt": "2026-12-28T19:29:23.316Z",
     "completedTasks": [],
@@ -12,58 +12,58 @@
       "id": "test-suite",
       "type": "test-suite",
       "title": "Run complete unit test suite",
-      "attempts": 1,
+      "attempts": 2,
       "maxAttempts": 3,
-      "nextAttemptAt": 1798486224344
+      "nextAttemptAt": 1798489184181
     },
     "pendingTasks": [
       {
         "id": "test-suite",
         "type": "test-suite",
         "title": "Run complete unit test suite",
-        "attempts": 1,
+        "attempts": 2,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798486224344
+        "nextAttemptAt": 1798489184181
       },
       {
         "id": "production-build",
         "type": "production-build",
         "title": "Verify production frontend build",
-        "attempts": 1,
+        "attempts": 2,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798486226147
+        "nextAttemptAt": 1798489186194
       },
       {
         "id": "local-glb-assets",
         "type": "glb-assets",
         "title": "Generate and validate nine local Jungle Ludo GLBs",
-        "attempts": 1,
+        "attempts": 2,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798486227350
+        "nextAttemptAt": 1798489187489
       },
       {
         "id": "security-policy-tests",
         "type": "security-policy-tests",
         "title": "Verify owner gate and route policy",
-        "attempts": 1,
+        "attempts": 2,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798486228641
+        "nextAttemptAt": 1798489188684
       },
       {
         "id": "offline-queue-tests",
         "type": "offline-queue-tests",
         "title": "Verify offline queue and resume tests",
-        "attempts": 1,
+        "attempts": 2,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798486229754
+        "nextAttemptAt": 1798489189881
       },
       {
         "id": "blueprint-validation-tests",
         "type": "blueprint-validation-tests",
         "title": "Verify local 3D blueprint validation",
-        "attempts": 1,
+        "attempts": 2,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798486231043
+        "nextAttemptAt": 1798489190997
       }
     ],
     "pausedAt": null,
@@ -71,7 +71,7 @@
     "lastError": {
       "taskId": "blueprint-validation-tests",
       "code": "1",
-      "at": "2026-12-28T19:29:31.043Z"
+      "at": "2026-12-28T20:17:50.997Z"
     }
   }
 }
