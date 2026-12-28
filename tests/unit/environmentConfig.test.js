@@ -59,7 +59,7 @@ test("owner access diagnostics expose only presence and coarse length buckets", 
   assert.equal(missing.ownerAccess.accessCodePresent, false);
   assert.equal(missing.ownerAccess.accessCodeLengthBucket, "0");
 
-  const whitespace = inspectEnvironment({ TITAN_ACCESS_CODE: "   \\t  " });
+  const whitespace = inspectEnvironment({ TITAN_ACCESS_CODE: "      " });
   assert.equal(whitespace.ownerAccess.accessCodePresent, false);
   assert.equal(whitespace.ownerAccess.accessCodeLengthBucket, "0");
 
