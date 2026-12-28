@@ -83,3 +83,25 @@ test("rejects unknown task types and persists state atomically", async t => {
   const raw = JSON.parse(await readFile(f.statePath, "utf8"));
   assert.equal(raw.version, 1);
 });
+
+test("auto-starts on boot only when zero-spend and owner code gates are intact", async t => {
+  const f = await fixture(t, { env: { TITAN_ACCESS_CODE: "z".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" } });
+  const state = await f.bot.status();
+  assert.equal(state.status, "running");
+  assert.ok(state.startedAt);
+  assert.equal(state.zeroSpendConfirmed, true);
+  assert.equal(state.providerMicroTasksEnabled, false);
+});
+
+test("restores the pending queue from persisted sprint state after restart", async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-restart-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks: [{ id: "persist-me", type: "test-suite" }] }));
+  const common = { env: { TITAN_ACCESS_CODE: "a".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" }, queuePath, statePath, runner: async () => ({ summary: "ok" }), schedule: () => 1, cancelSchedule: () => {} };
+  const first = createSprintBot(common); await first.init(); await first.nextStep();
+  const second = createSprintBot({ ...common, env: { TITAN_ACCESS_CODE: "a".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "false" } });
+  const restored = await second.init();
+  assert.equal(restored.nextTask.id, "persist-me");
+  assert.equal(restored.completedTasks.length, 1);
+});
