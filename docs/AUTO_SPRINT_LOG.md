@@ -2,13 +2,13 @@
 {
   "startedAt": "2026-12-28T16:29:44.662Z",
   "startMs": 1798475384662,
-  "cycleCount": 1,
+  "cycleCount": 2,
   "maxCycles": 36,
-  "status": "ACTIVE",
+  "status": "STOPPED_FATAL",
   "extensionUsed": false,
   "extensionCycles": 0,
-  "lastProgressAt": null,
-  "lastCommitSha": "fcc84dd458f3b9ebc7c2249367ee8e24a59720f8",
+  "lastProgressAt": "2026-12-28T16:38:46.124Z",
+  "lastCommitSha": "5e324f0553cc097b6c598fbd40a5de1da9d37fbd",
   "lastApkCommitSha": "fcc84dd458f3b9ebc7c2249367ee8e24a59720f8",
   "history": [
     {
@@ -17,6 +17,13 @@
       "failed": 0,
       "partial": 6,
       "durationMs": 6829
+    },
+    {
+      "cycle": 2,
+      "at": "2026-12-28T16:38:47.457Z",
+      "failed": 1,
+      "partial": 7,
+      "durationMs": 7386
     }
   ],
   "remainingPhase1Tasks": [
@@ -26,9 +33,9 @@
     "Nine downloadable Jungle Ludo GLB assets"
   ],
   "phase1Complete": false,
-  "lastCycleAt": "2026-12-28T16:29:50.649Z",
+  "lastCycleAt": "2026-12-28T16:38:46.124Z",
   "lastCycleStatus": "INCOMPLETE",
-  "lastFatalReason": "",
+  "lastFatalReason": "OWNER_GATE_NOT_FAIL_CLOSED",
   "lastIssueAction": "updated #206"
 }
 AUTO_SPRINT_STATE_END -->
@@ -62,3 +69,5 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 | 1 | 2026-12-28T16:27:12.431Z | 8s | STOPPED_FATAL | 16 pass | 5 partial | 1 fail | Hugging Face free quota guard: Health reports quota lock; no generation attempted. |
 
 | 1 | 2026-12-28T16:29:52.012Z | 7s | ACTIVE | 17 pass | 6 partial | 0 fail | none |
+
+| 2 | 2026-12-28T16:38:47.457Z | 7s | STOPPED_FATAL | 19 pass | 7 partial | 1 fail | Render owner gate fail-closed: Unauthenticated read HTTP 429 |
