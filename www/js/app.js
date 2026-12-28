@@ -252,7 +252,8 @@ document.querySelectorAll("[data-jungle-pawn]").forEach(button=>{
       const pawn=await createJunglePawnGlb(kind,selectedQuality);
       await ensureViewer().loadModel(pawn.url);markViewerModelLoaded();
       updateDownloadState(pawn.url,pawn.filename,true);
-      setStatus(kind.toUpperCase()+" PAWN READY · "+pawn.stats.meshes+" MESHES · BASE CENTERED · OFFLINE GLB");
+      updateGameAssetStats(pawn.stats,pawn.filename);
+      setStatus(kind.toUpperCase()+" PAWN READY · "+pawn.stats.meshes+" MESHES · "+pawn.stats.triangles+" TRIANGLES · Y=0 · VALID GLB 2.0");
     }catch(error){setStatus("PAWN GENERATION FAILED: "+error.message,true);}
     finally{button.disabled=false;button.textContent=old;}
   });
