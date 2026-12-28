@@ -61,20 +61,47 @@ let isObjectUrl = false;
 let selectedImageFile = null;
 let imagePreviewUrl = null;
 
-let viewer;
-try {
-  viewer = initViewer(viewerContainer);
-  viewer.available = true;
-} catch (error) {
-  viewer = createViewerFallback(error);
+let viewer=null;
+let viewerInitialized=false;
+function ensureViewer(){
+ if(viewerInitialized)return viewer;
+ viewerInitialized=true;
+ try{
+  viewer=initViewer(viewerContainer);
+  viewer.available=true;
+ }catch(error){
+  viewer=createViewerFallback(error);
   viewerContainer?.classList.add("viewer-unavailable");
-  const placeholder = viewerContainer?.querySelector(".viewer-placeholder");
-  if (placeholder) placeholder.textContent = viewer.reason;
-  if (statusEl) statusEl.textContent = "3D PREVIEW UNAVAILABLE — CHAT AND OTHER WORKSPACES CAN STILL BE USED";
-  console.warn("3D viewer initialization unavailable; continuing without WebGL:", error);
+  const placeholder=viewerContainer?.querySelector(".viewer-placeholder");
+  if(placeholder)placeholder.textContent=viewer.reason;
+  if(statusEl)statusEl.textContent="3D PREVIEW UNAVAILABLE — CHAT AND OTHER WORKSPACES CAN STILL BE USED";
+  console.warn("3D viewer initialization unavailable; continuing without WebGL:",error);
+ }
+ viewerContainer?.addEventListener("webglcontextlost",event=>{
+  event.preventDefault();
+  try{viewer?.dispose?.();}catch{}
+  viewer=createViewerFallback(new Error("WebGL context was lost. Reload the app to restore 3D preview."));
+  viewerContainer.classList.add("viewer-unavailable");
+  const placeholder=viewerContainer.querySelector(".viewer-placeholder");
+  if(placeholder)placeholder.textContent=viewer.reason;
+  updateDownloadState(null,"",false);
+  setStatus("3D PREVIEW PAUSED — LOW MEMORY OR GRAPHICS RESET. RELOAD TO RECOVER.",true);
+ });
+ // Cached 3D preview restoration is deferred until the Studio initializes.
+ return viewer;
 }
-window.titanViewer = viewer;
-
+window.__titanInitViewer=ensureViewer;
+window.titanViewer=new Proxy({},{
+ get(_target,property){
+  if(property==="available")return Boolean(viewer?.available);
+  if(property==="initialized")return viewerInitialized;
+  return (...args)=>{
+   const instance=ensureViewer();
+   const member=instance?.[property];
+   return typeof member==="function"?member.apply(instance,args):member;
+  };
+ }
+});
 function markViewerModelLoaded() {
   viewerContainer?.classList.add("has-model");
 }
@@ -130,7 +157,7 @@ async function restoreCachedModelPreview(){
     const cached=await getAsset(latest.id);
     if(!cached?.blob)return;
     const url=URL.createObjectURL(cached.blob);
-    await viewer.loadModel(url);
+    await ensureViewer().loadModel(url);
     markViewerModelLoaded();
     updateDownloadState(url,cached.name,true);
     setStatus("RESTORED LOCAL 3D PREVIEW: "+cached.name);
@@ -301,7 +328,7 @@ generateBtn?.addEventListener("click", async () => {
       if (genProgressFill) genProgressFill.style.width = "65%";
       if (genProgressText) genProgressText.textContent = "Building a local procedural 3D model (no AI/API call)...";
       const localModel = await createProceduralGlb(prompt, selectedStyle, selectedQuality);
-      await viewer.loadModel(localModel.url);
+      await ensureViewer().loadModel(localModel.url);
       markViewerModelLoaded();
       updateDownloadState(localModel.url, localModel.filename, true);
       if (genProgressFill) genProgressFill.style.width = "100%";
@@ -329,7 +356,7 @@ generateBtn?.addEventListener("click", async () => {
         genProgressText.textContent = "Loading 3D model...";
       }
 
-      await viewer.loadModel(modelUrl);
+      await ensureViewer().loadModel(modelUrl);
       markViewerModelLoaded();
 
       updateDownloadState(
@@ -537,7 +564,7 @@ async function runImageTo3D({
       progressText.textContent = "Loading generated 3D model...";
     }
 
-    await viewer.loadModel(modelUrl);
+    await ensureViewer().loadModel(modelUrl);
       markViewerModelLoaded();
 
     updateDownloadState(
@@ -612,7 +639,7 @@ glbUpload?.addEventListener("change", async (event) => {
   setStatus(`LOADING MODEL: ${file.name}`);
 
   try {
-    await viewer.loadModel(objectUrl, {
+    await ensureViewer().loadModel(objectUrl, {
       onProgress: (progress) => {
         if (Number.isFinite(progress)) setStatus(`LOADING MODEL: ${Math.round(progress * 100)}%`);
       }
@@ -657,7 +684,7 @@ window.addEventListener("ai3d:agent-model-ready", async (event) => {
   try {
     setStatus("AI AGENT: Loading generated 3D model...");
 
-    await viewer.loadModel(modelUrl);
+    await ensureViewer().loadModel(modelUrl);
       markViewerModelLoaded();
 
     updateDownloadState(
