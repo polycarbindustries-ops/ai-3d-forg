@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { hardenPbrScene } from "./materialSafety.js";
+import { validateImageBlueprint } from "./blueprintValidation.js";
 
 export function getImageReliefDimensions(width,height,maxSide=1.35){
   const w=Number(width),h=Number(height),limit=Number(maxSide);
@@ -79,8 +80,8 @@ export async function createImageReliefGlb(file,{maxTextureSide=768}={}){
   const image=await loadImage(file);
   try{
     const sourceWidth=image.width||image.naturalWidth,sourceHeight=image.height||image.naturalHeight;
-    if(!sourceWidth||!sourceHeight)throw new Error("Image dimensions are unavailable.");
-    const scale=Math.min(1,maxTextureSide/Math.max(sourceWidth,sourceHeight));
+    const blueprint=validateImageBlueprint({mimeType:file.type,size:file.size,width:sourceWidth,height:sourceHeight,maxTextureSide});
+    const scale=Math.min(1,blueprint.maxTextureSide/Math.max(sourceWidth,sourceHeight));
     const canvas=document.createElement("canvas");
     canvas.width=Math.max(1,Math.round(sourceWidth*scale));canvas.height=Math.max(1,Math.round(sourceHeight*scale));
     const ctx=canvas.getContext("2d",{willReadFrequently:true});
