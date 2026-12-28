@@ -54,7 +54,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
       - run: npm install --no-audit --no-fund
       - run: node --check scripts/auto-3d-sprint-runner.mjs
       - run: npm run test:ci

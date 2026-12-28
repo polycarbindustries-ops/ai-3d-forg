@@ -2,7 +2,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {join,basename,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
-const owner='polycarbindustries-ops',repo='ai-3d-forg',logBranch='automation/auto-3d-sprint-log',logPath='docs/AUTO_SPRINT_LOG.md';
+const owner='polycarbindustries-ops',repo='ai-3d-forg',logBranchName='automation/auto-3d-sprint-log',logPath='docs/AUTO_SPRINT_LOG.md';
 const required=['lion','snake','monkey','turtle','fox','rat','jungle_tree','wooden_dice','pedestal'];
 const relevant=[/^www\/js\/app\.js$/,/^www\/js\/procedural\//,/^server\/server\.js$/,/^index\.html$/,/^package(?:-lock)?\.json$/,/^tests\/.*(?:3d|glb|jungle|imageRelief)/i,/^(?:assets|public|www|models)\/.*\.glb$/i];
 const iso=()=>new Date().toISOString(),short=(v,n=220)=>String(v||'').replace(/[\r\n\t]+/g,' ').slice(0,n),wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -65,13 +65,13 @@ function parseState(s){const m=s.match(/<!-- AUTO_SPRINT_STATE_BEGIN\s*([\s\S]*?
 function putState(s,x){const b='<!-- AUTO_SPRINT_STATE_BEGIN\n'+JSON.stringify(x,null,2)+'\nAUTO_SPRINT_STATE_END -->';return/<!-- AUTO_SPRINT_STATE_BEGIN[\s\S]*?AUTO_SPRINT_STATE_END -->/.test(s)?s.replace(/<!-- AUTO_SPRINT_STATE_BEGIN[\s\S]*?AUTO_SPRINT_STATE_END -->/,b):b+'\n\n'+s;}
 async function api(url,token,opt={}){const r=await fetch(url,{...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})},signal:AbortSignal.timeout(20000)}),b=await r.json().catch(()=>({}));if(!r.ok)throw Error('GitHub API '+r.status+': '+short(b.message));return b;}
 async function changed(base,head,token){if(!base||!head||base===head)return[];try{const x=await api('https://api.github.com/repos/'+owner+'/'+repo+'/compare/'+base+'...'+head,token);return(x.files||[]).map(f=>f.filename).filter(p=>relevant.some(r=>r.test(p)));}catch{return[];}}
-async function logBranch(token,sha){
- const base='https://api.github.com/repos/'+owner+'/'+repo,refUrl=base+'/git/ref/heads/'+logBranch;let ref;
- try{ref=await api(refUrl,token)}catch(e){if(!String(e.message).includes('404'))throw e;await api(base+'/git/refs',token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+logBranch,sha})});ref=await api(refUrl,token);}
- let file=null;try{file=await api(base+'/contents/'+logPath+'?ref='+encodeURIComponent(logBranch),token)}catch(e){if(!String(e.message).includes('404'))throw e;}
+async function getLogBranch(token,sha){
+ const base='https://api.github.com/repos/'+owner+'/'+repo,refUrl=base+'/git/ref/heads/'+logBranchName;let ref;
+ try{ref=await api(refUrl,token)}catch(e){if(!String(e.message).includes('404'))throw e;await api(base+'/git/refs',token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+logBranchName,sha})});ref=await api(refUrl,token);}
+ let file=null;try{file=await api(base+'/contents/'+logPath+'?ref='+encodeURIComponent(logBranchName),token)}catch(e){if(!String(e.message).includes('404'))throw e;}
  return{content:file?.content?Buffer.from(file.content,'base64').toString('utf8'):'# TITAN 3D Autonomous Sprint Log\n',sha:file?.sha||null};
 }
-async function saveLog(token,sha,md){const base='https://api.github.com/repos/'+owner+'/'+repo,x=await logBranch(token,sha),body={message:'chore: append TITAN 3D sprint cycle log',content:Buffer.from(md,'utf8').toString('base64'),branch:logBranch};if(x.sha)body.sha=x.sha;await api(base+'/contents/'+logPath,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}
+async function saveLog(token,sha,md){const base='https://api.github.com/repos/'+owner+'/'+repo,x=await getLogBranch(token,sha),body={message:'chore: append TITAN 3D sprint cycle log',content:Buffer.from(md,'utf8').toString('base64'),branch:logBranchName};if(x.sha)body.sha=x.sha;await api(base+'/contents/'+logPath,token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}
 async function issue(token,checks,state){
  const outstanding=checks.filter(c=>c.status!=='PASS'),title='[AUTO 3D SPRINT] Phase 1 checks need attention',base='https://api.github.com/repos/'+owner+'/'+repo;
  const body=['Automated 3D Sprint monitor outstanding checks.','- Sprint: '+state.status,'- Cycle: '+state.cycleCount,'- Started: '+state.startedAt,'- Commit: '+(process.env.GITHUB_SHA||'unknown'),' - Run: '+(process.env.GITHUB_RUN_URL||'unknown'),'','## Outstanding',...outstanding.map(c=>'- **'+c.status+'** '+c.name+': '+c.detail),'','No provider/GPU generation calls; no owner secret read; no paid billing or settings changes.'].join('\n');
@@ -86,7 +86,7 @@ async function main(){
  if(!state||restart)state={startedAt:iso(),startMs:Date.now(),cycleCount:0,maxCycles:36,status:'ACTIVE',extensionUsed:false,extensionCycles:0,lastProgressAt:null,lastCommitSha:sha,lastApkCommitSha:sha,history:[]};
  const terminal=['COMPLETED','STOPPED_FATAL','STOPPED_EXTENSION_LIMIT','STOPPED_NO_ACTIVE_PROGRESS'];
  if(terminal.includes(state.status)&&!restart){
-  if(process.env.GITHUB_OUTPUT){const fs=await import('node:fs/promises');await fs.appendFile(process.env.GITHUB_OUTPUT,'build_apk=false\\n');await fs.appendFile(process.env.GITHUB_OUTPUT,'sprint_status='+state.status+'\\n');await fs.appendFile(process.env.GITHUB_OUTPUT,'cycle='+state.cycleCount+'\\n');}
+  if(process.env.GITHUB_OUTPUT){const fs=await import('node:fs/promises');await fs.appendFile(process.env.GITHUB_OUTPUT,'build_apk=false\n');await fs.appendFile(process.env.GITHUB_OUTPUT,'sprint_status='+state.status+'\n');await fs.appendFile(process.env.GITHUB_OUTPUT,'cycle='+state.cycleCount+'\n');}
   console.log('Sprint already stopped: '+state.status+'. No cycle executed. Set workflow_dispatch input restart=true to begin a new 12-hour window.');
   return;
  }
