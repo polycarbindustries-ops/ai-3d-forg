@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { hardenPbrScene } from "./materialSafety.js";
+import { parseTextBlueprint } from "./blueprintValidation.js";
 
 const SHAPES = [
   { id: "vehicle", words: ["car", "truck", "vehicle", "bus", "van", "tractor"] },
@@ -30,9 +31,11 @@ function makeMaterial(style, color, quality) {
 }
 
 export async function createProceduralGlb(prompt, style = "Realistic", quality = "Standard") {
-  const text = typeof prompt === "string" ? prompt.trim().slice(0, 300) : "";
-  if (!text) throw new Error("Enter a prompt before creating a model.");
-  const shape = classifyProceduralPrompt(text);
+  const blueprint = parseTextBlueprint({ schemaVersion: 1, mode: "text", prompt: typeof prompt === "string" ? prompt.trim().slice(0, 300) : "", shape: classifyProceduralPrompt(prompt), style, quality });
+  const text = blueprint.prompt;
+  style = blueprint.style;
+  quality = blueprint.quality;
+  const shape = blueprint.shape;
   const palette = style === "Cartoon"
     ? [0x16a6ff, 0xffb52e, 0x31c48d, 0xff6688]
     : style === "Low Poly"

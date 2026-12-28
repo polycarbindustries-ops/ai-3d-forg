@@ -24,3 +24,19 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 |---:|---|---:|---|---:|---:|---:|---|
 | 0 | Awaiting first workflow run | — | NOT STARTED | — | — | — | — |
 
+
+## Verified engineering work — 2026-12-28
+
+- PR #212 (PBR export hardening) merged to `main`; merge commit: `4862ddaa0707bd9e190797aff9b3ef7cd5e2e062`.
+- PR #212 head: `bb7ee3535b6fbbd0c6ca16642fd9e641e35a28d4`; Full Regression Tasks 174–194 run #1213: SUCCESS; TITAN V50 Verification run #599: SUCCESS. All 11 PR check-runs completed successfully.
+- Milestone C branch: `feat/offline-queue-resume-hardening`.
+- Added `www/js/offline3DResume.js`: coalesced online, visible-tab and Capacitor app-resume triggers; bounded exponential retry with optional jitter; disposable listeners.
+- Added localStorage serialization fallback for queued image Blob records when IndexedDB is unavailable; queue listing, retry metadata updates and removal now include fallback records. Browser storage quota may still reject large base64 payloads; errors remain visible rather than silently dropping the job.
+- Wired app queue resume through the coordinator. Existing local Image-to-3D relief generation continues through the local GLTFExporter path; it remains a 2.5D standee fallback, not neural full 3D.
+- Added tests: `tests/unit/offline3DResume.test.js` and `tests/unit/offline3DQueuePersistence.test.js`. Test totals are intentionally pending CI; no test pass count is claimed here.
+- Changes on this branch: `63048d6`, `37ffd88`, `9d2b5c2`, `65f6464`, `f1c38ce` (module, tests, app wiring, IndexedDB/localStorage fallback, persistence tests).
+- No Jungle Ludo repository changes. No paid provider calls, billing, owner-code edits, zero-spend flag edits, Light Theme edits, or PR #198/#199 changes.
+
+- Milestone B local validation slice also added on this PR branch: `www/js/procedural/blueprintValidation.js` validates bounded text blueprints and image decode budgets before local geometry/export. Text-to-3D remains a deterministic local shape registry; no LLM or external free-tier provider is called because free API credentials/quota are not verified.
+- Added `tests/unit/blueprintValidation.test.js` for malformed JSON, unsupported fields, shape/style/schema constraints, MIME/size/dimension limits and no-provider-call metadata. CI for the final PR head is pending.
+- Additional commits: `975928d`, `6c8425d`, `e13b5e1`, `1936870`, `bdc4f14`, `335ce37`, `2325536`.

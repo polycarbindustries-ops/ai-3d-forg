@@ -6,7 +6,8 @@ import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
 import { createJunglePawnGlb } from "./procedural/jungleLudoPawns.js";
 import { createImageReliefGlb } from "./procedural/imageReliefGlb.js";
-import {putAsset,listAssets,getAsset,enqueue3DJob,listQueued3DJobs,updateQueued3DJob,removeQueued3DJob,queueRetryDelayMs} from "./localFirstStore.js";
+import {putAsset,listAssets,getAsset,enqueue3DJob,listQueued3DJobs,updateQueued3DJob,removeQueued3DJob} from "./localFirstStore.js";
+import {create3DResumeCoordinator,queueRetryDelayMs as scheduledRetryDelayMs} from "./offline3DResume.js";
 
 // Live Render Backend
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
@@ -554,18 +555,15 @@ async function resumeQueued3DJobs(source="resume"){
         setStatus("OFFLINE 3D JOB RESTORED · "+model.filename+" · VALID GLB 2.0");
       }catch(error){
         const attempts=Math.min(10,(Number(job.attempts)||0)+1);
-        await updateQueued3DJob(job.id,{attempts,nextAttemptAt:Date.now()+queueRetryDelayMs(attempts)});
+        await updateQueued3DJob(job.id,{attempts,nextAttemptAt:Date.now()+scheduledRetryDelayMs(attempts,{jitter:0.15})});
         console.warn("Queued local 3D job will retry:",error.message);
       }
     }
   }catch(error){console.warn("Offline 3D queue scan skipped:",error.message);}
   finally{queueResumeRunning=false;}
 }
-function schedule3DQueueResume(source){void resumeQueued3DJobs(source);}
-window.addEventListener("online",()=>schedule3DQueueResume("online"));
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")schedule3DQueueResume("visible");});
-window.Capacitor?.Plugins?.App?.addListener?.("appStateChange",state=>{if(state?.isActive)schedule3DQueueResume("capacitor-resume");}).catch?.(()=>{});
-setTimeout(()=>schedule3DQueueResume("startup"),1200);
+const queueResumeCoordinator=create3DResumeCoordinator({windowTarget:window,documentTarget:document,capacitorApp:window.Capacitor?.Plugins?.App,onResume:resumeQueued3DJobs,startupDelayMs:1200});
+
 
 async function runLocalImageRelief(file=selectedImageFile,progressText=imageProgressText,progressFill=imageProgressFill){
   if(!file)throw new Error("Select an image first.");
