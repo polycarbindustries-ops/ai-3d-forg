@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 
-export function getImageReliefDimensions(width,height,maxSide=1.5){
+export function getImageReliefDimensions(width,height,maxSide=1.35){
   const w=Number(width),h=Number(height),limit=Number(maxSide);
   if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)throw new Error("Image dimensions must be positive.");
   if(!Number.isFinite(limit)||limit<=0)throw new Error("Maximum image side must be positive.");

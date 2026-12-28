@@ -46,5 +46,7 @@ test("game asset normalization centers X/Z, grounds Y and clamps height to mobil
 test("normalization rejects empty or flat assets",()=>{
   assert.throws(()=>normalizeGameAsset(new THREE.Group()),/empty/);
   const flat=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial());
+  flat.rotation.x=-Math.PI/2;
+  flat.updateMatrixWorld(true);
   assert.throws(()=>normalizeGameAsset(flat),/no measurable height/);
 });
