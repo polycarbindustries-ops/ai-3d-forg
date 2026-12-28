@@ -381,8 +381,10 @@ generateBtn?.addEventListener("click", async () => {
       error?.code === "ACCESS_CODE_NOT_CONFIGURED" ||
       /owner access code is not configured/i.test(error?.message || "");
     const displayError = needsOwnerSetup
-      ? "Server setup required: In Render → Environment, add TITAN_ACCESS_CODE (minimum 16 characters), save and redeploy. Then open AI Chat → Private owner access code, save the same code on this device, and retry. Never put this secret in frontend source or GitHub."
-      : error.message || "An unexpected generation error occurred.";
+      ? "Owner access is not configured. Set TITAN_ACCESS_CODE in Render Environment (minimum 16 characters), save and redeploy, then open AI Chat → Private owner access code and save the same code on this device. Never put this secret in frontend source or GitHub."
+      : /access code is missing or incorrect/i.test(error?.message || "")
+        ? "Access code is missing or incorrect. Open AI Chat → Private owner access code and save the same TITAN_ACCESS_CODE configured in Render, then retry. Access remains locked until valid."
+        : error.message || "An unexpected generation error occurred.";
 
     genProgressWrap?.classList.add("is-error");
     if (genProgressFill) genProgressFill.style.width = "100%";
@@ -580,13 +582,16 @@ async function runImageTo3D({
 
   } catch (error) {
     console.error(`${label} Image-to-3D error:`, error);
-
-    if (progressText) {
-      progressText.textContent = error.message;
-    }
-
-    setStatus(`IMAGE-TO-3D ERROR: ${error.message}`, true);
-
+    const message = String(error?.message || "An unexpected generation error occurred.");
+    const needsOwnerAccess = /access code is missing or incorrect|owner access code is not configured|access_code_(?:missing|invalid|not_configured)/i.test(message + " " + String(error?.code || ""));
+    const displayError = needsOwnerAccess
+      ? "Access code is missing or incorrect. Open AI Chat → Private owner access code and save the same TITAN_ACCESS_CODE configured in Render. If the server code is not configured, set it in Render Environment and redeploy. Access remains locked until valid."
+      : message;
+    progressWrap?.classList.add("hidden");
+    progressWrap?.classList.remove("is-error");
+    if (progressFill) progressFill.style.width = "0%";
+    if (progressText) progressText.textContent = "Generation stopped.";
+    setStatus(`IMAGE-TO-3D ERROR: ${displayError}`, true);
   } finally {
     setImageButtonsDisabled(!selectedImageFile);
   }
