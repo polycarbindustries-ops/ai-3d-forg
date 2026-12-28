@@ -403,6 +403,20 @@ generateBtn?.addEventListener("click", async () => {
     const needsOwnerSetup =
       error?.code === "ACCESS_CODE_NOT_CONFIGURED" ||
       /owner access code is not configured/i.test(error?.message || "");
+    const ownerAuthFailure = needsOwnerSetup || /access code is missing or incorrect|access_code_(?:missing|invalid|not_configured)/i.test(String(error?.message||"")+" "+String(error?.code||""));
+    const localTextFallbackAllowed = !ownerAuthFailure && /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(String(error?.message||"")+" "+String(error?.code||""));
+    if(localTextFallbackAllowed){
+      try{
+        if(genProgressText)genProgressText.textContent="Cloud generation unavailable; building local procedural template (no API call)…";
+        const localModel=await createProceduralGlb(prompt,selectedStyle,selectedQuality);
+        await ensureViewer().loadModel(localModel.url);markViewerModelLoaded();
+        updateDownloadState(localModel.url,localModel.filename,true);
+        if(genProgressFill)genProgressFill.style.width="100%";
+        if(genProgressText)genProgressText.textContent="Offline procedural template ready · "+localModel.shape;
+        setStatus("OFFLINE PROCEDURAL MODEL READY — TEMPLATE GEOMETRY, NOT AI-GENERATED");
+        return;
+      }catch(localError){console.warn("Offline text fallback failed:",localError);}
+    }
     const displayError = needsOwnerSetup
       ? "Owner access is not configured. Set TITAN_ACCESS_CODE in Render Environment (minimum 16 characters), save and redeploy, then open AI Chat → Private owner access code and save the same code on this device. Never put this secret in frontend source or GitHub."
       : /access code is missing or incorrect/i.test(error?.message || "")
