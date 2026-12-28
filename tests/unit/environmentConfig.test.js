@@ -54,6 +54,31 @@ test("HF environment quota claims are not reported as independently verified", (
 });
 
 
+test("owner access diagnostics expose only presence and coarse length buckets", () => {
+  const missing = inspectEnvironment({});
+  assert.equal(missing.ownerAccess.accessCodePresent, false);
+  assert.equal(missing.ownerAccess.accessCodeLengthBucket, "0");
+
+  const whitespace = inspectEnvironment({ TITAN_ACCESS_CODE: "      " });
+  assert.equal(whitespace.ownerAccess.accessCodePresent, false);
+  assert.equal(whitespace.ownerAccess.accessCodeLengthBucket, "0");
+
+  const short = inspectEnvironment({ TITAN_ACCESS_CODE: "123456789012345" });
+  assert.equal(short.ownerAccess.accessCodePresent, true);
+  assert.equal(short.ownerAccess.accessCodeLengthBucket, "1-15");
+  assert.equal(short.ownerAccess.configured, false);
+
+  const valid = inspectEnvironment({ TITAN_ACCESS_CODE: "0123456789abcdef" });
+  assert.equal(valid.ownerAccess.accessCodePresent, true);
+  assert.equal(valid.ownerAccess.accessCodeLengthBucket, "16+");
+  assert.equal(valid.ownerAccess.configured, true);
+
+  for (const result of [missing, whitespace, short, valid]) {
+    assert.equal(JSON.stringify(result).includes("0123456789abcdef"), false);
+    assert.equal(JSON.stringify(result).includes("123456789012345"), false);
+  }
+});
+
 test("owner access diagnostics report only configuration state, never the secret", () => {
   const missing = inspectEnvironment({ TITAN_ACCESS_CODE: "short" });
   assert.equal(missing.ownerAccess.configured, false);

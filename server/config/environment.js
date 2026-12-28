@@ -18,9 +18,15 @@ export function inspectEnvironment(env = process.env) {
   const cloudflareReady =
     isPresent(env, "CLOUDFLARE_API_TOKEN") &&
     isPresent(env, "CLOUDFLARE_ACCOUNT_ID");
+  // Report only a coarse length bucket. Never return or log the owner secret.
   const ownerAccessCodeLength = typeof env.TITAN_ACCESS_CODE === "string"
     ? env.TITAN_ACCESS_CODE.trim().length
     : 0;
+  const accessCodeLengthBucket = ownerAccessCodeLength === 0
+    ? "0"
+    : ownerAccessCodeLength < 16
+      ? "1-15"
+      : "16+";
 
   const providers = {
     gemini: { configured: isPresent(env, "GEMINI_API_KEY"), enabled: false },
@@ -50,6 +56,8 @@ export function inspectEnvironment(env = process.env) {
   return {
     status: "configuration-inspected",
     ownerAccess: {
+      accessCodePresent: ownerAccessCodeLength > 0,
+      accessCodeLengthBucket,
       configured: ownerAccessCodeLength >= 16,
       minimumLength: 16,
       note: ownerAccessCodeLength >= 16
