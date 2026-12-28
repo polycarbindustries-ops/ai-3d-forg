@@ -236,7 +236,7 @@ if(main){
     const relevantCorrections=selectRelevantCorrections(value,await listCorrections(),3);
     const memoryContext=buildMemoryContext(relevantCorrections);
     const requestMessages=conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —")).map(m=>({role:m.role,content:m.content}));
-    if(memoryContext){const lastUser=requestMessages.findLastIndex(message=>message.role==="user");if(lastUser>=0)requestMessages[lastUser].content+="\n\n"+memoryContext;}
+    if(memoryContext){let lastUser=-1;for(let i=requestMessages.length-1;i>=0;i--){if(requestMessages[i].role==="user"){lastUser=i;break;}}if(lastUser>=0)requestMessages[lastUser].content+="\n\n"+memoryContext;}
     const queuedRequest=createQueuedChat(conversationId,requestMessages);
     let queuedStored=false,queuedPosition=0,queuedStorage="";
     if(settings.saveHistory&&!localRoute.handled){
