@@ -111,7 +111,7 @@ test("emergency stop blocks boot auto-start and manual start", async t => {
   t.after(() => rm(dir, { recursive: true, force: true }));
   const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
   await writeFile(queuePath, JSON.stringify({ tasks: [{ id: "safe", type: "test-suite" }] }));
-  const bot = createSprintBot({ env: { TITAN_ACCESS_CODE: "b".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" }, canStart: () => false, queuePath, statePath, runner: async () => ({ summary: "ok" }), schedule: () => 1, cancelSchedule: () => {} });
+  const bot = createSprintBot({ env: { TITAN_ACCESS_CODE: "b".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" }, checkpointUrl: null, canStart: () => false, queuePath, statePath, runner: async () => ({ summary: "ok" }), schedule: () => 1, cancelSchedule: () => {} });
   const state = await bot.init();
   assert.equal(state.status, "stopped");
   await assert.rejects(() => bot.start(), /Emergency Stop/);
@@ -163,7 +163,7 @@ test("exports a schema-versioned checkpoint without owner secrets", async t => {
 test("rejects malformed remote checkpoint task types and status", async t => {
   const f = await fixture(t, {
     checkpointUrl: "https://raw.githubusercontent.com/example/checkpoint.json",
-    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ schemaVersion: 1, checkpoint: { version: 1, status: "running", updatedAt: new Date(1_900_000_000_000).toISOString(), pendingTasks: [{ id: "bad", type: "arbitrary-shell" }] } }) }),
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ schemaVersion: 1, checkpoint: { version: 1, status: "invalid-status", updatedAt: new Date(1_900_000_000_000).toISOString(), pendingTasks: [{ id: "bad", type: "arbitrary-shell" }] } }) }),
     env: { TITAN_ACCESS_CODE: "r".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "false" }
   });
   const status = await f.bot.status();
