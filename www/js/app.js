@@ -4,6 +4,7 @@ import { apiFetch } from "./apiClient.js";
 import { initViewer } from "./viewer/scene.js";
 import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
+import { createJunglePawnGlb } from "./procedural/jungleLudoPawns.js";
 import {putAsset,listAssets,getAsset} from "./localFirstStore.js";
 
 // Live Render Backend
@@ -23,6 +24,7 @@ const btnVideoTo3D = document.getElementById("btnVideoTo3D");
 
 const textTo3DPanel = document.getElementById("textTo3DPanel");
 const imageTo3DPanel = document.getElementById("imageTo3DPanel");
+const videoTo3DPanel = document.getElementById("videoTo3DPanel");
 
 // Text-to-3D elements
 const promptInput = document.getElementById("promptInput");
@@ -187,6 +189,7 @@ btnTextTo3D?.addEventListener("click", () => {
 
   textTo3DPanel?.classList.remove("hidden");
   imageTo3DPanel?.classList.add("hidden");
+  videoTo3DPanel?.classList.add("hidden");
 
   setStatus("TEXT-TO-3D STUDIO READY");
 });
@@ -196,6 +199,7 @@ btnImageTo3D?.addEventListener("click", () => {
 
   textTo3DPanel?.classList.add("hidden");
   imageTo3DPanel?.classList.remove("hidden");
+  videoTo3DPanel?.classList.add("hidden");
 
   setStatus("IMAGE-TO-3D STUDIO READY");
 });
@@ -205,8 +209,9 @@ btnVideoTo3D?.addEventListener("click", () => {
 
   textTo3DPanel?.classList.add("hidden");
   imageTo3DPanel?.classList.add("hidden");
+  videoTo3DPanel?.classList.remove("hidden");
 
-  setStatus("VIDEO-TO-3D COMING SOON");
+  setStatus("VIDEO FRAME BRIDGE READY — LOCAL EXTRACTION");
 });
 
 // Text prompt character count
@@ -214,6 +219,22 @@ promptInput?.addEventListener("input", () => {
   if (charCount) {
     charCount.textContent = `${promptInput.value.length} / 300`;
   }
+});
+
+
+document.querySelectorAll("[data-jungle-pawn]").forEach(button=>{
+  button.addEventListener("click",async()=>{
+    const kind=button.dataset.junglePawn;
+    const old=button.textContent;button.disabled=true;button.textContent="Building…";
+    try{
+      setStatus("BUILDING "+kind.toUpperCase()+" GAME PAWN LOCALLY — NO API CALL");
+      const pawn=await createJunglePawnGlb(kind,selectedQuality);
+      await ensureViewer().loadModel(pawn.url);markViewerModelLoaded();
+      updateDownloadState(pawn.url,pawn.filename,true);
+      setStatus(kind.toUpperCase()+" PAWN READY · "+pawn.stats.meshes+" MESHES · BASE CENTERED · OFFLINE GLB");
+    }catch(error){setStatus("PAWN GENERATION FAILED: "+error.message,true);}
+    finally{button.disabled=false;button.textContent=old;}
+  });
 });
 
 // Quick prompts
@@ -596,6 +617,67 @@ async function runImageTo3D({
     setImageButtonsDisabled(!selectedImageFile);
   }
 }
+
+
+const videoUpload=document.getElementById("videoUpload");
+const videoGenerateBtn=document.getElementById("videoGenerateBtn");
+const videoFileStatus=document.getElementById("videoFileStatus");
+const videoProgressWrap=document.getElementById("videoProgressWrap");
+const videoProgressFill=document.getElementById("videoProgressFill");
+const videoProgressText=document.getElementById("videoProgressText");
+let selectedVideoFile=null;
+videoUpload?.addEventListener("change",()=>{
+  selectedVideoFile=videoUpload.files?.[0]||null;
+  const valid=selectedVideoFile&&selectedVideoFile.size>0&&selectedVideoFile.size<=80*1024*1024;
+  videoGenerateBtn.disabled=!valid;
+  videoFileStatus.textContent=!selectedVideoFile?"No video selected.":valid?selectedVideoFile.name+" · "+(selectedVideoFile.size/1048576).toFixed(1)+" MB":"Video must be smaller than 80 MB.";
+});
+function waitForMedia(target,event,timeout=15000){
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{cleanup();reject(new Error("Video processing timed out."));},timeout);
+    const cleanup=()=>{clearTimeout(timer);target.removeEventListener("loadedmetadata",loaded);target.removeEventListener("seeked",loaded);target.removeEventListener("error",failed);};
+    const loaded=()=>{cleanup();resolve();};const failed=()=>{cleanup();reject(new Error("Video could not be decoded on this device."));};
+    target.addEventListener(event,loaded,{once:true});target.addEventListener("error",failed,{once:true});
+  });
+}
+async function extractBestVideoFrame(file){
+  const source=URL.createObjectURL(file),video=document.createElement("video");
+  video.muted=true;video.playsInline=true;video.preload="metadata";video.src=source;
+  try{
+    await waitForMedia(video,"loadedmetadata");
+    if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Video duration is unavailable.");
+    const width=Math.min(768,video.videoWidth||768),height=Math.max(1,Math.round(width*(video.videoHeight||1)/(video.videoWidth||1)));
+    const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Frame canvas is unavailable.");
+    const samples=[.2,.5,.8].map(r=>Math.max(0,Math.min(video.duration-.05,video.duration*r)));
+    let best=null;
+    for(let i=0;i<samples.length;i++){
+      const seeked=waitForMedia(video,"seeked");video.currentTime=samples[i];await seeked;
+      ctx.drawImage(video,0,0,width,height);
+      const pixels=ctx.getImageData(0,0,width,height).data;let sum=0,sum2=0,count=0;
+      for(let p=0;p<pixels.length;p+=16){const l=.2126*pixels[p]+.7152*pixels[p+1]+.0722*pixels[p+2];sum+=l;sum2+=l*l;count++;}
+      const variance=sum2/count-(sum/count)**2;
+      if(!best||variance>best.score)best={score:variance,time:samples[i],data:await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Frame extraction failed.")),"image/jpeg",.9))};
+      videoProgressFill.style.width=((i+1)/samples.length*35).toFixed(0)+"%";
+      videoProgressText.textContent="Extracting frame "+(i+1)+" of "+samples.length+"…";
+    }
+    return new File([best.data],file.name.replace(/\.[^.]+$/,"")+"-best-frame.jpg",{type:"image/jpeg"});
+  }finally{URL.revokeObjectURL(source);video.removeAttribute("src");video.load();}
+}
+videoGenerateBtn?.addEventListener("click",async()=>{
+  if(!selectedVideoFile)return;
+  videoGenerateBtn.disabled=true;currentModelUrl=null;videoProgressWrap.classList.remove("hidden");
+  videoProgressFill.style.width="5%";videoProgressText.textContent="Uploading video locally for frame extraction…";
+  try{
+    const frame=await extractBestVideoFrame(selectedVideoFile);
+    selectedImageFile=frame;
+    videoProgressText.textContent="Best frame selected. Starting Image-to-3D generation…";
+    videoProgressFill.style.width="40%";
+    await runImageTo3D({endpoint:"/api/image-to-3d-textured",label:"VIDEO FRAME TEXTURED",suffix:"-video-frame",progressWrap:videoProgressWrap,progressFill:videoProgressFill,progressText:videoProgressText});
+    if(currentModelUrl)videoProgressText.textContent="Ready to download · generated from one extracted frame. Multi-view reconstruction is not claimed.";
+  }catch(error){videoProgressText.textContent="Stopped: "+error.message;videoProgressWrap.classList.add("is-error");setStatus("VIDEO FRAME PIPELINE ERROR: "+error.message,true);}
+  finally{videoGenerateBtn.disabled=!selectedVideoFile;}
+});
 
 // Existing White-Mesh Shape Generation
 imageGenerateBtn?.addEventListener("click", () => {

@@ -50,7 +50,7 @@
       <section class="mode-actions hidden">
         <button id="btnTextTo3D" class="mode-btn active" type="button">TEXT TO 3D</button>
         <button id="btnImageTo3D" class="mode-btn" type="button">IMAGE TO 3D</button>
-        <button id="btnVideoTo3D" class="mode-btn" type="button" disabled>VIDEO TO 3D</button>
+        <button id="btnVideoTo3D" class="mode-btn" type="button">VIDEO TO 3D</button>
       </section>
       <section id="textTo3DPanel" class="card studio-panel hidden">
         <div class="panel-header"><h3>Text-to-3D Studio</h3><span class="chip-info">Preview</span></div>
@@ -62,6 +62,7 @@
           <button type="button" class="pill-btn" data-prompt="Low poly medieval castle tower">Castle</button>
           <button type="button" class="pill-btn" data-prompt="Futuristic neon sports car">Sci-Fi Car</button>
         </div></div>
+        <div class="control-group"><span class="field-label">Jungle Ludo Pawn Presets</span><div class="quick-prompts"><button type="button" class="pill-btn" data-jungle-pawn="lion">Lion</button><button type="button" class="pill-btn" data-jungle-pawn="snake">Snake</button><button type="button" class="pill-btn" data-jungle-pawn="monkey">Monkey</button><button type="button" class="pill-btn" data-jungle-pawn="turtle">Turtle</button><button type="button" class="pill-btn" data-jungle-pawn="fox">Fox</button><button type="button" class="pill-btn" data-jungle-pawn="rat">Rat</button></div></div>
         <div class="control-group"><span class="field-label">Style</span><div id="styleSelector" class="option-grid">
           <button type="button" class="option-btn active" data-style="Realistic">Realistic</button><button type="button" class="option-btn" data-style="Cartoon">Cartoon</button><button type="button" class="option-btn" data-style="Low Poly">Low Poly</button><button type="button" class="option-btn" data-style="Fantasy">Fantasy</button>
         </div></div>
@@ -83,6 +84,7 @@
         <button id="texturedGenerateBtn" class="primary-action-btn" type="button" disabled>GENERATE TEXTURED 3D</button>
         <div id="texturedProgressWrap" class="progress-wrap hidden"><div class="progress-bar"><div id="texturedProgressFill" class="progress-fill"></div></div><p id="texturedProgressText" class="progress-text">Preparing textured model...</p></div>
       </section>
+      <section id="videoTo3DPanel" class="card studio-panel hidden"><div class="panel-header"><h3>Video-to-3D Frame Bridge</h3><span class="chip-info">Best-frame extraction</span></div><p class="status-text">Extracts up to three sampled frames locally, selects the clearest frame, then sends that image through the existing Image-to-3D pipeline. This is single-image reconstruction, not true multi-view video reconstruction.</p><label class="file-upload-label" for="videoUpload"><input id="videoUpload" type="file" accept="video/mp4,video/webm,video/quicktime" /><span>Select short video</span></label><p id="videoFileStatus" class="status-text" aria-live="polite">No video selected.</p><button id="videoGenerateBtn" class="primary-action-btn" type="button" disabled>EXTRACT FRAME & GENERATE GLB</button><div id="videoProgressWrap" class="progress-wrap hidden"><div class="progress-bar"><div id="videoProgressFill" class="progress-fill"></div></div><p id="videoProgressText" class="progress-text">Waiting for video...</p></div></section>
       <section class="card upload-card hidden"><h3>UPLOAD YOUR 3D MODEL</h3><label class="file-upload-label" for="glbUpload"><input type="file" id="glbUpload" accept=".glb,.gltf" /></label></section>
       <section class="viewer-section hidden"><div id="viewer" class="viewer-box"><div class="viewer-placeholder" aria-live="polite">Your 3D model preview will appear here</div></div><div class="viewer-footer"><p id="status" class="status-text">3D ENGINE READY</p><button id="downloadBtn" class="download-btn" type="button" disabled>Download GLB</button></div></section>
     </main>
