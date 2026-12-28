@@ -6,7 +6,8 @@ const state = {
   failedChecks: [],
   lastRunUrl: null,
   lastDispatchAt: 0,
-  watchdogStartedAt: new Date().toISOString()
+  watchdogStartedAt: new Date().toISOString(),
+  cloudHandoff: null
 };
 let watchdogStarted = false;
 
@@ -25,7 +26,8 @@ export function getSprintRelayStatus() {
     lastDispatchAt: state.lastDispatchAt ? new Date(state.lastDispatchAt).toISOString() : null,
     watchdogStartedAt: state.watchdogStartedAt,
     dispatchConfigured: Boolean(process.env.GITHUB_DISPATCH_TOKEN),
-    heartbeatConfigured: Boolean(process.env.TITAN_RELAY_SECRET)
+    heartbeatConfigured: Boolean(process.env.TITAN_RELAY_SECRET),
+    cloudHandoff: state.cloudHandoff ? { ...state.cloudHandoff } : null
   };
 }
 
