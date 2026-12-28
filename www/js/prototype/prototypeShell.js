@@ -69,6 +69,7 @@ if(main){
     const completed=Array.isArray(data.completedTasks)?data.completedTasks:[];
     document.getElementById("titanSprintStatus").textContent="Status: "+String(data.status||"unknown")+" · "+(data.workerMode||"worker unavailable");
     if(data.status==="completed"){try{localStorage.removeItem(sprintIntentKey);}catch{}}
+    if(data.status==="completed"){try{localStorage.removeItem(sprintIntentKey);}catch{}}
     document.getElementById("titanSprintBadge").textContent=String(data.status||"unknown").toUpperCase();
     document.getElementById("titanSprintProgressFill").style.width=(elapsed/720*100)+"%";
     document.getElementById("titanSprintElapsed").textContent=elapsed+" min / 720 min · Started: "+(data.startedAt||"not started");
