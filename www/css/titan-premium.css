@@ -61,3 +61,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .hidden,[hidden]{display:none!important;pointer-events:none!important;visibility:hidden!important}
 #titanStaticRouteFallback{position:relative;z-index:1;pointer-events:auto;touch-action:pan-y}
 #titanStaticRouteFallback button,#titanStaticRouteFallback input{pointer-events:auto;touch-action:manipulation}
+
+/* Keep the dashboard's bottom workspace card clear of the fixed mobile navigation. */
+@media(max-width:600px){#titanDashboard{padding-bottom:calc(112px + env(safe-area-inset-bottom));}}
