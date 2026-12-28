@@ -47,9 +47,7 @@ if(main){
     accessInput.value="";
     document.getElementById("titanAccessStatus").textContent="Access code cleared from this device.";
   });
-  const files=document.createElement("section");files.id="titanFiles";files.className="card titan-workspace-card hidden";
-  files.innerHTML='<h2>Files workspace</h2><p>Select a supported file for a local metadata preview. Files are not uploaded.</p><input id="titanLocalFile" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.glb,.gltf"><p id="titanFileStatus" class="status-text" aria-live="polite">No file selected.</p>';
-  if(!document.getElementById("titanChat"))nav.after(home,chat,files);else{document.getElementById("titanChat").replaceWith(chat);document.getElementById("titanFiles")?.replaceWith(files);}
+  if(!document.getElementById("titanChat"))nav.after(home,chat);else{document.getElementById("titanChat").replaceWith(chat);document.getElementById("titanFiles")?.remove();}
   initPremiumShell({nav,home,routes:WORKSPACE_ROUTES,onNavigate:route=>window.__titanBareRoute?.(route)});
   initAgentResearchWorkspace(main);
   initFileWorkspace(main);
@@ -233,9 +231,10 @@ if(main){
   document.getElementById("titanCreateProject").addEventListener("click",()=>{const name=window.prompt("Project name");if(name===null)return;try{const p=createProject("project-"+Date.now(),name);projects.push(p);renderProjects();document.getElementById("titanProjectSelect").value=p.id;if(active()){const c=assignProject(active(),p.id);conversations=conversations.map(x=>x.id===activeId?c:x);}persist();}catch(e){status(e.message);}});
   document.getElementById("titanExport").addEventListener("click",()=>{try{const blob=new Blob([exportWorkspace(conversations,projects)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="titan-workspace.json";a.click();URL.revokeObjectURL(url);status("Workspace exported locally.");}catch(e){status(e.message);}});
   document.getElementById("titanImport").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=importWorkspace(await file.text());conversations=data.conversations;projects=data.projects;activeId=conversations[0]?.id||null;render();persist();status("Workspace imported locally.");}catch(err){status("Import rejected: "+err.message);}e.target.value="";});
-  document.getElementById("titanLocalFile").addEventListener("change",event=>{const file=event.target.files?.[0];const statusNode=document.getElementById("titanFileStatus");if(!file){statusNode.textContent="No file selected.";return;}const base=validateFileMetadata(file),preview=filePreviewMetadata(file);statusNode.textContent=base.ok&&preview.ok?"Selected locally: "+file.name+" ("+preview.kind+")": "File rejected: "+[...base.issues,preview.reason||"UNSUPPORTED_PREVIEW"].filter(Boolean).join(", ");});
   try{const raw=localStorage.getItem(storeKey);const saved=readStorageEnvelope(raw);if(saved&&Array.isArray(saved.conversations)&&Array.isArray(saved.projects)){settings=validateSettings(saved.settings);if(shouldRestoreWorkspaceHistory(settings)){conversations=saved.conversations.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages));projects=saved.projects;activeId=saved.activeId;}else{localStorage.removeItem(storeKey);}}}catch{}
   saveHistoryToggle.checked=settings.saveHistory;
   if(!conversations.length)newChat();else if(!active())activeId=conversations[0].id;render();
   retryQueuedChats();
+  const startupFallback=document.getElementById("titanStartupFallback");if(startupFallback){startupFallback.hidden=true;startupFallback.classList.add("hidden");}
+  window.dispatchEvent(new CustomEvent("titan:workspace-ready"));
 }
