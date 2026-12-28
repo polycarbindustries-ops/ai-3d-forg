@@ -6,7 +6,7 @@ import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
 import { createJunglePawnGlb } from "./procedural/jungleLudoPawns.js";
 import { createImageReliefGlb } from "./procedural/imageReliefGlb.js";
-import {putAsset,listAssets,getAsset,enqueue3DJob,listQueued3DJobs,updateQueued3DJob,removeQueued3DJob,queueRetryDelayMs} from "./localFirstStore.js";
+import {putAsset,listAssets,getAsset,enqueue3DJob,listQueued3DJobs,updateQueued3DJob,removeQueued3DJob} from "./localFirstStore.js";
 import {create3DResumeCoordinator,queueRetryDelayMs as scheduledRetryDelayMs} from "./offline3DResume.js";
 
 // Live Render Backend
@@ -563,7 +563,7 @@ async function resumeQueued3DJobs(source="resume"){
   finally{queueResumeRunning=false;}
 }
 const queueResumeCoordinator=create3DResumeCoordinator({windowTarget:window,documentTarget:document,capacitorApp:window.Capacitor?.Plugins?.App,onResume:resumeQueued3DJobs,startupDelayMs:1200});
-window.addEventListener("pagehide",()=>queueResumeCoordinator.dispose(),{once:true});
+
 
 async function runLocalImageRelief(file=selectedImageFile,progressText=imageProgressText,progressFill=imageProgressFill){
   if(!file)throw new Error("Select an image first.");
