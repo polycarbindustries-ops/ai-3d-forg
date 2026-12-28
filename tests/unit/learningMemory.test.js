@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createCorrection,scoreCorrection,selectRelevantCorrections,buildMemoryContext,classifyLocalIntent} from "../../www/js/prototype/learningMemoryCore.js";
+test("creates compact bounded correction records",()=>{const row=createCorrection({context:"Raipur weather",answer:"Wrong",correction:"Use a current source",rule:"Do not guess current weather"},123);assert.deepEqual(Object.keys(row),["id","c","a","x","r","t"]);assert.equal(row.t,123);});
+test("requires context, correction and rule",()=>assert.throws(()=>createCorrection({context:"only context"})));
+test("bounds correction fields",()=>{const row=createCorrection({context:"c".repeat(1200),correction:"x".repeat(1200),rule:"r".repeat(1200)});assert.equal(row.c.length,900);assert.equal(row.x.length,900);assert.equal(row.r.length,900);});
+test("scores shared context and rule terms",()=>{const row=createCorrection({context:"Raipur climate",correction:"Check official weather",rule:"Never invent live weather"});assert.ok(scoreCorrection("Raipur weather",row)>0);});
+test("selects only relevant corrections and limits results",()=>{const rows=["weather","weather forecast","weather climate","weather today"].map(x=>createCorrection({context:x,correction:"Check source",rule:"Verify weather"}));assert.equal(selectRelevantCorrections("weather",rows,2).length,2);assert.equal(selectRelevantCorrections("unrelated",rows).length,0);});
+test("memory context labels corrections as reference data",()=>{const context=buildMemoryContext([createCorrection({context:"Q",correction:"Correct answer",rule:"Rule"})]);assert.match(context,/reference data/);assert.match(context,/Correct answer/);});
+test("routes greetings locally",()=>assert.equal(classifyLocalIntent("Namaste").intent,"greeting"));
+test("routes basic arithmetic without eval",()=>assert.equal(classifyLocalIntent("12 * 3").response,"36"));
+test("division by zero is handled safely",()=>assert.match(classifyLocalIntent("4 / 0").response,/undefined/));
+test("general reasoning is not falsely answered offline",()=>assert.equal(classifyLocalIntent("Explain quantum computing").handled,false));
+test("routes learned-memory help locally",()=>assert.equal(classifyLocalIntent("show learned rules").intent,"memory"));
