@@ -87,3 +87,25 @@ export function createQueuedChat(conversationId,messages,id=null){
   if(typeof queueId!=="string"||!/^[A-Za-z0-9._:-]{8,128}$/.test(queueId))throw new Error("Invalid queue idempotency key");
   return {id:queueId,conversationId,messages:messages.slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,4000)})),createdAt:Date.now(),attempts:0,nextAttemptAt:0,lastAttemptAt:0};
 }
+
+export async function enqueue3DJob(file,{kind="image-relief",name="",id=null}={}){
+  if(!(file instanceof Blob)||!String(file.type||"").startsWith("image/"))throw new Error("Invalid queued 3D image.");
+  if(file.size>7*1024*1024)throw new Error("Queued 3D image exceeds 7 MB.");
+  const queue=(await allEntries()).filter(x=>x.kind==="3d-queue");
+  if(queue.length>=LOCAL_QUEUE_LIMIT)throw new Error("3D offline queue is full (100 jobs).");
+  const jobId=id||globalThis.crypto?.randomUUID?.()||"3d-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  await putEntry({id:jobId,kind:"3d-queue",jobKind:String(kind).slice(0,40),file,name:String(name||file.name||"queued-image").slice(0,160),bytes:file.size,attempts:0,nextAttemptAt:0,createdAt:Date.now(),lastUsedAt:Date.now()});
+  return {queued:true,id:jobId,position:queue.length+1,storage:"indexeddb"};
+}
+export async function listQueued3DJobs(){
+  try{return (await allEntries()).filter(x=>x.kind==="3d-queue").sort((a,b)=>a.createdAt-b.createdAt);}catch{return [];}
+}
+export async function updateQueued3DJob(id,patch={}){
+  const item=await withStore("readonly",store=>requestValue(store.get(id)));
+  if(!item||item.kind!=="3d-queue")return false;
+  const attempts=Math.max(0,Math.min(10,Number(patch.attempts??item.attempts)||0));
+  const nextAttemptAt=Math.max(0,Number(patch.nextAttemptAt)||0);
+  await withStore("readwrite",store=>store.put({...item,attempts,nextAttemptAt,lastAttemptAt:Date.now()}));
+  return true;
+}
+export async function removeQueued3DJob(id){return withStore("readwrite",store=>store.delete(id));}
