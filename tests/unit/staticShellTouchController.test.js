@@ -58,7 +58,7 @@ test("Files route uses only the unified local files picker",()=>{
  assert.doesNotMatch(controller,/getElementById\("titanFiles"\)/);
 });
 test("mobile route content clears the fixed bottom navigation",()=>{
- assert.match(shellCss,/\.main-content\{padding-bottom:calc\(120px \+ env\(safe-area-inset-bottom\)\)\}/);
+ assert.match(shellCss,/\.main-content\{padding-bottom:calc\(120px \+ env\(safe-area-inset-bottom\)\);\}/);
 });
 test("Three.js WebGL viewer initializes only when Studio is opened",()=>{
  assert.match(app,/function ensureViewer\(\)[\s\S]*?viewer=initViewer\(viewerContainer\)/);
