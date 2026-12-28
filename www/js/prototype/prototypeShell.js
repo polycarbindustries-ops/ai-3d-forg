@@ -115,6 +115,7 @@ if(main){
         const delay=queueRetryDelayMs(attempts,{baseMs:10000,maxMs:5*60*1000});
         await updateQueuedSprintIntent(intent.id,{attempts,nextAttemptAt:Date.now()+delay});
         document.getElementById("titanSprintStatus").textContent="Sprint action queued for retry in "+Math.ceil(delay/1000)+"s: "+error.message;
+        window.setTimeout(()=>{if(navigator.onLine!==false)void drainSprintIntentQueue();},delay);
         break;
       }
     }
