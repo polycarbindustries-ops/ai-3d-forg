@@ -81,7 +81,7 @@ async function issue(token,checks,state){
 }
 async function main(){
  const t=Date.now(),token=process.env.GITHUB_TOKEN,sha=process.env.GITHUB_SHA||'unknown',event=process.env.GITHUB_EVENT_NAME||'manual',before=process.env.GITHUB_EVENT_BEFORE||'',checks=[],zero=process.env.TITAN_ZERO_SPEND_CONFIRMED==='true';
- const log=await logBranch(token,sha),restart=process.env.SPRINT_RESTART==='true';
+ const log=await getLogBranch(token,sha),restart=process.env.SPRINT_RESTART==='true';
  let state=parseState(log.content);
  if(!state||restart)state={startedAt:iso(),startMs:Date.now(),cycleCount:0,maxCycles:36,status:'ACTIVE',extensionUsed:false,extensionCycles:0,lastProgressAt:null,lastCommitSha:sha,lastApkCommitSha:sha,history:[]};
  const terminal=['COMPLETED','STOPPED_FATAL','STOPPED_EXTENSION_LIMIT','STOPPED_NO_ACTIVE_PROGRESS'];
@@ -115,7 +115,7 @@ async function main(){
  if(fatal)process.exitCode=2;
 }
 async function recordApk(){
- const token=process.env.GITHUB_TOKEN,sha=process.env.GITHUB_SHA,outcome=process.env.SPRINT_APK_OUTCOME||'unknown',log=await logBranch(token,sha),state=parseState(log.content)||{};
+ const token=process.env.GITHUB_TOKEN,sha=process.env.GITHUB_SHA,outcome=process.env.SPRINT_APK_OUTCOME||'unknown',log=await getLogBranch(token,sha),state=parseState(log.content)||{};
  let md=log.content+'\n\n### APK build result — '+iso()+'\n- Outcome: **'+outcome+'**\n- Source commit: '+sha+'\n';
  if(outcome!=='success')md+='- Tracking issue: '+await issue(token,[check('Fresh Android Debug APK build','FAIL','Outcome: '+outcome)],state)+'\n';
  await saveLog(token,sha,md);console.log('APK outcome recorded: '+outcome);
