@@ -61,6 +61,44 @@ async function renderChecks(){
  for(const p of ['/api/image-to-3d','/api/image-to-3d-textured','/api/agent/generate'])try{const r=await fetch(base+p,{method:'OPTIONS',headers:{Origin:'https://polycarbindustries-ops.github.io','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,authorization'},signal:AbortSignal.timeout(12000)});o.push(check('Render 3D preflight '+p,r.status===204?'PASS':'FAIL','OPTIONS HTTP '+r.status));}catch(e){o.push(check('Render 3D preflight '+p,'FAIL',e.message));}
  const quota=hb.huggingFace3DQuota||{},q=JSON.stringify(quota).toLowerCase(),exhausted=quota.quotaExceeded===true||quota.exhausted===true||quota.limitReached===true||/quota[_ -]?exhausted|free quota exhausted|quota limit reached/.test(q),providerLocked=quota.enabled===false||quota.freeQuotaVerified===false||/locked-unverified-free-quota|locked-independent-verification-required|missing-token/.test(q);o.push(check('Hugging Face free quota guard',exhausted?'FAIL':providerLocked?'PARTIAL':'PASS',exhausted?'An explicit free quota exhaustion/limit signal was reported; no generation attempted.':providerLocked?'Provider remains disabled because free quota is not independently verified; continue with local-only fallback.':'Read-only health inspection; no GPU call.',exhausted));return o;
 }
+async function recoverRenderIfDown(checks){
+ const base=(process.env.RENDER_BASE_URL||"https://ai-3d-forg.onrender.com").replace(/\/+$/,"");
+ const failed=checks.filter(c=>["Render /health","Render /api/health"].includes(c.name)&&c.status!=="PASS");
+ if(!failed.length)return check("Render recovery hook","PASS","No redeploy needed.");
+ const hook=process.env.RENDER_DEPLOY_HOOK_URL;
+ if(!hook)return check("Render recovery hook","PARTIAL","Render health retry exhausted; optional RENDER_DEPLOY_HOOK_URL is not configured.");
+ try{
+  const url=new URL(hook);if(url.protocol!=="https:")throw new Error("Deploy hook must use HTTPS.");
+  const response=await fetch(url,{method:"POST",signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error("Deploy hook HTTP "+response.status);
+  await wait(15000);
+  const x=await health(base,"/health");
+  if(x?.r?.ok&&x.b?.success===true){failed.forEach(c=>{c.status="PASS";c.detail="Recovered after optional Render deploy-hook trigger; /health HTTP "+x.r.status;});return check("Render recovery hook","PASS","Optional deploy hook accepted and /health recovered.");}
+  return check("Render recovery hook","FAIL","Deploy hook accepted but /health remains unavailable.",false);
+ }catch(error){return check("Render recovery hook","FAIL",short(error.message),false);}
+}
+async function sendRelayHeartbeat(checks,state){
+ const secret=process.env.TITAN_RELAY_SECRET;
+ if(!secret)return check("Render relay heartbeat","PARTIAL","TITAN_RELAY_SECRET not configured; Node A runs, but authenticated heartbeat is disabled.");
+ const base=(process.env.RENDER_BASE_URL||"https://ai-3d-forg.onrender.com").replace(/\/+$/,"");
+ try{
+  const response=await fetch(base+"/api/sprint/relay",{method:"POST",headers:{"Content-Type":"application/json","x-titan-relay-secret":secret},body:JSON.stringify({runUrl:process.env.GITHUB_RUN_URL||null,pendingJobs:(state.remainingPhase1Tasks||[]).length,failedChecks:checks.filter(c=>c.status==="FAIL").map(c=>c.name)}),signal:AbortSignal.timeout(12000)});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)return check("Render relay heartbeat","PARTIAL","Relay endpoint HTTP "+response.status+" ("+(body.code||"no detail")+").");
+  return check("Render relay heartbeat","PASS","Node A heartbeat acknowledged; pendingJobs="+body.pendingJobs+".");
+ }catch(error){return check("Render relay heartbeat","PARTIAL",short(error.message));}
+}
+async function dispatchJungleLudoAssets(paths,sha){
+ const glbs=paths.filter(p=>/\.glb$/i.test(p));
+ if(!glbs.length)return check("Jungle Ludo relay","PASS","No GLB asset changes to dispatch.");
+ const token=process.env.JUNGLE_LUDO_DISPATCH_TOKEN;
+ if(!token)return check("Jungle Ludo relay","PARTIAL","GLB changes detected, but JUNGLE_LUDO_DISPATCH_TOKEN is not configured.");
+ try{
+  const response=await fetch("https://api.github.com/repos/polycarbindustries-ops/jungle-ludo/dispatches",{method:"POST",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({event_type:"titan-3d-assets-updated",client_payload:{source_repository:"polycarbindustries-ops/ai-3d-forg",source_commit:sha,changed_assets:glbs,run_url:process.env.GITHUB_RUN_URL||null}}),signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error("repository_dispatch HTTP "+response.status);
+  return check("Jungle Ludo relay","PASS","Dispatched "+glbs.length+" GLB asset change(s) to Jungle Ludo.");
+ }catch(error){return check("Jungle Ludo relay","PARTIAL",short(error.message));}
+}
 function parseState(s){const m=s.match(/<!-- AUTO_SPRINT_STATE_BEGIN\s*([\s\S]*?)\s*AUTO_SPRINT_STATE_END -->/);if(!m)return null;try{return JSON.parse(m[1])}catch{return null}}
 function putState(s,x){const b='<!-- AUTO_SPRINT_STATE_BEGIN\n'+JSON.stringify(x,null,2)+'\nAUTO_SPRINT_STATE_END -->';return/<!-- AUTO_SPRINT_STATE_BEGIN[\s\S]*?AUTO_SPRINT_STATE_END -->/.test(s)?s.replace(/<!-- AUTO_SPRINT_STATE_BEGIN[\s\S]*?AUTO_SPRINT_STATE_END -->/,b):b+'\n\n'+s;}
 async function api(url,token,opt={}){const r=await fetch(url,{...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})},signal:AbortSignal.timeout(20000)}),b=await r.json().catch(()=>({}));if(!r.ok)throw Error('GitHub API '+r.status+': '+short(b.message));return b;}
@@ -92,17 +130,18 @@ async function main(){
   return;
  }
  checks.push(check('Zero-spend hard guard',zero?'PASS':'FAIL',zero?'TITAN_ZERO_SPEND_CONFIRMED=true; provider calls disabled.':'Zero-spend guard is not true.',!zero));
- const live=await renderChecks();checks.push(...live);
+ const live=await renderChecks();checks.push(...live);checks.push(await recoverRenderIfDown(live));
  const paths={app:'www/js/app.js',image:'www/js/procedural/imageReliefGlb.js',text:'www/js/procedural/textTo3d.js',pawn:'www/js/procedural/jungleLudoPawns.js',server:'server/server.js'},s={};for(const[k,p]of Object.entries(paths))s[k]=await readOpt(p);
  const missing=Object.entries(s).filter(([,v])=>!v);if(missing.length)checks.push(check('3D Studio source files','FAIL','Missing '+missing.map(([k])=>paths[k]).join(',')));else checks.push(...phaseChecks(s));
  checks.push(await assetCheck());
  const tests=command(['run','test:ci']),build=command(['run','build']);
  checks.push(check('Unit/regression tests',tests.ok?'PASS':'FAIL','duration='+tests.ms+'ms exit='+tests.code+' '+tests.tail));
  checks.push(check('Production web build',build.ok?'PASS':'FAIL','duration='+build.ms+'ms exit='+build.code+' '+build.tail));
+ checks.push(await sendRelayHeartbeat(checks,state));
  const ownerBad=live.some(c=>c.name==='Render owner gate fail-closed'&&c.status!=='PASS'),healthBad=['Render /health','Render /api/health'].every(n=>live.some(c=>c.name===n&&c.status!=='PASS')),quotaBad=live.some(c=>c.name==='Hugging Face free quota guard'&&c.status==='FAIL');
  const fatal=!zero?'ZERO_SPEND_GUARD_NOT_CONFIRMED':ownerBad?'OWNER_GATE_NOT_FAIL_CLOSED':quotaBad?'FREE_QUOTA_LOCKED_OR_EXHAUSTED':healthBad?'RENDER_HEALTH_UNAVAILABLE':'';
 
- const recent=await changed(state.lastCommitSha,sha,token);if(recent.length)state.lastProgressAt=iso();state.lastCommitSha=sha;state.cycleCount++;
+ const recent=await changed(state.lastCommitSha,sha,token);if(recent.length)state.lastProgressAt=iso();checks.push(await dispatchJungleLudoAssets(recent,sha));state.lastCommitSha=sha;state.cycleCount++;
  const phase=checks.filter(c=>/Phase 1\.|Nine Jungle Ludo/.test(c.name)),complete=phase.length>=4&&phase.every(c=>c.status==='PASS');
  const phaseNames=['Image-to-3D authenticated generation and validated GLB','Video-to-3D multi-view reconstruction','Text-to-3D LLM blueprint generation','Nine downloadable Jungle Ludo GLB assets'];
  state.remainingPhase1Tasks=phaseNames.filter((n,i)=>phase[i]?.status!=='PASS');state.phase1Complete=complete;state.lastCycleAt=iso();state.lastCycleStatus=checks.every(c=>c.status==='PASS')?'PASS':'INCOMPLETE';state.lastFatalReason=fatal;
