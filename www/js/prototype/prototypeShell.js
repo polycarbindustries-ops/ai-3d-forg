@@ -39,6 +39,7 @@ if(main){
     const value=accessInput.value.trim();
     if(value.length<16){document.getElementById("titanAccessStatus").textContent="Access code must be at least 16 characters.";return;}
     setAccessCode(value);
+    if(typeof refreshSprintBot==="function")void refreshSprintBot();
     document.getElementById("titanAccessStatus").textContent="Saved on this device. The server will validate it on the next protected request.";
     if(window.TITAN_API_BASE_URL){
       apiFetch(window.TITAN_API_BASE_URL+"/api/advisories").then(async response=>{
@@ -67,6 +68,7 @@ if(main){
     const elapsed=Math.max(0,Math.min(720,Number(data.elapsedMinutes)||0));
     const completed=Array.isArray(data.completedTasks)?data.completedTasks:[];
     document.getElementById("titanSprintStatus").textContent="Status: "+String(data.status||"unknown")+" · "+(data.workerMode||"worker unavailable");
+    if(data.status==="completed"){try{localStorage.removeItem(sprintIntentKey);}catch{}}
     document.getElementById("titanSprintBadge").textContent=String(data.status||"unknown").toUpperCase();
     document.getElementById("titanSprintProgressFill").style.width=(elapsed/720*100)+"%";
     document.getElementById("titanSprintElapsed").textContent=elapsed+" min / 720 min · Started: "+(data.startedAt||"not started");
@@ -107,6 +109,7 @@ if(main){
   async function resumeSprintIntent(){
     let intent="";try{intent=localStorage.getItem(sprintIntentKey)||"";}catch{}
     if(intent==="running"&&navigator.onLine!==false)await sprintAction("resume");
+    else if(intent==="paused"&&navigator.onLine!==false)await sprintAction("pause");
     else await refreshSprintBot();
   }
   window.addEventListener("online",resumeSprintIntent);
