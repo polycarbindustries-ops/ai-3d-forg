@@ -119,3 +119,17 @@ The deployed source reads `process.env.TITAN_ACCESS_CODE`, trims it, and rejects
 - No claim is made that the replacement is active, that the latest deploy contains it, or that the protected route returns 401. The 16-character minimum and fail-closed behavior remain unchanged.
 - **Next verification gate:** after a valid value is securely applied in Render, confirm the new deployment is `live`, then run the owner-gate probe and require `lengthBucket=16+`, `configuredCorrectly=true`, and HTTP 401. Do not record the secret or its exact length.
 - Zero-spend remains intact. Release decision remains **NOT APPROVED** pending owner-gate 401, physical-device acceptance, privacy/Data Safety review, and explicit owner sign-off.
+
+
+## Superseding verification — 2026-12-28
+
+The earlier blocked-rotation note above is superseded by this successful operation. A cryptographically secure random 32-character owner credential was generated and written directly to Render environment variable `TITAN_ACCESS_CODE` using the merge-preserving environment update. The value is intentionally not recorded here, in chat, in logs, or in source control.
+
+- Render service: `srv-dcml6tec6qcc73d017b0`
+- Deploy: `dep-dcouqkkipgvc738tq89g` — **LIVE**
+- Commit deployed: `17bf103de7aee890b1c4623827734a0eccc89210`
+- Owner-gate probe rerun: [workflow run 52227024326](https://github.com/polycarbindustries-ops/ai-3d-forg/actions/runs/52227024326) — **SUCCESS**
+- Secret-safe diagnostic: `present=true`, `lengthBucket=16+`, `configured=true`
+- Unauthenticated protected route: **HTTP 401 UNAUTHORIZED**; probe reported PASS.
+
+The minimum length and fail-closed authentication behavior remain unchanged. Zero-spend policy remains in force. Other release gates (physical Android acceptance, privacy/Data Safety review, signed production AAB and explicit owner release approval) remain outstanding; release is still **NOT APPROVED**.
