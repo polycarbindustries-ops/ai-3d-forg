@@ -24,3 +24,4 @@ self.addEventListener("fetch",event=>{
       return await cache.match(request)||Response.error();
     }
   })());
+});
