@@ -24,7 +24,7 @@ function switchRoute(route){
   step(route,2);
   const all=main.querySelectorAll("#titanDashboard,#titanChat,#titanFileVault,#titanFiles,#titanAgentWorkspace,#agentPanel,#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section,.hero,#titanStudioWorkspace");
   step(route,3);
-  all.forEach(panel=>{panel.hidden=true;});
+  all.forEach(panel=>{panel.classList.remove("hidden");panel.hidden=true;});
   nav.querySelectorAll("[data-route]").forEach(button=>{const active=button.getAttribute("data-route")===route;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});
   step(route,4);
   routePanels(route).forEach(panel=>{panel.hidden=false;});
