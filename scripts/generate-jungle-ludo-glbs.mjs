@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import {GLTFExporter} from "three/addons/exporters/GLTFExporter.js";
 import {mkdir,writeFile} from "node:fs/promises";
-import {inspectGlbBuffer} from "./auto-3d-sprint-runner.mjs";
 
 const out="assets/jungle-ludo";
 const palette={lion:0xd99436,snake:0x4b9b55,monkey:0x93603e,turtle:0x438c58,fox:0xd86d2d,rat:0x92949b};
@@ -37,9 +36,15 @@ const exporter=new GLTFExporter(),results=[];
 for(const name of Object.keys(palette).concat(["jungle_tree","wooden_dice","pedestal"])){
  const group=build(name);
  const ab=await new Promise((resolve,reject)=>exporter.parse(group,resolve,reject,{binary:true,onlyVisible:true}));
- const buffer=Buffer.from(ab),check=inspectGlbBuffer(buffer);
- if(!check.gameReady)throw Error(name+" failed GLB validation: "+JSON.stringify(check));
+ const buffer=Buffer.from(ab);
+ if(buffer.length<20||buffer.readUInt32LE(0)!==0x46546c67||buffer.readUInt32LE(4)!==2||buffer.readUInt32LE(8)!==buffer.length)throw Error(name+" invalid GLB binary header");
+ const jsonLength=buffer.readUInt32LE(12),gltf=JSON.parse(buffer.toString("utf8",20,20+jsonLength).replace(/[\\u0000\\u0020]+$/g,""));
+ const hasNormals=(gltf.meshes||[]).every(mesh=>mesh.primitives.every(primitive=>Number.isInteger(primitive.attributes?.NORMAL)));
+ const doubleSided=(gltf.materials||[]).length>0&&(gltf.materials||[]).every(material=>material.doubleSided===true);
+ const checkBounds=new THREE.Box3().setFromObject(group),size=checkBounds.getSize(new THREE.Vector3()),center=checkBounds.getCenter(new THREE.Vector3());
+ const check={gameReady:Math.abs(center.x)<.02&&Math.abs(center.z)<.02&&Math.abs(checkBounds.min.y)<.02&&size.y>=.98&&size.y<=1.52,hasNormals,doubleSided,height:size.y};
+ if(!check.gameReady||!hasNormals||!doubleSided)throw Error(name+" failed GLB validation: "+JSON.stringify(check));
  const file=out+"/"+name+".glb";await writeFile(file,buffer);
- results.push({name,file,bytes:buffer.length,sha256:(await import("node:crypto")).createHash("sha256").update(buffer).digest("hex"),height:check.height,magic:buffer.readUInt32LE(0).toString(16),valid:check.gameReady});
+ results.push({name,file,bytes:buffer.length,sha256:(await import("node:crypto")).createHash("sha256").update(buffer).digest("hex"),height:check.height,magic:buffer.readUInt32LE(0).toString(16),normals:check.hasNormals,doubleSided:check.doubleSided,valid:check.gameReady});
 }
 console.log(JSON.stringify({generated:results.length,results},null,2));
