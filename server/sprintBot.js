@@ -286,7 +286,15 @@ export function createSprintBot({
     if (!initialized) await init();
     await persistChain;
     state.pendingTasks = clone(queue);
-    return { schemaVersion: 1, checkpoint: clone(state) };
+    const safe = sanitizeCheckpointState({ ...state, pendingTasks: queue });
+    if (!safe) throw new Error("Sprint checkpoint failed local schema validation.");
+    safe.completedTasks = safe.completedTasks.map(({ id, type, title, completedAt, outcome, attempts }) => ({
+      id, type, title, completedAt,
+      ...(outcome ? { outcome } : {}),
+      ...(Number.isFinite(attempts) ? { attempts } : {})
+    }));
+    safe.lastError = safe.lastError ? { taskId: safe.lastError.taskId, code: safe.lastError.code, at: safe.lastError.at } : null;
+    return { schemaVersion: 1, checkpoint: safe };
   }
   return { init, start, pause, resume, nextStep, exportCheckpoint, status: async () => { if (!initialized) await init(); return view(); } };
 }
