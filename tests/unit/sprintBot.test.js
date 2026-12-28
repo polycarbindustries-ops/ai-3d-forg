@@ -116,3 +116,9 @@ test("emergency stop blocks boot auto-start and manual start", async t => {
   assert.equal(state.status, "stopped");
   await assert.rejects(() => bot.start(), /Emergency Stop/);
 });
+
+test("manual start fails closed when TITAN_ACCESS_CODE is missing or too short", async t => {
+  const f = await fixture(t, { env: { TITAN_ACCESS_CODE: "short", TITAN_ZERO_SPEND_CONFIRMED: "true" } });
+  await assert.rejects(() => f.bot.start(), /TITAN_ACCESS_CODE/);
+  assert.equal((await f.bot.status()).status, "stopped");
+});
