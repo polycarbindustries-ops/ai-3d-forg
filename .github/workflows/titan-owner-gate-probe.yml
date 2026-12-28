@@ -1,0 +1,39 @@
+name: TITAN live owner gate probe (no secret)
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Render service base URL
+        required: false
+        default: https://ai-3d-forg.onrender.com
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  owner-gate:
+    name: Verify unauthenticated owner gate returns 401
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe protected route without credentials
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          status="$(curl --silent --show-error --max-time 25 \
+            --output "$response_file" --write-out '%{http_code}' \
+            --request POST "${BASE_URL%/}/api/agent/plan" \
+            --header 'Content-Type: application/json' \
+            --data '{"task":"__owner_gate_probe_only__"}')"
+          echo "Owner gate HTTP status: $status"
+          if [ "$status" != "401" ]; then
+            echo "Expected 401 UNAUTHORIZED; received $status."
+            cat "$response_file"
+            exit 1
+          fi
+          echo "PASS: unauthenticated request was rejected with HTTP 401."
