@@ -852,6 +852,7 @@ const server = http.createServer(async (req, res) => {
               advisory,
               advisories: error.advisories || getAdvisories(process.env, 20),
               providerStatuses: error.providerStatuses || getProviderStatuses(process.env),
+              providerAttempts: error.attempts || [],
               decisionPolicy: "advisory-only",
               applied: false
             }
