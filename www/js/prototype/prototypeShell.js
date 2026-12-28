@@ -88,9 +88,10 @@ if(main){
   async function refreshSprintBot(){
     if(sprintRefreshBusy||!window.TITAN_API_BASE_URL||navigator.onLine===false)return;
     sprintRefreshBusy=true;
-    try{const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/sprint/bot");const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||data.code||"Sprint status unavailable");renderSprintBot(data);}
+    try{const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/sprint/bot");const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||data.code||"Sprint status unavailable");renderSprintBot(data);return data;}
     catch(error){document.getElementById("titanSprintStatus").textContent="Secure status unavailable: "+error.message+" · Save owner code above.";}
     finally{sprintRefreshBusy=false;}
+    return null;
   }
   async function sprintAction(action){
     const statusNode=document.getElementById("titanSprintStatus");
@@ -109,9 +110,10 @@ if(main){
   document.getElementById("titanSprintNextBtn").addEventListener("click",()=>sprintAction("next-step"));
   async function resumeSprintIntent(){
     let intent="";try{intent=localStorage.getItem(sprintIntentKey)||"";}catch{}
-    if(intent==="running"&&navigator.onLine!==false)await sprintAction("resume");
-    else if(intent==="paused"&&navigator.onLine!==false)await sprintAction("pause");
-    else await refreshSprintBot();
+    if(navigator.onLine===false)return;
+    const current=await refreshSprintBot();
+    if(intent==="running"&&["paused","stopped"].includes(current?.status))await sprintAction("resume");
+    else if(intent==="paused"&&current?.status==="running")await sprintAction("pause");
   }
   window.addEventListener("online",resumeSprintIntent);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")resumeSprintIntent();});
