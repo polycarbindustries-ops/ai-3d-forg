@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "description": "TITAN V50 zero-spend deterministic sprint queue. Task types are allowlisted in server/sprintBot.js.",
+  "tasks": [
+    {
+      "id": "test-suite",
+      "type": "test-suite",
+      "title": "Run complete unit test suite",
+      "maxAttempts": 3
+    },
+    {
+      "id": "production-build",
+      "type": "production-build",
+      "title": "Verify production frontend build",
+      "maxAttempts": 3
+    },
+    {
+      "id": "local-glb-assets",
+      "type": "glb-assets",
+      "title": "Generate and validate nine local Jungle Ludo GLBs",
+      "maxAttempts": 3
+    },
+    {
+      "id": "security-policy-tests",
+      "type": "security-policy-tests",
+      "title": "Verify owner gate and route policy",
+      "maxAttempts": 3
+    },
+    {
+      "id": "offline-queue-tests",
+      "type": "offline-queue-tests",
+      "title": "Verify offline queue and resume tests",
+      "maxAttempts": 3
+    },
+    {
+      "id": "blueprint-validation-tests",
+      "type": "blueprint-validation-tests",
+      "title": "Verify local 3D blueprint validation",
+      "maxAttempts": 3
+    }
+  ]
+}

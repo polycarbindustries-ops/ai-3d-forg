@@ -19,6 +19,7 @@ import { createIdempotencyRegistry } from "./security/idempotency.js";
 import { buildAgentMeshSnapshot } from "./agent/agentRouter.js";
 import { runLiveResearch } from "./research/liveResearch.js";
 import { getSprintRelayStatus, recordSprintRelayHeartbeat, startSprintRelayWatchdog } from "./sprintRelay.js";
+import { createSprintBot } from "./sprintBot.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -56,6 +57,7 @@ const MODEL_TTL = 15 * 60 * 1000;
 const modelFiles = new Map();
 const gate = createGate(process.env);
 const chatIdempotency = createIdempotencyRegistry({ttlMs:10*60*1000,maxEntries:500});
+const sprintBot = createSprintBot({ env: process.env, canStart: () => !gate.isStopped(), statePath: process.env.SPRINT_STATE_PATH || (process.env.RENDER_DISK_MOUNT_PATH ? path.join(process.env.RENDER_DISK_MOUNT_PATH, "titan-sprint-bot-state.json") : path.join(process.cwd(), "data", "titan-sprint-bot-state.json")) });
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -536,6 +538,23 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Owner-authenticated in-app sprint bot controls. Status is read-only; mutations are rate-limited by the owner gate.
+  if (req.method === "GET" && url.pathname === "/api/sprint/bot") {
+    const botStatus = await sprintBot.status();
+    return send(res, 200, { ...botStatus, cloudHandoff: getSprintRelayStatus().cloudHandoff });
+  }
+  if (req.method === "POST" && url.pathname === "/api/sprint/bot") {
+    const body = await readBody(req, 4096);
+    const action = String(body?.action || "");
+    let botStatus;
+    if (action === "start" || action === "resume") botStatus = await sprintBot.start();
+    else if (action === "pause") botStatus = await sprintBot.pause();
+    else if (action === "next-step") botStatus = await sprintBot.nextStep();
+    else if (action === "status") botStatus = await sprintBot.status();
+    else return send(res, 400, { success: false, code: "INVALID_SPRINT_ACTION", error: "Use start, pause, resume, status or next-step." });
+    return send(res, 200, { ...botStatus, cloudHandoff: getSprintRelayStatus().cloudHandoff });
+  }
+
   // Sprint relay status is public and contains no credentials. Heartbeats require a dedicated shared secret.
   if (req.method === "GET" && url.pathname === "/api/sprint/relay") {
     return send(res, 200, getSprintRelayStatus());
@@ -929,6 +948,7 @@ if (!startupValidation.ok) {
   console.error("Environment configuration warnings:", startupValidation.errors.join(" "));
 }
 startSprintRelayWatchdog();
+await sprintBot.init().then(status => console.log("[sprint-bot] startup:", JSON.stringify({ status: status.status, startedAt: status.startedAt, elapsedMinutes: status.elapsedMinutes, workerMode: status.workerMode }))).catch(error => console.error("[sprint-bot] startup blocked:", error.message));
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`AI 3D FORGE backend running on port ${PORT}`);
   console.log(`Shape Space: ${HF_SPACE}`);

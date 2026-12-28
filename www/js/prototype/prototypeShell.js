@@ -1,4 +1,5 @@
 import {apiFetch,setAccessCode,getAccessCode} from "../apiClient.js";
+import {App} from "@capacitor/app";
 import {enqueueChat,listQueuedChats,removeQueuedChat,updateQueuedChat,queueRetryDelayMs,createQueuedChat} from "../localFirstStore.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
@@ -26,6 +27,11 @@ if(main){
   advisoryPanel.className="titan-advisory-panel";
   advisoryPanel.innerHTML='<div class="titan-advisory-heading"><h3>Advisory / Suggestions</h3><span>Review only · never auto-applied</span></div><div id="titanAdvisoryList" aria-live="polite"><p class="titan-demo-note">Loading provider review status…</p></div>';
   accessForm.after(advisoryPanel);
+  const sprintPanel=document.createElement("section");
+  sprintPanel.id="titanSprintBot";
+  sprintPanel.className="titan-sprint-bot";
+  sprintPanel.innerHTML='<div class="titan-sprint-head"><div><span class="titan-dashboard-kicker">AUTONOMOUS LOCAL WORKER</span><h3>12h Sprint Bot</h3><p id="titanSprintStatus" role="status" aria-live="polite">Checking secure sprint status…</p></div><span id="titanSprintBadge" class="titan-sprint-badge">720 min</span></div><div class="titan-sprint-progress"><div id="titanSprintProgressFill"></div></div><p id="titanSprintElapsed" class="titan-demo-note">0 min / 720 min</p><div class="titan-sprint-current"><strong>Current task</strong><p id="titanSprintCurrent">No active task</p><strong>Next task</strong><p id="titanSprintNext">Waiting for queue</p></div><div class="titan-sprint-controls"><button type="button" id="titanSprintStart" class="primary-action-btn">Start 12h Sprint</button><button type="button" id="titanSprintPause" class="pill-btn">Pause</button><button type="button" id="titanSprintNextBtn" class="pill-btn">Next Task</button></div><details class="titan-sprint-log"><summary>Completed task log (<span id="titanSprintCompletedCount">0</span>)</summary><ol id="titanSprintCompleted"></ol></details><p id="titanSprintCloud" class="titan-demo-note">Cloud runner handoff: waiting for GitHub Actions.</p><p class="titan-demo-note">Zero-spend local workers only · no provider calls · server owner authentication required.</p></section>';
+  chat.querySelector(".titan-chat-layout").before(sprintPanel);
   const accessInput=accessForm.querySelector("#titanAccessCode");
   accessInput.value=getAccessCode();
   accessForm.addEventListener("submit",event=>{
@@ -33,6 +39,7 @@ if(main){
     const value=accessInput.value.trim();
     if(value.length<16){document.getElementById("titanAccessStatus").textContent="Access code must be at least 16 characters.";return;}
     setAccessCode(value);
+    if(typeof refreshSprintBot==="function")void refreshSprintBot();
     document.getElementById("titanAccessStatus").textContent="Saved on this device. The server will validate it on the next protected request.";
     if(window.TITAN_API_BASE_URL){
       apiFetch(window.TITAN_API_BASE_URL+"/api/advisories").then(async response=>{
@@ -54,6 +61,66 @@ if(main){
   const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});const pendingChatIds=new Set();let retryingQueuedChats=false;const chatForm=document.getElementById("titanChatForm");const chatSendButton=chatForm.querySelector('button[type="submit"]');
   const active=()=>conversations.find(c=>c.id===activeId);
   const status=t=>{document.getElementById("titanWorkspaceStatus").textContent=t;};
+  const sprintIntentKey="titan-sprint-bot-intent-v1";
+  let sprintRefreshBusy=false;
+  function renderSprintBot(data){
+    const root=document.getElementById("titanSprintBot");if(!root||!data)return;
+    const elapsed=Math.max(0,Math.min(720,Number(data.elapsedMinutes)||0));
+    const completed=Array.isArray(data.completedTasks)?data.completedTasks:[];
+    document.getElementById("titanSprintStatus").textContent="Status: "+String(data.status||"unknown")+" · "+(data.workerMode||"worker unavailable");
+    if(data.status==="completed"){try{localStorage.removeItem(sprintIntentKey);}catch{}}
+    if(data.status==="completed"){try{localStorage.removeItem(sprintIntentKey);}catch{}}
+    document.getElementById("titanSprintBadge").textContent=String(data.status||"unknown").toUpperCase();
+    document.getElementById("titanSprintProgressFill").style.width=(elapsed/720*100)+"%";
+    document.getElementById("titanSprintElapsed").textContent=elapsed+" min / 720 min · Started: "+(data.startedAt||"not started");
+    document.getElementById("titanSprintCurrent").textContent=data.activeTask?data.activeTask.title+" · attempt "+data.activeTask.attempt:"No active task";
+    document.getElementById("titanSprintNext").textContent=data.nextTask?data.nextTask.title+" ("+data.nextTask.id+")":"Queue empty / waiting for next cycle";
+    document.getElementById("titanSprintCompletedCount").textContent=String(completed.length);
+    const log=document.getElementById("titanSprintCompleted");log.replaceChildren();
+    completed.slice(-8).reverse().forEach(item=>{const li=document.createElement("li");li.textContent=(item.title||item.id)+" · "+(item.outcome||"passed")+" · "+(item.completedAt||"");log.append(li);});
+    const cloud=data.cloudHandoff;
+    document.getElementById("titanSprintCloud").textContent=cloud?"Cloud runner: "+cloud.workflow+" #"+cloud.runNumber+" · "+cloud.status+" · "+(cloud.at||""):"Cloud runner handoff: waiting for GitHub Actions heartbeat.";
+    document.getElementById("titanSprintStart").textContent=data.status==="paused"?"Resume 12h Sprint":data.status==="running"?"Sprint Running":data.status==="completed"?"12h Sprint Complete":"Start 12h Sprint";
+    document.getElementById("titanSprintStart").disabled=data.status==="running"||data.status==="completed";
+    document.getElementById("titanSprintPause").disabled=data.status!=="running";
+    document.getElementById("titanSprintNextBtn").disabled=data.status==="paused"||data.status==="completed";
+  }
+  async function refreshSprintBot(){
+    if(sprintRefreshBusy||!window.TITAN_API_BASE_URL||navigator.onLine===false)return;
+    sprintRefreshBusy=true;
+    try{const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/sprint/bot");const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||data.code||"Sprint status unavailable");renderSprintBot(data);return data;}
+    catch(error){document.getElementById("titanSprintStatus").textContent="Secure status unavailable: "+error.message+" · Save owner code above.";}
+    finally{sprintRefreshBusy=false;}
+    return null;
+  }
+  async function sprintAction(action){
+    const statusNode=document.getElementById("titanSprintStatus");
+    if(action==="start"||action==="resume"){try{localStorage.setItem(sprintIntentKey,"running");}catch{}}
+    if(action==="pause"){try{localStorage.setItem(sprintIntentKey,"paused");}catch{}}
+    if(navigator.onLine===false){statusNode.textContent="Offline: "+action+" intent saved on this device; it will sync after reconnect.";return;}
+    try{
+      const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/sprint/bot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||data.code||"Sprint action rejected");
+      renderSprintBot(data);
+    }catch(error){statusNode.textContent="Sprint action blocked: "+error.message;}
+  }
+  document.getElementById("titanSprintStart").addEventListener("click",()=>sprintAction("start"));
+  document.getElementById("titanSprintPause").addEventListener("click",()=>sprintAction("pause"));
+  document.getElementById("titanSprintNextBtn").addEventListener("click",()=>sprintAction("next-step"));
+  async function resumeSprintIntent(){
+    let intent="";try{intent=localStorage.getItem(sprintIntentKey)||"";}catch{}
+    if(navigator.onLine===false)return;
+    const current=await refreshSprintBot();
+    if(intent==="running"&&["paused","stopped"].includes(current?.status))await sprintAction("resume");
+    else if(intent==="paused"&&current?.status==="running")await sprintAction("pause");
+  }
+  window.addEventListener("online",resumeSprintIntent);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")resumeSprintIntent();});
+  if(window.Capacitor?.isNativePlatform?.())App.addListener("appStateChange",state=>{if(state?.isActive)resumeSprintIntent();}).catch(()=>{});
+  void refreshSprintBot();
+  window.setInterval(refreshSprintBot,30_000);
+
   function renderAdvisories(items){
     const root=document.getElementById("titanAdvisoryList");
     if(!root)return;

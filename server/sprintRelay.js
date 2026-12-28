@@ -6,7 +6,8 @@ const state = {
   failedChecks: [],
   lastRunUrl: null,
   lastDispatchAt: 0,
-  watchdogStartedAt: new Date().toISOString()
+  watchdogStartedAt: new Date().toISOString(),
+  cloudHandoff: null
 };
 let watchdogStarted = false;
 
@@ -25,7 +26,8 @@ export function getSprintRelayStatus() {
     lastDispatchAt: state.lastDispatchAt ? new Date(state.lastDispatchAt).toISOString() : null,
     watchdogStartedAt: state.watchdogStartedAt,
     dispatchConfigured: Boolean(process.env.GITHUB_DISPATCH_TOKEN),
-    heartbeatConfigured: Boolean(process.env.TITAN_RELAY_SECRET)
+    heartbeatConfigured: Boolean(process.env.TITAN_RELAY_SECRET),
+    cloudHandoff: state.cloudHandoff ? { ...state.cloudHandoff } : null
   };
 }
 
@@ -35,6 +37,17 @@ export function recordSprintRelayHeartbeat(body = {}) {
   state.failedChecks = safeList(body.failedChecks);
   state.lastRunUrl = typeof body.runUrl === "string" && /^https:\/\/github\.com\//.test(body.runUrl)
     ? body.runUrl.slice(0, 500) : null;
+  if (body.cloudHandoff && typeof body.cloudHandoff === "object") {
+    const item = body.cloudHandoff;
+    state.cloudHandoff = {
+      workflow: String(item.workflow || "TITAN 3D Auto Runner").slice(0, 100),
+      runNumber: Number.isSafeInteger(Number(item.runNumber)) ? Number(item.runNumber) : null,
+      cycle: Number.isSafeInteger(Number(item.cycle)) ? Number(item.cycle) : null,
+      status: ["running", "success", "failure", "cancelled"].includes(item.status) ? item.status : "unknown",
+      at: new Date().toISOString(),
+      runUrl: typeof item.runUrl === "string" && /^https:\/\/github\.com\//.test(item.runUrl) ? item.runUrl.slice(0, 500) : null
+    };
+  }
   return getSprintRelayStatus();
 }
 

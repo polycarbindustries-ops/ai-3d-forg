@@ -6,7 +6,8 @@ export const PROTECTED_AI_ROUTES = Object.freeze([
   "/api/chat",
   "/api/research/live",
   "/api/generate",
-  "/api/advisories"
+  "/api/advisories",
+  "/api/sprint/bot"
 ]);
 
 const protectedPostRoutes = new Set(PROTECTED_AI_ROUTES);
@@ -14,7 +15,7 @@ const protectedPostRoutes = new Set(PROTECTED_AI_ROUTES);
 export function isProtectedRoute(method, pathname) {
   const normalizedMethod = String(method || "").toUpperCase();
   if (normalizedMethod === "POST") return protectedPostRoutes.has(pathname);
-  return normalizedMethod === "GET" && pathname === "/api/advisories";
+  return normalizedMethod === "GET" && (pathname === "/api/advisories" || pathname === "/api/sprint/bot");
 }
 
 export function buildCorsHeaders(origin, allowedOrigins) {

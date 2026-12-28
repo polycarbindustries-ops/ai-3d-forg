@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard } from "../../server/sprintBot.js";
+
+async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title: "Test one" }], now = 1_800_000_000_000, env = { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }, runner = async () => ({ summary: "ok" }) } = {}) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks }));
+  let clock = now;
+  const bot = createSprintBot({ env, queuePath, statePath, runner, now: () => clock, schedule: (fn, ms) => ({ fn, ms, unref() {} }), cancelSchedule: () => {} });
+  await bot.init();
+  return { bot, statePath, advance: ms => { clock += ms; } };
+}
+
+test("starts with exact state fields and runs the first deterministic task", async t => {
+  let calls = 0;
+  const f = await fixture(t, { runner: async () => { calls++; return { summary: "passed" }; } });
+  const state = await f.bot.start();
+  assert.equal(state.startedAt, new Date(1_800_000_000_000).toISOString());
+  assert.equal(state.status, "running");
+  assert.equal(state.durationMinutes, 720);
+  await f.bot.nextStep();
+  assert.equal(calls, 1);
+  const after = await f.bot.status();
+  assert.equal(after.completedTasks.length, 1);
+  assert.equal(after.completedTasks[0].result, "passed");
+});
+
+test("enforces the strict 12-hour wall-clock cap", async t => {
+  const f = await fixture(t);
+  await f.bot.start();
+  f.advance(12 * 60 * 60 * 1000);
+  const state = await f.bot.nextStep();
+  assert.equal(state.status, "completed");
+  assert.equal(state.elapsedMinutes, 720);
+  assert.ok(state.endedAt);
+});
+
+test("pause and resume preserve the original start timestamp", async t => {
+  const f = await fixture(t);
+  await f.bot.start();
+  const startedAt = (await f.bot.status()).startedAt;
+  await f.bot.pause();
+  assert.equal((await f.bot.status()).status, "paused");
+  await f.bot.resume();
+  assert.equal((await f.bot.status()).startedAt, startedAt);
+});
+
+test("failed task retries with bounded exponential backoff and records blocker", async t => {
+  let calls = 0;
+  const f = await fixture(t, { runner: async () => { calls++; throw Object.assign(new Error("temporary"), { code: "TEMP" }); } });
+  await f.bot.start();
+  await f.bot.nextStep();
+  const state = await f.bot.status();
+  assert.equal(calls, 1);
+  assert.equal(state.lastError.code, "TEMP");
+  assert.equal(state.nextTask.attempts, 1);
+  assert.ok(state.nextTask.nextAttemptAt > 1_800_000_000_000);
+  assert.equal(sprintRetryDelayMs(2, { baseMs: 100, maxMs: 1000 }), 400);
+});
+
+test("refuses auto-start when zero spend or owner access code is missing", async t => {
+  const f = await fixture(t, { env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "false" } });
+  await assert.rejects(() => f.bot.start(), /Zero-spend/);
+  assert.equal((await f.bot.status()).status, "stopped");
+});
+
+test("owner access guard fails closed when code or gate is absent", () => {
+  assert.equal(sprintAccessGuard({ headers: {} }, {}, null).code, "ACCESS_CODE_NOT_CONFIGURED");
+  assert.equal(sprintAccessGuard({ headers: {} }, { TITAN_ACCESS_CODE: "x".repeat(20) }, null).code, "ACCESS_GUARD_UNAVAILABLE");
+  const gate = { authenticate: () => ({ ok: false, status: 401, code: "UNAUTHORIZED" }) };
+  assert.equal(sprintAccessGuard({ headers: {} }, { TITAN_ACCESS_CODE: "x".repeat(20) }, gate).status, 401);
+});
+
+test("rejects unknown task types and persists state atomically", async t => {
+  const f = await fixture(t, { tasks: [{ id: "arbitrary", type: "shell-command", title: "Not allowed" }] });
+  await f.bot.start();
+  assert.equal((await f.bot.status()).nextTask, null);
+  const raw = JSON.parse(await readFile(f.statePath, "utf8"));
+  assert.equal(raw.version, 1);
+});
+
+test("auto-starts on boot only when zero-spend and owner code gates are intact", async t => {
+  const f = await fixture(t, { env: { TITAN_ACCESS_CODE: "z".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" } });
+  const state = await f.bot.status();
+  assert.equal(state.status, "running");
+  assert.ok(state.startedAt);
+  assert.equal(state.zeroSpendConfirmed, true);
+  assert.equal(state.providerMicroTasksEnabled, false);
+});
+
+test("restores the pending queue from persisted sprint state after restart", async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-restart-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks: [{ id: "persist-me", type: "test-suite" }] }));
+  const common = { env: { TITAN_ACCESS_CODE: "a".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" }, queuePath, statePath, runner: async () => ({ summary: "ok" }), schedule: () => 1, cancelSchedule: () => {} };
+  const first = createSprintBot(common); await first.init(); await first.nextStep();
+  const second = createSprintBot({ ...common, env: { TITAN_ACCESS_CODE: "a".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "false" } });
+  const restored = await second.init();
+  assert.equal(restored.nextTask.id, "persist-me");
+  assert.equal(restored.completedTasks.length, 1);
+});
+
+test("emergency stop blocks boot auto-start and manual start", async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-stop-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks: [{ id: "safe", type: "test-suite" }] }));
+  const bot = createSprintBot({ env: { TITAN_ACCESS_CODE: "b".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" }, canStart: () => false, queuePath, statePath, runner: async () => ({ summary: "ok" }), schedule: () => 1, cancelSchedule: () => {} });
+  const state = await bot.init();
+  assert.equal(state.status, "stopped");
+  await assert.rejects(() => bot.start(), /Emergency Stop/);
+});
+
+test("manual start fails closed when TITAN_ACCESS_CODE is missing or too short", async t => {
+  const f = await fixture(t, { env: { TITAN_ACCESS_CODE: "short", TITAN_ZERO_SPEND_CONFIRMED: "true" } });
+  await assert.rejects(() => f.bot.start(), /TITAN_ACCESS_CODE/);
+  assert.equal((await f.bot.status()).status, "stopped");
+});
