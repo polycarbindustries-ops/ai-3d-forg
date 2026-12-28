@@ -74,7 +74,7 @@ export async function createJunglePawnGlb(kind="lion", quality="Standard") {
   const validation=validateGlbBinary(arrayBuffer);
   const blob=new Blob([arrayBuffer],{type:"model/gltf-binary"});
   const bounds=new THREE.Box3().setFromObject(group);
-  const center=bounds.getCenter(new THREE.Vector3());
+  const finalCenter=bounds.getCenter(new THREE.Vector3());
   const triangles=group.children.filter(x=>x.isMesh).reduce((sum,mesh)=>sum+(mesh.geometry.index?mesh.geometry.index.count:mesh.geometry.attributes.position.count)/3,0);
-  return {blob,url:URL.createObjectURL(blob),filename:"jungle-ludo-"+animal+"-pawn.glb",shape:animal,stats:{meshes:group.children.filter(x=>x.isMesh).length,triangles:Math.round(triangles),bytes:validation.bytes,format:"GLB 2.0",validGlb:validation.valid,centered:Math.abs(center.x)<1e-5&&Math.abs(center.z)<1e-5,baseAtZero:Math.abs(bounds.min.y)<1e-5,textureIncluded:false,method:"local-procedural-animal-pawn",pivot:"centered on circular base"}};
+  return {blob,url:URL.createObjectURL(blob),filename:"jungle-ludo-"+animal+"-pawn.glb",shape:animal,stats:{meshes:group.children.filter(x=>x.isMesh).length,triangles:Math.round(triangles),bytes:validation.bytes,format:"GLB 2.0",validGlb:validation.valid,centered:Math.abs(finalCenter.x)<1e-5&&Math.abs(finalCenter.z)<1e-5,baseAtZero:Math.abs(bounds.min.y)<1e-5,textureIncluded:false,method:"local-procedural-animal-pawn",pivot:"centered on circular base"}};
 }
