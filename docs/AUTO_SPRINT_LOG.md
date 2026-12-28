@@ -7,6 +7,7 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - Extension: one automatic +4-hour / +12-cycle window only if Phase 1 is incomplete, a relevant code change occurred in the previous 60 minutes, and no fatal blocker/quota lock exists.
 - Stop: Phase 1 complete, hard health/security/zero-spend/quota blocker, or the 12-hour/16-hour window limit.
 - Monitor uses read-only health/preflight requests, local source checks, GLB validation, unit tests and production build. No AI/GPU generation requests.
+- A provider that is locked because free quota cannot be independently verified is marked PARTIAL and the local-only sprint continues. Only an explicit quota-exhaustion/limit signal stops the sprint.
 - Owner secrets are never read or transmitted. Protected endpoints are only probed without credentials.
 - GitHub Actions monthly remaining minutes are not exposed to the standard workflow token; monitor Actions usage separately.
 
