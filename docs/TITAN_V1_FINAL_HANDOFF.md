@@ -69,3 +69,32 @@ Generated assets are a starter brand mark, not final store artwork. Review launc
 - Privacy/Data Safety reviewer: [name / date]
 - Known limitations accepted: [list]
 - Release decision: **NOT APPROVED until all mandatory evidence and owner authorization are complete**
+
+
+## Automated verification snapshot — 2026-12-28
+
+**Candidate commit at verification:** `f8566ed2769298bac1346030d954587d7dcffb50`  
+**Render deploy:** `dep-dcoudhtckfvc73aihhtg` — `live`  
+**Render plan:** `free`; no plan change or paid service enabled.
+
+### Verified automated evidence
+
+- Android Debug APK workflow `52225109547`: **PASS**; artifact `18022480565`, `TITAN-BRAIN-V50-Debug-APK`; artifact ZIP SHA-256 reported by GitHub: `6d2f6d1acc1f26bc61720f59f6cf7743415d9be725954da360ef8e24fd87e557`.
+- Extracted APK: 4,989,806 bytes; SHA-256 independently computed from the APK file: `accc561be421ad2ddc9d7c6b88cd8ff5c0a3758e89610755f8c4e98881c026f9`.
+- Full regression `52225109505`: **PASS**; 1,216 Node tests, 0 failures; includes idempotency, offline queue/backoff and retry-key tests.
+- Automated verification `52225109534`: **PASS**; syntax, route, UI/static validation, unit regression, production frontend and Android web bundle checks.
+- Local API/E2E smoke `52225109537`: **PASS**; local backend smoke only, not a physical-device or production-provider test.
+- Owner gate probe `52225109421`, attempt 1 and retry attempt 2: **FAIL**; both returned HTTP `503 ACCESS_CODE_NOT_CONFIGURED`, not the required `401 UNAUTHORIZED`.
+
+### Owner-gate diagnosis
+
+The deployed source reads `process.env.TITAN_ACCESS_CODE`, trims it, and rejects values shorter than 16 characters with `503 ACCESS_CODE_NOT_CONFIGURED`. Render's read-only environment inventory lists the key name `TITAN_ACCESS_CODE`, but the value is intentionally not exposed to this audit. Therefore the evidence narrows the runtime cause to one of: the value is blank/short after trimming, or the running deployment has not received the intended value. This audit cannot distinguish those two without exposing the secret value; do not paste it into chat, source, logs or documentation. Keep protected routes fail-closed. The current 503 is a release blocker.
+
+### AAB and physical-device gates
+
+- Signed AAB was **not built**. The AAB workflow is manual-only and requires explicit `confirm_production_build=true` plus four publisher signing secrets. No Play Store upload is performed by that workflow. Do not run it until release checklist, owner approval and signing-secret provisioning are confirmed.
+- Physical Android acceptance, TalkBack, rotation/background-resume and real-device offline/online replay remain **NOT VERIFIED**; no physical-device result was supplied to this audit.
+- Automated offline/idempotency unit coverage is not equivalent to a full live network-loss/reconnect test on a device.
+- Zero-spend remains mandatory; no real AI provider call, paid fallback, billing change, paid service, signed AAB build or Play publication was performed by this audit.
+
+**Release decision:** **NOT APPROVED**. Required next evidence: owner gate HTTP 401, physical Android acceptance, publisher/privacy review, and explicit owner sign-off.
