@@ -214,7 +214,7 @@ export function createSprintBot({
         const response = await fetchImpl(checkpointUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
         if (response.ok) {
           const document = await response.json();
-          const remote = sanitizeCheckpointState(document?.checkpoint);
+          const remote = document?.schemaVersion === 1 ? sanitizeCheckpointState(document?.checkpoint) : null;
           const localTime = Date.parse(saved?.updatedAt || "") || 0;
           const remoteTime = Date.parse(remote?.updatedAt || "") || 0;
           if (remote && remoteTime > localTime) saved = remote;
