@@ -436,6 +436,7 @@ imageUpload?.addEventListener("change", () => {
   }
 
   setImageButtonsDisabled(true);
+  if(imageLocalFallbackBtn)imageLocalFallbackBtn.disabled=true;
 
   if (!file) return;
 
@@ -472,6 +473,7 @@ imageUpload?.addEventListener("change", () => {
   imagePreviewWrap?.classList.remove("hidden");
 
   setImageButtonsDisabled(false);
+  if(imageLocalFallbackBtn)imageLocalFallbackBtn.disabled=false;
 
   setStatus("IMAGE SELECTED — READY TO GENERATE");
 });
