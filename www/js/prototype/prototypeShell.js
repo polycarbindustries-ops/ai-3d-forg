@@ -1,6 +1,5 @@
 import {apiFetch,setAccessCode,getAccessCode} from "../apiClient.js";
 import {enqueueChat,listQueuedChats,removeQueuedChat,updateQueuedChat,queueRetryDelayMs,createQueuedChat} from "../localFirstStore.js";
-import {initStudioWorkspace} from "./studioIntegration.js";
 import {initAgentResearchWorkspace} from "./agentResearchIntegration.js";
 import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
 import {initPremiumShell} from "./premiumShell.js";
@@ -12,8 +11,8 @@ if(main){
   const nav=existingNav||document.createElement("nav");
   if(!existingNav){nav.id="titanWorkspaceNav";nav.className="titan-workspace-nav";nav.setAttribute("aria-label","TITAN workspaces");}
   const labels={dashboard:"Home",chat:"AI Chat",studio:"3D Studio",agents:"AI Agents",files:"Files"};
-  if(!nav.querySelector("button[data-route]"))["dashboard","chat","studio","agents","files"].forEach(route=>{const b=document.createElement("button");b.type="button";b.textContent=labels[route];b.dataset.route=route;b.addEventListener("click",()=>showRoute(route));nav.append(b);});
-  nav.querySelectorAll("button[data-route]").forEach(button=>{if(button.dataset.titanBound==="true")return;button.dataset.titanBound="true";button.addEventListener("click",()=>showRoute(button.dataset.route));});
+  if(!nav.querySelector("button[data-route]"))["dashboard","chat","studio","agents","files"].forEach(route=>{const b=document.createElement("button");b.type="button";b.textContent=labels[route];b.dataset.route=route;nav.append(b);});
+  nav.addEventListener("click",event=>{const button=event.target.closest("button[data-route]");if(button&&nav.contains(button))showRoute(button.dataset.route);});
   if(!existingNav)main.prepend(nav);
   const home=document.getElementById("titanDashboard")||document.createElement("section");home.id="titanDashboard";home.className="card titan-workspace-card";
   home.innerHTML='<h2>TITAN BRAIN V50</h2><p>Your unified AI creation workspace.</p><div class="titan-status-grid"><div><strong>AI Chat</strong><span>Local workspace and history</span></div><div><strong>3D Studio</strong><span>Existing viewer and upload tools</span></div><div><strong>AI Agents</strong><span>Bounded local mock tasks and public-source review</span></div><div><strong>Files</strong><span>Local file preview</span></div></div><p class="titan-demo-note">Local demo mode: no paid API, no cloud AI calls, and no automatic external actions.</p>';
@@ -53,7 +52,6 @@ if(main){
   files.innerHTML='<h2>Files workspace</h2><p>Select a supported file for a local metadata preview. Files are not uploaded.</p><input id="titanLocalFile" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.glb,.gltf"><p id="titanFileStatus" class="status-text" aria-live="polite">No file selected.</p>';
   if(!document.getElementById("titanChat"))nav.after(home,chat,files);else{document.getElementById("titanChat").replaceWith(chat);document.getElementById("titanFiles")?.replaceWith(files);}
   initPremiumShell({nav,home,routes:WORKSPACE_ROUTES});
-  initStudioWorkspace(main);
   initAgentResearchWorkspace(main);
   initFileWorkspace(main);
   const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});const pendingChatIds=new Set();let retryingQueuedChats=false;const chatForm=document.getElementById("titanChatForm");const chatSendButton=chatForm.querySelector('button[type="submit"]');
@@ -241,7 +239,33 @@ if(main){
   saveHistoryToggle.checked=settings.saveHistory;
   if(!conversations.length)newChat();else if(!active())activeId=conversations[0].id;render();
   retryQueuedChats();
-  function showRoute(route){const selected=validateWorkspaceRoute(route);home.classList.toggle("hidden",selected!=="dashboard");chat.classList.toggle("hidden",selected!=="chat");files.classList.toggle("hidden",selected!=="files");const studio=main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section");studio.forEach(el=>el.classList.toggle("hidden",selected!=="studio"));const hero=main.querySelector(".hero");if(hero)hero.classList.toggle("hidden",selected!=="dashboard");const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");const agentWorkspace=document.getElementById("titanAgentWorkspace");if(agentWorkspace)agentWorkspace.classList.toggle("hidden",selected!=="agents");nav.querySelectorAll("button").forEach(b=>{b.classList.toggle("active",b.dataset.route===selected);b.setAttribute("aria-current",b.dataset.route===selected?"page":"false");});}
+   let isRouting=false,routeFrame=0,studioInitPromise=null;
+   function ensureStudioWorkspace(){
+     if(studioInitPromise)return studioInitPromise;
+     studioInitPromise=import("./studioIntegration.js").then(({initStudioWorkspace})=>initStudioWorkspace(main)).catch(error=>{studioInitPromise=null;status("3D Studio could not initialize: "+error.message);});
+     return studioInitPromise;
+   }
+   function showRoute(route){
+     const selected=validateWorkspaceRoute(route);
+     if(isRouting)return;
+     isRouting=true;
+     if(routeFrame)cancelAnimationFrame(routeFrame);
+     routeFrame=requestAnimationFrame(()=>{
+       routeFrame=0;
+       try{
+         home.classList.toggle("hidden",selected!=="dashboard");
+         chat.classList.toggle("hidden",selected!=="chat");
+         files.classList.toggle("hidden",selected!=="files");
+         const studio=main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section,#titanStudioWorkspace");
+         studio.forEach(el=>el.classList.toggle("hidden",selected!=="studio"));
+         const hero=main.querySelector(".hero");if(hero)hero.classList.toggle("hidden",selected!=="dashboard"&&selected!=="studio");
+         const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");
+         const agentWorkspace=document.getElementById("titanAgentWorkspace");if(agentWorkspace)agentWorkspace.classList.toggle("hidden",selected!=="agents");
+         nav.querySelectorAll("button[data-route]").forEach(b=>{b.classList.toggle("active",b.dataset.route===selected);b.setAttribute("aria-current",b.dataset.route===selected?"page":"false");});
+       }finally{isRouting=false;}
+       if(selected==="studio")requestAnimationFrame(()=>{void ensureStudioWorkspace();});
+     });
+   }
   window.addEventListener("titan:route-request",event=>{const route=event.detail?.route;if(route)showRoute(route);});
   const observer=new MutationObserver(()=>{const agent=document.getElementById("agentPanel");if(agent)agent.classList.add("hidden");});observer.observe(main,{childList:true});showRoute("dashboard");
   window.__titanWorkspaceReady=true;

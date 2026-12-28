@@ -1,4 +1,4 @@
-const VERSION="titan-shell-v4",SHELL_CACHE=VERSION,ASSET_CACHE="titan-static-v4",MAX_STATIC_ENTRIES=45;
+const VERSION="titan-shell-v5",SHELL_CACHE=VERSION,ASSET_CACHE="titan-static-v5",MAX_STATIC_ENTRIES=45;
 const SHELL=["./","./index.html"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(SHELL)).catch(()=>{}));self.skipWaiting();});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>![SHELL_CACHE,ASSET_CACHE].includes(key)).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
@@ -9,7 +9,7 @@ self.addEventListener("fetch",event=>{
     event.respondWith(fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(SHELL_CACHE).then(cache=>cache.put(request,copy));}return response;}).catch(async()=>await caches.match(request)||await caches.match("./index.html")||Response.error()));
     return;
   }
-  if(!/\.(?:js|css|svg|png|webp|woff2?)$/i.test(url.pathname))return;
+  if(!/\\.(?:js|css|svg|png|webp|woff2?)$/i.test(url.pathname))return;
   event.respondWith((async()=>{
     const cache=await caches.open(ASSET_CACHE);
     try{
