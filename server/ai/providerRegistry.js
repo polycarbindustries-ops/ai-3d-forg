@@ -161,21 +161,51 @@ export async function generateProviderReply(body, env = process.env, fetchImpl =
     error.providerStatuses = statuses;
     throw error;
   }
-  const provider = PROVIDERS.find(item => gate.allowed.has(item.id) && SUPPORTED_LIVE.has(item.id) && configured(item, env));
-  if (!provider) {
+  const eligible = [...gate.allowed]
+    .map(id => PROVIDERS.find(item => item.id === id && SUPPORTED_LIVE.has(item.id) && configured(item, env)))
+    .filter(Boolean);
+  if (!eligible.length) {
     const error = safeError("No allowlisted, configured, supported provider is ready. Check /api/providers for the exact reason.", "NO_ELIGIBLE_FREE_PROVIDER", 503);
     error.providerStatuses = statuses;
     error.advisories = getAdvisories(env, 30);
     throw error;
   }
-  try {
-    const text = await callProvider(provider, normalized.messages, env, fetchImpl);
-    return { success: true, text, provider: provider.label, model: env[provider.id.toUpperCase() + "_MODEL"] || provider.defaultModel, mode: "owner-attested-free-tier", applied: false };
-  } catch (error) {
-    error.providerStatuses = statuses.map(item => item.id === provider.id
-      ? { ...item, status: error.code === "PROVIDER_FREE_QUOTA_EXHAUSTED" ? "quota-exhausted" : "error", reason: error.message }
-      : item);
-    error.advisories = getAdvisories(env, 30);
-    throw error;
+  const attempts = [];
+  for (const provider of eligible) {
+    try {
+      const text = await callProvider(provider, normalized.messages, env, fetchImpl);
+      const failed = attempts.map(item => item.provider);
+      const finalStatuses = statuses.map(item => {
+        const attempt = attempts.find(a => a.id === item.id);
+        return attempt ? { ...item, status: attempt.status, reason: attempt.message } :
+          item.id === provider.id ? { ...item, status: "available", reason: "Live request succeeded." } : item;
+      });
+      return {
+        success: true, text, provider: provider.label,
+        model: env[provider.id.toUpperCase() + "_MODEL"] || provider.defaultModel,
+        mode: "owner-attested-free-tier", applied: false,
+        fallbackUsed: attempts.length > 0, fallbackFrom: failed,
+        attempts: [...attempts, { provider: provider.label, status: "success" }],
+        providerStatuses: finalStatuses
+      };
+    } catch (error) {
+      const fallbackAllowed = ["PROVIDER_FREE_QUOTA_EXHAUSTED","PROVIDER_UNAVAILABLE","PROVIDER_TIMEOUT","PROVIDER_UNREACHABLE"].includes(error.code);
+      attempts.push({ id: provider.id, provider: provider.label, status: error.code === "PROVIDER_FREE_QUOTA_EXHAUSTED" ? "quota-exhausted" : "unavailable", message: error.message });
+      if (!fallbackAllowed) break;
+    }
   }
+  const last = attempts[attempts.length - 1];
+  const error = safeError(
+    attempts.map(item => `${item.provider}: ${item.message}`).join(" | ") || "All eligible free providers failed.",
+    last?.status === "quota-exhausted" ? "PROVIDER_FREE_QUOTA_EXHAUSTED" : "ALL_FREE_PROVIDERS_UNAVAILABLE",
+    last?.status === "quota-exhausted" ? 429 : 503,
+    last?.provider || null
+  );
+  error.providerStatuses = statuses.map(item => {
+    const attempt = attempts.find(a => a.id === item.id);
+    return attempt ? { ...item, status: attempt.status, reason: attempt.message } : item;
+  });
+  error.attempts = attempts.map(({id,...item})=>item);
+  error.advisories = getAdvisories(env, 30);
+  throw error;
 }
