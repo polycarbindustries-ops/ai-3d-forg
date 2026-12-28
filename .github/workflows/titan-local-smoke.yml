@@ -1,0 +1,45 @@
+name: TITAN local API and E2E smoke
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: titan-local-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build production web bundle
+        run: npm run build:android
+      - name: Start local backend and run smoke checks
+        env:
+          PORT: 3187
+          FRONTEND_ORIGIN: https://polycarbindustries-ops.github.io
+        run: |
+          set -euo pipefail
+          node server/server.js > "$RUNNER_TEMP/titan-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:3187/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --show-error --fail http://127.0.0.1:3187/health >/dev/null
+          TITAN_SMOKE_BASE_URL=http://127.0.0.1:3187 node scripts/titan-smoke-test.js
