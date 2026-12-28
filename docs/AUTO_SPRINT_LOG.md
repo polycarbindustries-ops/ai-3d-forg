@@ -53,3 +53,16 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - Existing `.github/workflows/titan-3d-auto-runner.yml` retains `*/20 * * * *` and posts sanitized cloud-runner handoff metadata to the relay when `TITAN_RELAY_SECRET` is configured.
 - Added tests in `tests/unit/sprintBot.test.js`; extended route-policy tests; added cloud-handoff assertions to `tests/unit/sprintRelay.test.js`. CI test totals are pending and are not pre-claimed.
 - No Jungle Ludo repository writes. No provider calls, paid services, access-code values, Light Theme changes, or PR #198/#199 edits.
+
+## In-app 12-hour Sprint Bot — implementation record
+
+- Branch: `feat/titan-in-app-12h-sprint-bot`.
+- PR #212 checkpoint reverified: merged at `4862ddaa0707bd9e190797aff9b3ef7cd5e2e062`; PR head check-runs: 11 successful, 0 failed; named Full Regression #1213 and TITAN V50 Verification #599 both SUCCESS.
+- Added `server/sprintBot.js`: 720-minute wall-clock cap, serialized atomic state-file writes, persisted task queue, interrupted-task recovery, bounded exponential retry, fixed task-type allowlist, and queue cycling. State reports `startedAt`, `elapsedMinutes`, `completedTasks`, `activeTask`, and `nextTask`.
+- Added owner-protected `GET/POST /api/sprint/bot`. Reads authenticate; mutations use the existing rate-limited owner gate. Boot auto-start requires `TITAN_ZERO_SPEND_CONFIRMED=true`, a configured 16+ character `TITAN_ACCESS_CODE`, and Emergency Stop disabled.
+- Fixed local worker allowlist: complete unit tests, production build, security-policy tests, offline queue tests, blueprint validation tests, and local GLB generation. No Groq/Gemini/Cloudflare/Hugging Face calls are made; provider microtasks remain disabled pending independently verified free-tier eligibility.
+- Added `docs/sprint-queue.json`. State path uses `SPRINT_STATE_PATH`, then `RENDER_DISK_MOUNT_PATH` if configured, otherwise local `data/`. The default filesystem may be ephemeral across Render instance replacement; configure a persistent mount to guarantee state survives replacement/redeploy.
+- Added the AI Chat 12h Sprint Bot card with progress, active/next task, completed log, Start/Resume/Pause/Next Task controls, offline intent sync, online/visibility resume, and native Capacitor `appStateChange` through `@capacitor/app`.
+- Existing `.github/workflows/titan-3d-auto-runner.yml` retains the `*/20 * * * *` schedule and posts sanitized cloud runner handoff metadata to the relay when `TITAN_RELAY_SECRET` is configured.
+- Added `tests/unit/sprintBot.test.js`; extended `tests/unit/httpPolicy.test.js`; extended `tests/unit/sprintRelay.test.js`. CI test totals are pending and are not pre-claimed.
+- No Jungle Ludo repository writes. No provider calls, paid services, access-code values, Light Theme changes, or PR #198/#199 edits.
