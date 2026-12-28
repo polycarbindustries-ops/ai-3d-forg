@@ -87,7 +87,7 @@ function ensureViewer(){
   updateDownloadState(null,"",false);
   setStatus("3D PREVIEW PAUSED — LOW MEMORY OR GRAPHICS RESET. RELOAD TO RECOVER.",true);
  });
- // Cached 3D preview restoration is deferred until the Studio initializes.
+  setTimeout(restoreCachedModelPreview,0);
  return viewer;
 }
 window.__titanInitViewer=ensureViewer;
@@ -137,17 +137,6 @@ function updateDownloadState(url, filename, objectUrl = false) {
 }
 
 window.titanDownloadModel = updateDownloadState;
-viewerContainer?.addEventListener("webglcontextlost",event=>{
-  event.preventDefault();
-  try{viewer?.dispose?.();}catch{}
-  viewer=createViewerFallback(new Error("WebGL context was lost. Reload the app to restore 3D preview."));
-  window.titanViewer=viewer;
-  viewerContainer.classList.add("viewer-unavailable");
-  const placeholder=viewerContainer.querySelector(".viewer-placeholder");
-  if(placeholder)placeholder.textContent=viewer.reason;
-  updateDownloadState(null,"",false);
-  setStatus("3D PREVIEW PAUSED — LOW MEMORY OR GRAPHICS RESET. RELOAD TO RECOVER.",true);
-});
 async function restoreCachedModelPreview(){
   if(!viewer?.available||typeof viewer.loadModel!=="function")return;
   try{
@@ -163,7 +152,6 @@ async function restoreCachedModelPreview(){
     setStatus("RESTORED LOCAL 3D PREVIEW: "+cached.name);
   }catch(error){console.warn("Cached 3D preview restore skipped:",error.message);}
 }
-setTimeout(restoreCachedModelPreview,0);
 
 
 // Safe filename
