@@ -6,6 +6,28 @@ const MAX_RESPONSE_CHARS = 350000;
 function cleanQuery(value) {
   return String(value || "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_QUERY);
 }
+async function readBoundedText(response, source) {
+  const length = Number(response.headers?.get?.("content-length") || 0);
+  if (length > MAX_RESPONSE_CHARS) throw new Error(source + " response exceeded the size limit");
+  if (!response.body?.getReader) {
+    const raw = await response.text();
+    if (raw.length > MAX_RESPONSE_CHARS) throw new Error(source + " response exceeded the size limit");
+    return raw;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_RESPONSE_CHARS) { await reader.cancel(); throw new Error(source + " response exceeded the size limit"); }
+      chunks.push(Buffer.from(value));
+    }
+  } finally { reader.releaseLock?.(); }
+  return Buffer.concat(chunks).toString("utf8");
+}
 async function fetchJson(url, source, fetcher) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -17,8 +39,7 @@ async function fetchJson(url, source, fetcher) {
       headers: { Accept: "application/json", "User-Agent": "TITAN-BRAIN-V50/1.0 (public research)" }
     });
     if (!response.ok) throw new Error(`${source} returned HTTP ${response.status}`);
-    const raw = await response.text();
-    if (raw.length > MAX_RESPONSE_CHARS) throw new Error(`${source} response exceeded the size limit`);
+    const raw = await readBoundedText(response, source);
     return JSON.parse(raw);
   } finally { clearTimeout(timer); }
 }
