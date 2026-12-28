@@ -22,16 +22,36 @@
       <span class="badge">V50 PREVIEW</span>
     </header>
     <main class="main-content">
-      <section class="hero">
+      <!-- Static V50 shell: visible before any module executes; shared by web and Capacitor builds. -->
+      <nav id="titanWorkspaceNav" class="titan-workspace-nav titan-premium-nav" aria-label="TITAN workspaces">
+        <button type="button" data-route="dashboard" class="active" aria-current="page">⌂ Dashboard</button>
+        <button type="button" data-route="chat">✦ AI Chat</button>
+        <button type="button" data-route="studio">◇ 3D Studio</button>
+        <button type="button" data-route="agents">◎ AI Agents</button>
+        <button type="button" data-route="files">▤ Files</button>
+      </nav>
+      <section id="titanDashboard" class="card titan-workspace-card titan-dashboard-card">
+        <div class="titan-dashboard-head"><div><div class="titan-dashboard-kicker">TITAN BRAIN V50 · WORKSPACE</div><h2>Your creative command center</h2><p>One place to explore ideas, build 3D scenes and organize your work. Choose a workspace to get started.</p></div><span class="titan-live-pill">Local preview</span></div>
+        <div class="titan-metric-grid"><div class="titan-metric"><strong>5</strong><span>Workspaces</span></div><div class="titan-metric"><strong>Local</strong><span>Privacy-first preview</span></div></div>
+        <h3 class="titan-section-title">Your workspaces</h3>
+        <div class="titan-feature-grid">
+          <button type="button" class="titan-feature-card" data-open-route="chat"><span class="titan-feature-icon">✦</span><span class="titan-feature-copy"><strong>AI Chat</strong><span>Conversations and local history</span></span><span class="titan-feature-arrow">›</span></button>
+          <button type="button" class="titan-feature-card" data-open-route="studio"><span class="titan-feature-icon">◇</span><span class="titan-feature-copy"><strong>3D Studio</strong><span>Create and preview 3D models</span></span><span class="titan-feature-arrow">›</span></button>
+          <button type="button" class="titan-feature-card" data-open-route="agents"><span class="titan-feature-icon">◎</span><span class="titan-feature-copy"><strong>AI Agents</strong><span>Bounded research and build tools</span></span><span class="titan-feature-arrow">›</span></button>
+          <button type="button" class="titan-feature-card" data-open-route="files"><span class="titan-feature-icon">▤</span><span class="titan-feature-copy"><strong>Files</strong><span>Local file preview and organization</span></span><span class="titan-feature-arrow">›</span></button>
+        </div>
+        <p class="titan-dashboard-foot">Zero-spend preview · Live AI provider calls remain controlled by server policy.</p>
+      </section>
+      <section class="hero hidden">
         <h2>Turn bold ideas into reality.</h2>
         <p>Your unified workspace for AI conversations, 3D creation and intelligent workflows.</p>
       </section>
-      <section class="mode-actions">
+      <section class="mode-actions hidden">
         <button id="btnTextTo3D" class="mode-btn active" type="button">TEXT TO 3D</button>
         <button id="btnImageTo3D" class="mode-btn" type="button">IMAGE TO 3D</button>
         <button id="btnVideoTo3D" class="mode-btn" type="button" disabled>VIDEO TO 3D</button>
       </section>
-      <section id="textTo3DPanel" class="card studio-panel">
+      <section id="textTo3DPanel" class="card studio-panel hidden">
         <div class="panel-header"><h3>Text-to-3D Studio</h3><span class="chip-info">Preview</span></div>
         <label for="promptInput" class="field-label">Describe your 3D model</label>
         <textarea id="promptInput" class="prompt-input" rows="3" maxlength="300" placeholder="Example: Create a realistic white lion standing proudly"></textarea>
@@ -60,8 +80,8 @@
         <button id="texturedGenerateBtn" class="primary-action-btn" type="button" disabled>GENERATE TEXTURED 3D</button>
         <div id="texturedProgressWrap" class="progress-wrap hidden"><div class="progress-bar"><div id="texturedProgressFill" class="progress-fill"></div></div><p id="texturedProgressText" class="progress-text">Preparing textured model...</p></div>
       </section>
-      <section class="card upload-card"><h3>UPLOAD YOUR 3D MODEL</h3><label class="file-upload-label" for="glbUpload"><input type="file" id="glbUpload" accept=".glb,.gltf" /></label></section>
-      <section class="viewer-section"><div id="viewer" class="viewer-box"><div class="viewer-placeholder" aria-live="polite">Your 3D model preview will appear here</div></div><div class="viewer-footer"><p id="status" class="status-text">3D ENGINE READY</p><button id="downloadBtn" class="download-btn" type="button" disabled>Download GLB</button></div></section>
+      <section class="card upload-card hidden"><h3>UPLOAD YOUR 3D MODEL</h3><label class="file-upload-label" for="glbUpload"><input type="file" id="glbUpload" accept=".glb,.gltf" /></label></section>
+      <section class="viewer-section hidden"><div id="viewer" class="viewer-box"><div class="viewer-placeholder" aria-live="polite">Your 3D model preview will appear here</div></div><div class="viewer-footer"><p id="status" class="status-text">3D ENGINE READY</p><button id="downloadBtn" class="download-btn" type="button" disabled>Download GLB</button></div></section>
     </main>
   </div>
 
