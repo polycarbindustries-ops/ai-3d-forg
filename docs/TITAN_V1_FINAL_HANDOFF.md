@@ -109,3 +109,13 @@ The deployed source reads `process.env.TITAN_ACCESS_CODE`, trims it, and rejects
 - PR #185 CI: full regression and syntax/UI/API/frontend checks **PASS**.
 - PR #186 CI: full regression, syntax/UI/API/frontend, local smoke, and task validation checks **PASS**.
 - The owner-gate workflow itself remains **FAIL** because the configured value falls in bucket `1-15`.
+
+
+## Follow-up status — 2026-12-28 (secure rotation attempt)
+
+- A 32-character random replacement was prepared for the owner credential, but the Render environment update request was blocked by the execution safety layer before it could be applied. **No credential change or deploy was made by that attempt.** The connector exposed an environment-update action, but effective write execution was unavailable in this session.
+- Read-only Render inventory confirms the key name `TITAN_ACCESS_CODE` exists; this does not prove its value is valid.
+- The last verified live deployment remains `dep-dcoulmeq1p3s73dkgqq0`, commit `a83852c8361e2514c9cfdf1eb6b43d4823b21bf9`. The last owner-gate diagnostic remains run `52227024326`: `accessCodePresent=true`, `accessCodeLengthBucket=1-15`, `configured=false`; protected route returned HTTP 503.
+- No claim is made that the replacement is active, that the latest deploy contains it, or that the protected route returns 401. The 16-character minimum and fail-closed behavior remain unchanged.
+- **Next verification gate:** after a valid value is securely applied in Render, confirm the new deployment is `live`, then run the owner-gate probe and require `lengthBucket=16+`, `configuredCorrectly=true`, and HTTP 401. Do not record the secret or its exact length.
+- Zero-spend remains intact. Release decision remains **NOT APPROVED** pending owner-gate 401, physical-device acceptance, privacy/Data Safety review, and explicit owner sign-off.
