@@ -1,0 +1,90 @@
+/* TITAN BRAIN V50 — soft, eye-friendly light theme (default). */
+:root{
+  color-scheme:light;
+  --bg-dark:#f7f7f8;
+  --bg-card:#ffffff;
+  --bg-input:#ffffff;
+  --border:#e5e7eb;
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --text-main:#1f2937;
+  --text-muted:#6b7280;
+  --success:#0f766e;
+  --danger:#b91c1c;
+  --titan-bg:#f7f7f8;
+  --titan-panel:#ffffff;
+  --titan-panel-2:#f9fafb;
+  --titan-line:#e5e7eb;
+  --titan-blue:#2563eb;
+  --titan-cyan:#0f766e;
+  --titan-muted:#6b7280;
+  --titan-glow:0 8px 24px rgba(31,41,55,.06);
+}
+html,body{background:#f7f7f8!important;color:#1f2937!important;color-scheme:light}
+body{background:#f7f7f8!important}
+.app-shell{background:transparent;color:#1f2937}
+.header{border-color:#e5e7eb}
+.brand h1{color:#1f2937}
+.brand h1 span{background:none!important;-webkit-text-fill-color:#2563eb;color:#2563eb}
+.brand p,.hero p,.titan-dashboard-head p,.titan-demo-note,.titan-composer-footer span{color:#6b7280!important}
+.badge{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.hero{background:#eef2f7;border:1px solid #e5e7eb;box-shadow:0 8px 24px rgba(31,41,55,.05)}
+.hero p{color:#4b5563!important}
+.card,.titan-workspace-card{background:#fff!important;color:#1f2937!important;border:1px solid #e5e7eb!important;box-shadow:0 5px 18px rgba(31,41,55,.055)!important}
+.titan-workspace-nav{background:#fff!important;border:1px solid #e5e7eb!important;box-shadow:0 5px 18px rgba(31,41,55,.10)!important}
+.titan-workspace-nav button{background:transparent!important;color:#4b5563!important;border-color:transparent!important}
+.titan-workspace-nav button.active{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important;box-shadow:0 3px 9px rgba(37,99,235,.18)!important}
+.titan-workspace-nav button:hover{background:#eff6ff!important;color:#1d4ed8!important}
+.titan-workspace-nav button.active:hover{background:#1d4ed8!important;color:#fff!important}
+.titan-dashboard-kicker{color:#2563eb!important}
+.titan-live-pill{background:#ecfdf5!important;border-color:#a7f3d0!important;color:#047857!important}
+.titan-live-pill:before{background:#10b981!important;box-shadow:none!important}
+.titan-metric{background:#f9fafb!important;border-color:#e5e7eb!important}
+.titan-metric strong,.titan-section-title{color:#1f2937!important}
+.titan-metric span,.titan-feature-copy span{color:#6b7280!important}
+.titan-feature-card{background:#fff!important;color:#1f2937!important;border-color:#e5e7eb!important;box-shadow:0 2px 8px rgba(31,41,55,.035)}
+.titan-feature-card:hover{background:#f9fafb!important;border-color:#bfdbfe!important}
+.titan-feature-icon{background:#eff6ff!important;border-color:#dbeafe!important;color:#2563eb}
+.titan-feature-arrow{color:#2563eb!important}
+.titan-dashboard-foot{background:#f0fdfa!important;border-color:#ccfbf1!important;color:#475569!important}
+.titan-status-grid div,.titan-agent-task,.titan-file-preview,.titan-advisory-panel{background:#f9fafb!important;border-color:#e5e7eb!important;color:#1f2937!important}
+.titan-chat-sidebar,.titan-chat-form{background:#fff!important;border-color:#e5e7eb!important;box-shadow:0 4px 14px rgba(31,41,55,.05)!important}
+.titan-message{background:#f9fafb!important;border-color:#e5e7eb!important;color:#1f2937!important}
+.titan-message.user{background:#eff6ff!important;border-left-color:#2563eb!important}
+.titan-message.assistant{background:#f0fdfa!important;border-left-color:#0f766e!important}
+.titan-chat-history{background:transparent}
+.titan-history-item,.titan-chat-tools button,.titan-studio-actions button,.titan-agent-actions button,.titan-import-label,.download-btn,.pill-btn,.option-btn,.mode-btn{background:#fff!important;color:#374151!important;border-color:#d1d5db!important}
+.titan-history-item.active,.option-btn.active,.mode-btn.active{background:#eff6ff!important;color:#1d4ed8!important;border-color:#2563eb!important}
+.primary-action-btn{background:#2563eb!important;color:#fff!important;box-shadow:0 4px 12px rgba(37,99,235,.16)!important}
+.primary-action-btn:hover:not(:disabled){background:#1d4ed8!important}
+.prompt-input,.titan-chat-form textarea,.titan-chat-tools input,.titan-chat-tools select,.titan-studio-field input,.titan-studio-controls select,.titan-agent-field input,.titan-agent-field textarea,.titan-access input,.titan-startup-fallback textarea{background:#fff!important;color:#1f2937!important;border-color:#d1d5db!important}
+input,textarea,select{color-scheme:light}
+input::placeholder,textarea::placeholder{color:#9ca3af!important}
+.field-label,.titan-studio-field,.titan-agent-field{color:#4b5563!important}
+.chip-info{background:#ecfdf5!important;border-color:#a7f3d0!important;color:#047857!important}
+.progress-bar{background:#e5e7eb!important}
+.progress-fill{background:linear-gradient(90deg,#2563eb,#0f766e)!important}
+.progress-wrap.is-error .progress-bar{background:#fee2e2!important}
+.progress-wrap.is-error .progress-text{color:#b91c1c!important}
+.viewer-box{background:#eef2f7!important;border-color:#d1d5db!important}
+.viewer-placeholder{color:#64748b!important}
+.file-upload-label{background:#f9fafb!important;color:#1f2937!important;border-color:#d1d5db!important}
+.file-upload-label:hover{background:#eff6ff!important;border-color:#93c5fd!important}
+.file-upload-label:focus-within,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:#2563eb!important}
+.studio-access-hint,.titan-access-hint{color:#6b7280!important}
+.studio-access-hint strong{color:#1d4ed8!important}
+.titan-inline-action{color:#2563eb!important}
+.status-text{color:#1d4ed8!important}
+.titan-advisory-item{border-color:#e5e7eb!important}
+.titan-advisory-item small{color:#6b7280!important}
+.titan-debug-banner{background:#fff7ed!important;color:#7c2d12!important;border-color:#fdba74!important}
+.titan-startup-fallback{background:#fff!important;color:#1f2937!important;border-color:#e5e7eb!important}
+.titan-startup-fallback textarea{background:#fff!important;color:#1f2937!important}
+@media(max-width:600px){
+ .titan-workspace-nav{background:rgba(255,255,255,.97)!important;border-color:#e5e7eb!important;box-shadow:0 6px 22px rgba(31,41,55,.13)!important}
+ .titan-workspace-nav button{color:#4b5563!important}
+ .titan-workspace-nav button.active{color:#fff!important}
+ .app-shell{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
+ .main-content{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
+}
+@media(prefers-color-scheme:dark){html,body{color-scheme:light!important}}
