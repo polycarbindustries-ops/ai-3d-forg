@@ -5,6 +5,7 @@ import { initViewer } from "./viewer/scene.js";
 import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
 import { createJunglePawnGlb } from "./procedural/jungleLudoPawns.js";
+import { createImageReliefGlb } from "./procedural/imageReliefGlb.js";
 import {putAsset,listAssets,getAsset} from "./localFirstStore.js";
 
 // Live Render Backend
@@ -48,6 +49,7 @@ const imageProgressText = document.getElementById("imageProgressText");
 
 // Image-to-3D elements (Textured Model)
 const texturedGenerateBtn = document.getElementById("texturedGenerateBtn");
+const imageLocalFallbackBtn = document.getElementById("imageLocalFallbackBtn");
 const texturedProgressWrap = document.getElementById("texturedProgressWrap");
 const texturedProgressFill = document.getElementById("texturedProgressFill");
 const texturedProgressText = document.getElementById("texturedProgressText");
@@ -106,6 +108,25 @@ window.titanViewer=new Proxy({},{
 });
 function markViewerModelLoaded() {
   viewerContainer?.classList.add("has-model");
+}
+
+function updateGameAssetStats(stats, filename){
+  const panel=document.getElementById("gameAssetStats");
+  const content=document.getElementById("gameAssetStatsContent");
+  if(!panel||!content||!stats)return;
+  const rows=[
+    ["File",filename||"Generated asset"],
+    ["Format",stats.format||"GLB"],
+    ["Binary validation",stats.validGlb===false?"Not verified":"Passed"],
+    ["Meshes",String(stats.meshes??"—")],
+    ["Triangles",Number.isFinite(stats.triangles)?stats.triangles.toLocaleString():"—"],
+    ["File size",Number.isFinite(stats.bytes)?(stats.bytes/1024/1024).toFixed(2)+" MB":"—"],
+    ["Pivot",stats.centered&&stats.baseAtZero?"Centered · Y=0":"Check required"],
+    ["Texture",stats.textureIncluded?"Embedded":"None"],
+    ["Method",stats.method||"Provider output"]
+  ];
+  content.replaceChildren(...rows.map(([label,value])=>{const item=document.createElement("p");const strong=document.createElement("strong");strong.textContent=label+": ";item.append(strong,document.createTextNode(value));return item;}));
+  panel.classList.remove("hidden");
 }
 
 // Status helper
@@ -231,7 +252,8 @@ document.querySelectorAll("[data-jungle-pawn]").forEach(button=>{
       const pawn=await createJunglePawnGlb(kind,selectedQuality);
       await ensureViewer().loadModel(pawn.url);markViewerModelLoaded();
       updateDownloadState(pawn.url,pawn.filename,true);
-      setStatus(kind.toUpperCase()+" PAWN READY · "+pawn.stats.meshes+" MESHES · BASE CENTERED · OFFLINE GLB");
+      updateGameAssetStats(pawn.stats,pawn.filename);
+      setStatus(kind.toUpperCase()+" PAWN READY · "+pawn.stats.meshes+" MESHES · "+pawn.stats.triangles+" TRIANGLES · Y=0 · VALID GLB 2.0");
     }catch(error){setStatus("PAWN GENERATION FAILED: "+error.message,true);}
     finally{button.disabled=false;button.textContent=old;}
   });
@@ -401,6 +423,20 @@ generateBtn?.addEventListener("click", async () => {
     const needsOwnerSetup =
       error?.code === "ACCESS_CODE_NOT_CONFIGURED" ||
       /owner access code is not configured/i.test(error?.message || "");
+    const ownerAuthFailure = needsOwnerSetup || /access code is missing or incorrect|access_code_(?:missing|invalid|not_configured)/i.test(String(error?.message||"")+" "+String(error?.code||""));
+    const localTextFallbackAllowed = !ownerAuthFailure && /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(String(error?.message||"")+" "+String(error?.code||""));
+    if(localTextFallbackAllowed){
+      try{
+        if(genProgressText)genProgressText.textContent="Cloud generation unavailable; building local procedural template (no API call)…";
+        const localModel=await createProceduralGlb(prompt,selectedStyle,selectedQuality);
+        await ensureViewer().loadModel(localModel.url);markViewerModelLoaded();
+        updateDownloadState(localModel.url,localModel.filename,true);
+        if(genProgressFill)genProgressFill.style.width="100%";
+        if(genProgressText)genProgressText.textContent="Offline procedural template ready · "+localModel.shape;
+        setStatus("OFFLINE PROCEDURAL MODEL READY — TEMPLATE GEOMETRY, NOT AI-GENERATED");
+        return;
+      }catch(localError){console.warn("Offline text fallback failed:",localError);}
+    }
     const displayError = needsOwnerSetup
       ? "Owner access is not configured. Set TITAN_ACCESS_CODE in Render Environment (minimum 16 characters), save and redeploy, then open AI Chat → Private owner access code and save the same code on this device. Never put this secret in frontend source or GitHub."
       : /access code is missing or incorrect/i.test(error?.message || "")
@@ -434,6 +470,7 @@ imageUpload?.addEventListener("change", () => {
   }
 
   setImageButtonsDisabled(true);
+  if(imageLocalFallbackBtn)imageLocalFallbackBtn.disabled=true;
 
   if (!file) return;
 
@@ -470,6 +507,7 @@ imageUpload?.addEventListener("change", () => {
   imagePreviewWrap?.classList.remove("hidden");
 
   setImageButtonsDisabled(false);
+  if(imageLocalFallbackBtn)imageLocalFallbackBtn.disabled=false;
 
   setStatus("IMAGE SELECTED — READY TO GENERATE");
 });
@@ -494,6 +532,20 @@ function imageToDataURL(file) {
 
     reader.readAsDataURL(file);
   });
+}
+
+async function runLocalImageRelief(file=selectedImageFile,progressText=imageProgressText,progressFill=imageProgressFill){
+  if(!file)throw new Error("Select an image first.");
+  if(progressText)progressText.textContent="Building local textured 2.5D relief (no cloud/API call)…";
+  if(progressFill)progressFill.style.width="65%";
+  const model=await createImageReliefGlb(file);
+  await ensureViewer().loadModel(model.url);markViewerModelLoaded();
+  updateDownloadState(model.url,model.filename,true);
+  updateGameAssetStats(model.stats,model.filename);
+  if(progressFill)progressFill.style.width="100%";
+  if(progressText)progressText.textContent="Offline relief ready · "+model.stats.meshes+" meshes · "+model.stats.triangles+" triangles · texture embedded";
+  setStatus("OFFLINE IMAGE RELIEF READY — TEXTURED 2.5D STANDEE, NOT FULL AI 3D RECONSTRUCTION");
+  return model;
 }
 
 // Reusable Image-to-3D runner
@@ -605,6 +657,16 @@ async function runImageTo3D({
     console.error(`${label} Image-to-3D error:`, error);
     const message = String(error?.message || "An unexpected generation error occurred.");
     const needsOwnerAccess = /access code is missing or incorrect|owner access code is not configured|access_code_(?:missing|invalid|not_configured)/i.test(message + " " + String(error?.code || ""));
+    const quotaOrProviderBlocked = /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(message+" "+String(error?.code||""));
+    if(quotaOrProviderBlocked&&!needsOwnerAccess){
+      try{
+        await runLocalImageRelief(imageFile,progressText,progressFill);
+        progressWrap?.classList.remove("is-error");
+        return;
+      }catch(localError){
+        console.warn("Offline image relief fallback failed:",localError);
+      }
+    }
     const displayError = needsOwnerAccess
       ? "Access code is missing or incorrect. Open AI Chat → Private owner access code and save the same TITAN_ACCESS_CODE configured in Render. If the server code is not configured, set it in Render Environment and redeploy. Access remains locked until valid."
       : message;
@@ -618,6 +680,16 @@ async function runImageTo3D({
   }
 }
 
+
+imageLocalFallbackBtn?.addEventListener("click",async()=>{
+  if(!selectedImageFile)return;
+  imageLocalFallbackBtn.disabled=true;
+  setImageButtonsDisabled(true);
+  imageProgressWrap?.classList.remove("hidden");
+  try{await runLocalImageRelief(selectedImageFile,imageProgressText,imageProgressFill);}
+  catch(error){setStatus("OFFLINE IMAGE FALLBACK ERROR: "+error.message,true);if(imageProgressText)imageProgressText.textContent="Fallback failed: "+error.message;}
+  finally{imageLocalFallbackBtn.disabled=false;setImageButtonsDisabled(!selectedImageFile);}
+});
 
 const videoUpload=document.getElementById("videoUpload");
 const videoGenerateBtn=document.getElementById("videoGenerateBtn");
