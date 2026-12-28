@@ -3,10 +3,9 @@ import {storageAdapterRegistry} from "./storage/adapterRegistry.js";
 import {createRuntimeStatusPoller,RUNTIME_POLL_POLICY} from "./runtimeStatusPoller.js";
 
 export function registerLocalFirst(){
-  if("serviceWorker" in navigator){
-    const swUrl=new URL("service-worker.js",document.baseURI);
-    navigator.serviceWorker.register(swUrl.href,{scope:new URL("./",document.baseURI).pathname}).catch(error=>console.warn("Local shell cache unavailable:",error.message));
-  }
+  // Android diagnostic build: disable registration and clear stale TITAN shell caches.
+  if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(items=>Promise.all(items.map(item=>item.unregister()))).catch(()=>{});}
+  if("caches" in window){caches.keys().then(keys=>Promise.all(keys.filter(key=>/^(titan-|ai-3d-forge|ai-3d-forg)/i.test(key)).map(key=>caches.delete(key)))).catch(()=>{});}
   window.addEventListener("online",()=>window.dispatchEvent(new CustomEvent("titan:network-online")));
   window.addEventListener("offline",()=>window.dispatchEvent(new CustomEvent("titan:network-offline")));
   localCacheStats().then(stats=>window.dispatchEvent(new CustomEvent("titan:local-cache-ready",{detail:stats}))).catch(()=>{});

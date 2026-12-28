@@ -1,41 +1,50 @@
 (function(){
 "use strict";
-if(window.__titanStaticShellControllerInstalled)return;
-window.__titanStaticShellControllerInstalled=true;
+const VERSION="NAV-DIAG-1";
 const main=document.querySelector(".main-content"),nav=document.getElementById("titanWorkspaceNav");
 if(!main||!nav)return;
-const routes=["dashboard","chat","studio","agents","files"];
-const labels={dashboard:"Dashboard",chat:"AI Chat",studio:"3D Studio",agents:"AI Agents",files:"Files"};
-let isRouting=false,active=true,routeFrame=0;
-function panel(){let node=document.getElementById("titanStaticRouteFallback");if(!node){node=document.createElement("section");node.id="titanStaticRouteFallback";node.className="card titan-workspace-card hidden";node.setAttribute("aria-live","polite");main.append(node);}return node;}
-function show(route){
- if(!active||isRouting||!routes.includes(route))return;
- isRouting=true;
- if(routeFrame)cancelAnimationFrame(routeFrame);
- routeFrame=requestAnimationFrame(()=>{
-  routeFrame=0;
-  try{
-   nav.querySelectorAll("[data-route]").forEach(b=>{const on=b.dataset.route===route;b.classList.toggle("active",on);b.setAttribute("aria-current",on?"page":"false");});
-   const dash=document.getElementById("titanDashboard");if(dash)dash.classList.toggle("hidden",route!=="dashboard");
-   main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section,#titanStudioWorkspace").forEach(n=>n.classList.toggle("hidden",route!=="studio"));
-   const hero=main.querySelector(".hero");if(hero)hero.classList.toggle("hidden",route!=="dashboard"&&route!=="studio");
-   const existing={chat:document.getElementById("titanChat"),agents:document.getElementById("titanAgentWorkspace")||document.getElementById("agentPanel"),files:document.getElementById("titanFiles")}[route];
-   if(existing)existing.classList.remove("hidden");
-   const fb=panel(),needs=route!=="dashboard"&&route!=="studio"&&!existing;fb.classList.toggle("hidden",!needs);
-   if(needs){fb.replaceChildren();const h=document.createElement("h2");h.textContent=labels[route];const p=document.createElement("p");p.textContent=labels[route]+" module did not finish loading. Basic navigation is active in local fallback mode; no external AI or paid calls are made.";const b=document.createElement("button");b.type="button";b.className="pill-btn";b.textContent="Back to Dashboard";b.addEventListener("click",()=>show("dashboard"));fb.append(h,p,b);}
-  }finally{isRouting=false;}
- });
+let busy=false,banner;
+function report(error="none"){
+ if(!banner){banner=document.createElement("aside");banner.id="titanDebugBanner";banner.className="titan-debug-banner";banner.setAttribute("role","status");banner.setAttribute("aria-live","polite");document.body.append(banner);}
+ banner.textContent="TITAN NAV DIAGNOSTIC "+VERSION+" | Last Tap: "+(window.__titanLastTap||"none")+" | Step: "+(window.__titanLastStep||0)+"/5 | Error: "+String(error).slice(0,180);
+}
+function step(route,n,error="none"){window.__titanLastTap=route;window.__titanLastStep=n;report(error);}
+function routePanels(route){
+ if(route==="dashboard")return [document.getElementById("titanDashboard")].filter(Boolean);
+ if(route==="chat")return [document.getElementById("titanChat")].filter(Boolean);
+ if(route==="studio")return [...main.querySelectorAll("#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section,.hero,#titanStudioWorkspace")];
+ if(route==="agents")return [document.getElementById("titanAgentWorkspace")].filter(Boolean);
+ if(route==="files")return [document.getElementById("titanFileVault"),document.getElementById("titanFiles")].filter(Boolean);
+ return [];
+}
+function switchRoute(route){
+ if(busy||!["dashboard","chat","studio","agents","files"].includes(route))return;
+ busy=true;
+ try{
+  step(route,2);
+  const all=main.querySelectorAll("#titanDashboard,#titanChat,#titanFileVault,#titanFiles,#titanAgentWorkspace,#agentPanel,#textTo3DPanel,#imageTo3DPanel,.mode-actions,.upload-card,.viewer-section,.hero,#titanStudioWorkspace");
+  step(route,3);
+  all.forEach(panel=>{panel.classList.remove("hidden");panel.hidden=true;});
+  nav.querySelectorAll("[data-route]").forEach(button=>{const active=button.getAttribute("data-route")===route;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");});
+  step(route,4);
+  routePanels(route).forEach(panel=>{panel.hidden=false;});
+  step(route,5);
+ }catch(error){report(error?.stack||error?.message||String(error));}
+ finally{busy=false;}
 }
 function onClick(event){
- if(!active||isRouting)return;
  const target=event.target instanceof Element?event.target:null;
  const button=target?.closest("#titanWorkspaceNav [data-route], [data-open-route]");
- const route=button?.getAttribute("data-route")||button?.getAttribute("data-open-route");
+ if(!button)return;
+ const route=button.getAttribute("data-route")||button.getAttribute("data-open-route");
  if(!route)return;
- event.preventDefault();event.stopImmediatePropagation();show(route);
+ event.preventDefault();event.stopImmediatePropagation();
+ step(route,1);switchRoute(route);
 }
-function detach(){if(!active)return;active=false;document.removeEventListener("click",onClick,true);if(routeFrame)cancelAnimationFrame(routeFrame);routeFrame=0;}
+report();
 document.addEventListener("click",onClick,true);
-window.addEventListener("titan:workspace-ready",()=>{window.__titanWorkspaceReady=true;detach();document.getElementById("titanStaticRouteFallback")?.classList.add("hidden");},{once:true});
-window.addEventListener("error",event=>{if(!window.__titanWorkspaceReady&&event.target?.tagName==="SCRIPT"){const status=document.getElementById("titanFallbackStatus");if(status)status.textContent="A workspace script failed to load. Basic navigation remains available."; }},true);
+window.__titanBareRoute=switchRoute;
+window.addEventListener("error",event=>report(event.message||event.error?.stack||"window error"));
+window.addEventListener("unhandledrejection",event=>report(event.reason?.stack||event.reason?.message||event.reason||"unhandled rejection"));
+window.addEventListener("DOMContentLoaded",()=>switchRoute("dashboard"),{once:true});
 })();
