@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const html=readFileSync(new URL("../../index.html",import.meta.url),"utf8");
+const controller=readFileSync(new URL("../../www/js/staticShellTouchController.js",import.meta.url),"utf8");
+const shellCss=readFileSync(new URL("../../www/css/titan-premium.css",import.meta.url),"utf8");
+const serviceWorker=readFileSync(new URL("../../public/service-worker.js",import.meta.url),"utf8");
+test("classic touch controller loads before every module script",()=>assert.ok(html.indexOf('src="./www/js/staticShellTouchController.js"')<html.indexOf('type="module"')));
+test("touch controller uses capture-phase delegated navigation",()=>{assert.match(controller,/document\.addEventListener\("click"[\s\S]*?\},true\)/);assert.match(controller,/titanWorkspaceNav/);assert.match(controller,/data-open-route/);});
+test("module failure keeps local navigation fallback available",()=>{assert.match(controller,/titanStaticRouteFallback/);assert.match(controller,/__titanWorkspaceReady/);assert.match(controller,/titan:route-request/);});
+test("hidden panels do not intercept touch events",()=>assert.match(shellCss,/\.hidden,\[hidden\][^{]*\{[^}]*pointer-events:none/));
+test("service worker cache namespace is v4",()=>{assert.match(serviceWorker,/titan-shell-v4/);assert.match(serviceWorker,/titan-static-v4/);});
