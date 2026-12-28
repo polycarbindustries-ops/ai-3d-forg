@@ -88,24 +88,75 @@ export function createQueuedChat(conversationId,messages,id=null){
   return {id:queueId,conversationId,messages:messages.slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,4000)})),createdAt:Date.now(),attempts:0,nextAttemptAt:0,lastAttemptAt:0};
 }
 
+const QUEUE_3D_FALLBACK_KEY="titan-offline-3d-queue-v1";
+function read3DQueueFallback(){
+  try{
+    const rows=JSON.parse(globalThis.localStorage?.getItem(QUEUE_3D_FALLBACK_KEY)||"[]");
+    return Array.isArray(rows)?rows.map(row=>({...row,file:row.fileBase64?base64ToBlob(row.fileBase64,row.fileType):null})): [];
+  }catch{return [];}
+}
+function write3DQueueFallback(rows){
+  try{
+    const safe=rows.map(({file,...row})=>row);
+    globalThis.localStorage?.setItem(QUEUE_3D_FALLBACK_KEY,JSON.stringify(safe));
+    return true;
+  }catch{return false;}
+}
+function blobToBase64(blob){
+  return blob.arrayBuffer().then(buffer=>{
+    const bytes=new Uint8Array(buffer);let binary="";
+    for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+    return btoa(binary);
+  });
+}
+function base64ToBlob(value,type){
+  const binary=atob(value),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  return new Blob([bytes],{type:type||"application/octet-stream"});
+}
 export async function enqueue3DJob(file,{kind="image-relief",name="",id=null}={}){
   if(!(file instanceof Blob)||!String(file.type||"").startsWith("image/"))throw new Error("Invalid queued 3D image.");
   if(file.size>7*1024*1024)throw new Error("Queued 3D image exceeds 7 MB.");
-  const queue=(await allEntries()).filter(x=>x.kind==="3d-queue");
-  if(queue.length>=LOCAL_QUEUE_LIMIT)throw new Error("3D offline queue is full (100 jobs).");
   const jobId=id||globalThis.crypto?.randomUUID?.()||"3d-"+Date.now()+"-"+Math.random().toString(36).slice(2);
-  await putEntry({id:jobId,kind:"3d-queue",jobKind:String(kind).slice(0,40),file,name:String(name||file.name||"queued-image").slice(0,160),bytes:file.size,attempts:0,nextAttemptAt:0,createdAt:Date.now(),lastUsedAt:Date.now()});
-  return {queued:true,id:jobId,position:queue.length+1,storage:"indexeddb"};
+  const record={id:jobId,kind:"3d-queue",jobKind:String(kind).slice(0,40),file,name:String(name||file.name||"queued-image").slice(0,160),bytes:file.size,attempts:0,nextAttemptAt:0,createdAt:Date.now(),lastUsedAt:Date.now()};
+  try{
+    const queue=(await allEntries()).filter(x=>x.kind==="3d-queue");
+    if(queue.length>=LOCAL_QUEUE_LIMIT)throw new Error("3D offline queue is full (100 jobs).");
+    await putEntry(record);
+    return {queued:true,id:jobId,position:queue.length+1,storage:"indexeddb"};
+  }catch(error){
+    if(error.message==="3D offline queue is full (100 jobs).")throw error;
+    const fallback=read3DQueueFallback();
+    if(fallback.length>=LOCAL_QUEUE_LIMIT)throw new Error("3D offline queue is full (100 jobs).");
+    const fileBase64=await blobToBase64(file);
+    const saved=write3DQueueFallback([...fallback,{...record,file:null,fileBase64,fileType:file.type}]);
+    if(!saved)throw new Error("IndexedDB unavailable and localStorage could not persist this image. Free device storage and retry.");
+    return {queued:true,id:jobId,position:fallback.length+1,storage:"localstorage"};
+  }
 }
 export async function listQueued3DJobs(){
-  try{return (await allEntries()).filter(x=>x.kind==="3d-queue").sort((a,b)=>a.createdAt-b.createdAt);}catch{return [];}
+  let indexed=[];
+  try{indexed=(await allEntries()).filter(x=>x.kind==="3d-queue");}catch{}
+  const merged=new Map([...indexed,...read3DQueueFallback()].map(item=>[item.id,item]));
+  return [...merged.values()].sort((a,b)=>a.createdAt-b.createdAt);
 }
 export async function updateQueued3DJob(id,patch={}){
-  const item=await withStore("readonly",store=>requestValue(store.get(id)));
-  if(!item||item.kind!=="3d-queue")return false;
-  const attempts=Math.max(0,Math.min(10,Number(patch.attempts??item.attempts)||0));
-  const nextAttemptAt=Math.max(0,Number(patch.nextAttemptAt)||0);
-  await withStore("readwrite",store=>store.put({...item,attempts,nextAttemptAt,lastAttemptAt:Date.now()}));
-  return true;
+  let item=null;
+  try{item=await withStore("readonly",store=>requestValue(store.get(id)));}catch{}
+  if(item?.kind==="3d-queue"){
+    const attempts=Math.max(0,Math.min(10,Number(patch.attempts??item.attempts)||0));
+    const nextAttemptAt=Math.max(0,Number(patch.nextAttemptAt)||0);
+    await withStore("readwrite",store=>store.put({...item,attempts,nextAttemptAt,lastAttemptAt:Date.now()}));
+    return true;
+  }
+  const fallback=read3DQueueFallback();let updated=false;
+  const rows=fallback.map(row=>{if(row.id!==id)return row;updated=true;return {...row,attempts:Math.max(0,Math.min(10,Number(patch.attempts??row.attempts)||0)),nextAttemptAt:Math.max(0,Number(patch.nextAttemptAt)||0),lastAttemptAt:Date.now()};});
+  return updated&&write3DQueueFallback(rows);
 }
-export async function removeQueued3DJob(id){return withStore("readwrite",store=>store.delete(id));}
+export async function removeQueued3DJob(id){
+  let removed=false;
+  try{await withStore("readwrite",store=>store.delete(id));removed=true;}catch{}
+  const fallback=read3DQueueFallback();const remaining=fallback.filter(item=>item.id!==id);
+  if(remaining.length!==fallback.length){write3DQueueFallback(remaining);removed=true;}
+  return removed;
+}
