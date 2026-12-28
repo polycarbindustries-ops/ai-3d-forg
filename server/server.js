@@ -555,6 +555,18 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { ...botStatus, cloudHandoff: getSprintRelayStatus().cloudHandoff });
   }
 
+  // Durable checkpoint export is restricted to the existing relay secret; it never returns owner credentials.
+  if (req.method === "GET" && url.pathname === "/api/sprint/relay/checkpoint") {
+    const expected = process.env.TITAN_RELAY_SECRET || "";
+    const suppliedHeader = req.headers["x-titan-relay-secret"];
+    const supplied = Array.isArray(suppliedHeader) ? suppliedHeader[0] : suppliedHeader || "";
+    if (!expected || !supplied) return send(res, 503, { success: false, code: "SPRINT_RELAY_NOT_CONFIGURED" });
+    const expectedHash = createHash("sha256").update(expected).digest();
+    const suppliedHash = createHash("sha256").update(String(supplied)).digest();
+    if (!timingSafeEqual(expectedHash, suppliedHash)) return send(res, 401, { success: false, code: "SPRINT_RELAY_UNAUTHORIZED" });
+    return send(res, 200, { success: true, ...(await sprintBot.exportCheckpoint()) });
+  }
+
   // Sprint relay status is public and contains no credentials. Heartbeats require a dedicated shared secret.
   if (req.method === "GET" && url.pathname === "/api/sprint/relay") {
     return send(res, 200, getSprintRelayStatus());
