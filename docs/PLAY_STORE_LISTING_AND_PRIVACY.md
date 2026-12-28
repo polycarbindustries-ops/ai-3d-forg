@@ -1,61 +1,90 @@
-# Google Play listing and privacy draft — TITAN BRAIN V50
+# Google Play listing and privacy review — TITAN BRAIN V50
 
-> Draft only. Not a published privacy policy or completed Data safety declaration. Verify actual production data flows, SDK inventory, retention and hosting regions before submission.
+> **Publisher-review draft only — NOT a published privacy policy and NOT a completed Google Play Data safety declaration.** This document deliberately avoids unsupported claims. Before Play submission, reconcile it against the exact signed AAB, generated Android manifest, Gradle dependency tree, runtime network traffic, backend/provider configuration and actual retention settings. The publisher is responsible for the final legal and Play Console declarations.
 
-## Store listing
+## Store listing draft
+
 **App name:** TITAN BRAIN V50 — AI 3D FORGE  
 **Short description:** A mobile workspace for 3D previews, AI chat, project files and creative workflows.
 
-TITAN BRAIN V50 brings creative tools into one mobile workspace. Explore the 3D Studio, preview compatible GLB/GLTF models, organize local conversations and files, and review structured AI workflow plans.
+TITAN BRAIN V50 brings creative tools into one mobile workspace. Preview compatible 3D models, organize local conversations and project files, and use available AI-assisted workflows where backend services are configured.
 
-Current prototype capabilities:
-- 3D model upload and preview with touch controls.
-- Local-first chat history and conversation export/import.
-- Project and file organization on the device.
-- Optional backend connectivity for protected features.
-- Offline/demo behavior when network services are unavailable.
+### Prototype features
+- Import and preview compatible GLB/GLTF 3D models with touch controls.
+- Keep local-first conversation history and use conversation export/import.
+- Organize project files and cached previews on the device.
+- Connect to protected backend features when the service is available and correctly configured.
+- Use offline/demo behavior for supported functions when network services are unavailable.
 
-Limitations:
-- AI features depend on server configuration, provider availability and verified free quota.
-- Server idempotency is process-local, not a billing-grade exactly-once guarantee.
-- Debug APK is a test build, not a production release.
+### Important limitations
+- This is a prototype/debug build, not a production release.
+- AI features depend on server configuration, provider availability and genuinely free quota. Provider-backed features must remain disabled when free eligibility, terms or privacy handling cannot be verified.
+- The zero-spend policy means the app must not initiate paid API usage, paid plans, billing, credit purchases or automatic top-ups.
+- Server idempotency is process-local and is not a billing-grade exactly-once guarantee.
+- A successful CI build does not establish real-device acceptance, Play policy compliance or production security certification.
 
-## Privacy policy draft
+## Privacy policy text — publisher must complete before publication
 
-### Data handled
-The app may process text entered into chat/generation forms, files and 3D models deliberately selected by the user, app settings and local conversation history, queued requests stored on-device, and basic technical request data required for backend operation and abuse prevention.
+### 1. Information the app may handle
+Depending on the feature the user deliberately chooses, the app may handle:
+- Text typed into chat, research or generation forms.
+- Files, images and 3D models selected by the user for import or processing.
+- Local app preferences, conversation history, project metadata, cached previews and queued requests.
+- Basic technical request information processed by the backend for service operation, troubleshooting, rate limiting and abuse prevention.
 
-### Local storage
-Conversation history, local projects, cached previews and queued requests may be stored in browser/WebView storage. Clearing app storage can remove this information. Export data before clearing storage or uninstalling.
+Do not enter passwords, payment-card data, government identifiers, authentication secrets or other highly sensitive personal information into prompts or uploads.
 
-### Server processing and providers
-When a user deliberately invokes a connected feature, the request may be sent to the TITAN backend. Protected routes require an owner access code. Do not enter passwords, payment information, government identifiers or other sensitive personal data in prompts or uploads.
+### 2. On-device storage
+Some conversation and project information may be stored in browser/WebView storage on the device. Export information before clearing app storage or uninstalling. The publisher must confirm the exact storage keys, deletion behavior, backup behavior and whether any Android backup mechanism includes app data before publication.
 
-A configured AI provider may receive submitted content when a provider-backed feature is enabled. Provider integrations must remain disabled unless the operator has verified terms, privacy commitments, data handling and genuinely free usage. The zero-spend policy does not certify provider privacy or data residency.
+### 3. Backend and third-party processing
+When a user deliberately invokes a connected feature, the relevant input may be transmitted to the TITAN backend over HTTPS. If a provider-backed feature is enabled, the necessary input may then be sent to that provider for processing.
 
-### Sharing, sale and retention
-The project does not intentionally sell personal data. No advertising or analytics SDK is declared in the current app dependency manifest; recheck transitive dependencies and the final Android package before release. Local content remains until deleted, app storage is cleared or the app is uninstalled. Server/provider retention depends on deployment settings and must be documented before publication.
+The project must keep provider integrations disabled unless the operator has verified the provider's terms, privacy commitments, retention, processing location and genuinely free usage eligibility. Zero-spend compliance does not establish provider privacy, data residency or regulatory compliance. List each enabled provider by name in the published policy and Data safety declaration.
 
-### Security
-Protected backend routes require an owner access code and rate limits, with fail-closed configuration. Never include the access code in screenshots, URLs, source code or support messages. This prototype design does not replace a production security assessment.
+### 4. Collection, sharing and sale
+The project does not intentionally sell personal data. No advertising or analytics SDK is declared in the repository's direct npm dependency list reviewed for this draft. **This is not proof that the final Android package contains no analytics, advertising, crash-reporting or other data-collection SDKs.** Transitive npm packages, generated Android/Gradle dependencies, platform services and any later integrations must be inventoried from the exact release artifact.
 
-### Children and audience
-The intended audience and age rating have not been established. Complete Play Console target-audience and Families declarations accurately. Do not claim the app is designed for children without the required policy review.
+Do not claim “no data collected” or “no data shared” merely because the app has local-first features. User-submitted content may leave the device when a connected feature is invoked, and operational request data may be processed by the backend. The publisher must classify each data type and recipient from observed behavior before completing Play Console.
 
-### Publisher contact
-Privacy contact: [add monitored support email before publication]  
-Operator/legal entity: [confirm publisher legal name]  
-Effective date: [set on publication]
+### 5. Retention and deletion
+Local information remains until the user deletes it, clears app storage or uninstalls the app, subject to Android backup behavior. Backend and provider retention periods, backup retention, deletion procedures and user deletion-request handling have not been fully established by the reviewed source snapshot. The publisher must set, verify and disclose exact retention periods and contact-based deletion procedures before publication. Do not promise immediate deletion unless it is technically implemented and verified across backups and providers.
 
-## Data safety completion worksheet
-Do not submit guessed answers. Verify the final AAB, SDK inventory, permissions, backend logs and every enabled provider.
+### 6. Security
+Protected backend routes require the owner access code and use fail-closed configuration. The secret must never be embedded in the app, placed in a URL, committed to source control or exposed in screenshots, logs or support messages. HTTPS must be used for production network traffic. These controls do not replace a production security assessment or a review of all third-party processors.
 
-| Category | Current understanding | Verify before declaration |
+### 7. Children and audience
+The intended audience and age rating have not been established in this draft. The publisher must complete the Play Console target-audience, content-rating and Families questions truthfully. Do not claim that the app is designed for children or suitable for all ages without the required review.
+
+### 8. Publisher details — required fields
+- **Publisher / legal entity:** [insert verified legal publisher name]
+- **Privacy contact:** [insert monitored support email]
+- **Public privacy policy URL:** [publish this policy at a stable HTTPS URL]
+- **Effective date:** [set on publication]
+- **Countries/regions of operation:** [confirm]
+- **Data deletion request process:** [publish a monitored contact and verified process]
+
+## Google Play Data safety — evidence worksheet
+
+**Current declaration status: NOT READY TO SUBMIT.** Use the exact release AAB and the final production configuration. Select “collected” and “shared” only after verifying each data type, purpose, recipient and processing path. Do not use guessed answers.
+
+| Data category / flow | Evidence currently available | Required publisher verification |
 |---|---|---|
-| Prompts/chat | User text may be transmitted when connected | Collected/shared, optional, encrypted in transit? |
-| Files/photos/3D assets | User-selected files may be processed locally or sent when invoked | Which types leave device and which provider receives them? |
-| Diagnostics | Basic backend request logs may exist | Fields, retention, access controls and deletion? |
-| Device identifiers | No analytics SDK declared; verify transitive SDKs | Does any dependency collect identifiers? |
-| Location/contacts/financial data | Not required by documented prototype flows | Confirm final Android permissions and behavior. |
+| App activity — prompts and chat | User-entered text can be sent to the backend when a connected feature is invoked. | Whether transmitted data is collected by the developer or provider, purposes, optional/required status, deletion and sharing recipients. |
+| Photos, files and 3D assets | User-selected files can be imported locally and may be transmitted for a connected processing feature. | Exact file types, destinations, provider recipients, purposes, retention and whether any background upload occurs. |
+| App info and performance / diagnostics | Backend operational request data may be processed. | Exact log fields, crash/diagnostic tools, retention, access, deletion and whether third-party processors receive them. |
+| Device or other identifiers | No advertising/analytics SDK is declared in direct npm dependencies reviewed. | Inspect the final APK/AAB, all transitive and Gradle dependencies, Android permissions and runtime traffic. Do not infer “not collected” from the direct dependency list. |
+| Location, contacts, calendar, financial and health data | Not required by the documented prototype workflows. | Confirm final manifest permissions, SDK behavior and runtime traffic before declaring these categories absent. |
+| Sharing and encryption | Backend requests are intended to use HTTPS; provider-backed features may transmit submitted content to configured providers. | Verify all production endpoints use TLS, identify each recipient, and answer Play's encryption-in-transit question for every relevant data type. |
 
-Before submission: publish a stable HTTPS privacy URL; add monitored support contact and legal publisher details; reconcile declarations with actual SDKs, permissions and logs; complete target audience, content rating and ads declarations truthfully.
+## Pre-submission release checklist
+
+1. Build and inspect the exact production-signed AAB; inventory manifest permissions, SDKs, transitive dependencies and network destinations.
+2. Exercise every user-facing flow and capture evidence of what stays on-device, what is sent to the backend, and what is sent to each provider.
+3. Set and verify backend/provider retention, deletion, backup and access-control behavior; publish those exact terms.
+4. Publish this policy at a stable HTTPS URL and replace every bracketed publisher/contact placeholder.
+5. Complete Play Console Data safety, target audience, content rating and ads declarations from the evidence above. If no ads are served, declare that truthfully; do not infer it solely from the source dependency list.
+6. Obtain publisher/legal review and real-device acceptance before production release.
+
+## Review boundary
+This file is a careful engineering disclosure draft, not legal advice and not proof of Play policy compliance. The final publisher must attest to the actual shipped artifact and production service behavior. No paid services, paid API usage, advertising SDK integration or analytics integration should be introduced without a separately reviewed change that preserves the zero-spend requirement and updates this document.
