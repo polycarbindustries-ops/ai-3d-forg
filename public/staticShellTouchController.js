@@ -29,6 +29,7 @@ function switchRoute(route){
   step(route,4);
   routePanels(route).forEach(panel=>{panel.hidden=false;});
   step(route,5);
+  if(route==="studio")setTimeout(()=>{try{window.__titanInitViewer?.();}catch(error){report(error?.stack||error?.message||String(error));}},0);
  }catch(error){report(error?.stack||error?.message||String(error));}
  finally{busy=false;}
 }
