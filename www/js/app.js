@@ -123,6 +123,7 @@ function updateGameAssetStats(stats, filename){
     ["File size",Number.isFinite(stats.bytes)?(stats.bytes/1024/1024).toFixed(2)+" MB":"—"],
     ["Pivot",stats.centered&&stats.baseAtZero?"Centered · Y=0":"Check required"],
     ["Texture",stats.textureIncluded?"Embedded":"None"],
+    ["Engine",stats.engineBadge||(String(stats.method||"").includes("neural")?"AI Neural GPU Mesh":String(stats.method||"").includes("llm")?"LLM Blueprint + Local 3D Engine":"Local Offline Engine")],
     ["Method",stats.method||"Provider output"]
   ];
   content.replaceChildren(...rows.map(([label,value])=>{const item=document.createElement("p");const strong=document.createElement("strong");strong.textContent=label+": ";item.append(strong,document.createTextNode(value));return item;}));
