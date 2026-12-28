@@ -88,3 +88,43 @@ The intended audience and age rating have not been established in this draft. Th
 
 ## Review boundary
 This file is a careful engineering disclosure draft, not legal advice and not proof of Play policy compliance. The final publisher must attest to the actual shipped artifact and production service behavior. No paid services, paid API usage, advertising SDK integration or analytics integration should be introduced without a separately reviewed change that preserves the zero-spend requirement and updates this document.
+
+
+## Evidence addendum — automated Android build 52229415995
+
+**Snapshot:** commit `076a77c72ea0ec651583c390cc2f02c64e116978`; build run 52229415995; artifact ID 18023661466; generated 2026-12-28 05:11:46 UTC. The workflow completed successfully, including dependency installation, Android web build, Capacitor platform generation/sync, Gradle Debug APK build and artifact upload.
+
+### Dependency inventory (source snapshot)
+
+The repository's `package.json` declares these direct runtime dependencies:
+- `@capacitor/android@9.2.1`
+- `@capacitor/core@9.2.1`
+- `@gradio/client@^1.15.0`
+- `three@^0.180.0`
+
+Direct development dependencies:
+- `@capacitor/cli@9.2.1`
+- `vite@^7.0.0`
+
+**Lockfile evidence:** `package-lock.json` was not present at this commit (GitHub contents lookup returned 404). Therefore a reproducible, complete npm transitive dependency inventory/SBOM cannot be asserted from the checked-in source snapshot. The workflow's successful dependency-install step proves installation completed, not which exact transitive versions were resolved. Preserve the generated lockfile or emit an npm SBOM in CI before production release.
+
+### Android artifact observations
+
+The downloaded workflow artifact contains one `app-debug.apk` (4,989,806 bytes). Its SHA-256 is:
+
+`8ffbfc6c3bf73cf22e4d7db1656f166953e76a196b1d229b7b3cd08a992f3610`
+
+The APK contains seven DEX files and `assets/capacitor.plugins.json` is an empty array. A targeted DEX string scan did not find recognizable package/class signatures for common Firebase Analytics/Crashlytics, Google measurement, Facebook SDK, AppsFlyer, Adjust, Sentry, Mixpanel, Amplitude, OneSignal, AppLovin or ironSource integrations. This is a useful negative indicator, **not a complete SDK absence proof**: obfuscation, renamed/shaded code, other SDKs and native libraries can evade signature searches.
+
+The binary `AndroidManifest.xml` is present in the APK, but the available inspection environment did not provide a binary-XML decoder. The source tree lookup at this commit did not find checked-in `android/app/src/main/AndroidManifest.xml`, `android/app/build.gradle`, or `android/build.gradle`; the workflow creates/adds the Android platform when missing. Consequently the merged manifest, full permission set, Gradle dependency graph and generated plugin/SDK inventory remain **unverified**. Do not publish a definitive “no hidden SDK”, “no extra permissions”, or “no data collected” claim on this evidence alone.
+
+### Audit conclusion
+
+- **Direct npm declarations:** no explicitly named advertising or analytics package.
+- **Capacitor plugin registry in this APK:** empty.
+- **Common analytics/ad signatures in targeted DEX scan:** none detected.
+- **Complete transitive dependency / merged Android manifest / permission audit:** NOT COMPLETE; source lockfile and generated Gradle/manifest evidence are missing.
+- **Runtime network destination and retention audit:** NOT performed by this artifact inspection.
+- **Publisher action required:** generate and retain the resolved npm lock/SBOM, decode and archive the final merged manifest, run Gradle `dependencies` (runtime classpath) and an SDK inventory against the exact signed AAB, review all declared permissions, and capture production runtime network destinations before completing Play Data safety.
+
+This addendum is an engineering evidence record, not a Play policy or legal certification. It does not change the zero-spend restriction or authorize paid services.
