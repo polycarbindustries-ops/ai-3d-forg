@@ -71,3 +71,9 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 | 1 | 2026-12-28T16:29:52.012Z | 7s | ACTIVE | 17 pass | 6 partial | 0 fail | none |
 
 | 2 | 2026-12-28T16:38:47.457Z | 7s | STOPPED_FATAL | 19 pass | 7 partial | 1 fail | Render owner gate fail-closed: Unauthenticated read HTTP 429 |
+
+
+### APK build result — 2026-12-28T16:38:49.620Z
+- Outcome: **skipped**
+- Source commit: 5e324f0553cc097b6c598fbd40a5de1da9d37fbd
+- Tracking issue: updated #206
