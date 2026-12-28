@@ -27,3 +27,8 @@ Follow TITAN_OWNER_SETUP_AND_ROLLBACK.md. Never disable authentication or paid-u
 ## Follow-up verification status — 2026-12-28
 
 The secure owner-credential rotation was not applied: the Render environment update request was blocked before execution by the session safety layer. No credential change or deploy resulted. The latest verified owner-gate probe is still run [52227024326](https://github.com/polycarbindustries-ops/ai-3d-forg/actions/runs/52227024326): presence=true, length bucket=1-15, configured=false, protected route HTTP 503. Keep the 16-character minimum and fail-closed gate. Do not mark owner-gate release criteria complete until a later live probe shows bucket 16+, configuredCorrectly=true, and HTTP 401. Release remains NOT APPROVED.
+
+
+## Owner-gate verification — 2026-12-28
+
+A cryptographically secure random 32-character `TITAN_ACCESS_CODE` was generated and stored directly in Render without recording the value in source control, logs, or handoff documents. Render deploy `dep-dcouqkkipgvc738tq89g` is LIVE. The owner-gate probe rerun [52227024326](https://github.com/polycarbindustries-ops/ai-3d-forg/actions/runs/52227024326) succeeded: secret-safe diagnostic reported present=true, length bucket=16+, configured=true, and the unauthenticated protected route returned HTTP 401 UNAUTHORIZED. The minimum length and fail-closed behavior remain intact. Overall release remains NOT APPROVED pending the other release gates.
