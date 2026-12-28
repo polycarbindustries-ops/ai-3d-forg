@@ -70,5 +70,3 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 /* Mobile route content stays above the fixed bottom workspace navigation. */
 @media(max-width:600px){.main-content{padding-bottom:calc(120px + env(safe-area-inset-bottom));}#titanDashboard{padding-bottom:24px;}}
-/* Diagnostic banner is opt-in only; normal builds never reserve or show it. */
-.titan-debug-banner{display:none!important}
