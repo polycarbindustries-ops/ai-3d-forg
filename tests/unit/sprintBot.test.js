@@ -152,12 +152,15 @@ test("restores a newer validated checkpoint from GitHub after local filesystem l
 test("exports a schema-versioned checkpoint without owner secrets", async t => {
   const f = await fixture(t);
   await f.bot.start();
+  await f.bot.nextStep();
   const exported = await f.bot.exportCheckpoint();
   assert.equal(exported.schemaVersion, 1);
   assert.equal(exported.checkpoint.version, 1);
   assert.ok(exported.checkpoint.updatedAt);
   assert.ok(Array.isArray(exported.checkpoint.pendingTasks));
   assert.equal(JSON.stringify(exported).includes("TITAN_ACCESS_CODE"), false);
+  assert.equal(exported.checkpoint.completedTasks[0].result, undefined);
+  assert.equal(exported.checkpoint.lastError?.message, undefined);
 });
 
 test("falls back to local queue when remote checkpoint status is invalid", async t => {
