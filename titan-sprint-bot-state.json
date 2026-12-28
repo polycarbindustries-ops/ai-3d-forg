@@ -1,0 +1,77 @@
+{
+  "success": true,
+  "schemaVersion": 1,
+  "checkpoint": {
+    "version": 1,
+    "updatedAt": "2026-12-28T19:29:32.044Z",
+    "status": "running",
+    "startedAt": "2026-12-28T19:29:23.316Z",
+    "completedTasks": [],
+    "activeTask": null,
+    "nextTask": {
+      "id": "test-suite",
+      "type": "test-suite",
+      "title": "Run complete unit test suite",
+      "attempts": 1,
+      "maxAttempts": 3,
+      "nextAttemptAt": 1798486224344
+    },
+    "pendingTasks": [
+      {
+        "id": "test-suite",
+        "type": "test-suite",
+        "title": "Run complete unit test suite",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798486224344
+      },
+      {
+        "id": "production-build",
+        "type": "production-build",
+        "title": "Verify production frontend build",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798486226147
+      },
+      {
+        "id": "local-glb-assets",
+        "type": "glb-assets",
+        "title": "Generate and validate nine local Jungle Ludo GLBs",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798486227350
+      },
+      {
+        "id": "security-policy-tests",
+        "type": "security-policy-tests",
+        "title": "Verify owner gate and route policy",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798486228641
+      },
+      {
+        "id": "offline-queue-tests",
+        "type": "offline-queue-tests",
+        "title": "Verify offline queue and resume tests",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798486229754
+      },
+      {
+        "id": "blueprint-validation-tests",
+        "type": "blueprint-validation-tests",
+        "title": "Verify local 3D blueprint validation",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798486231043
+      }
+    ],
+    "pausedAt": null,
+    "endedAt": null,
+    "lastError": {
+      "taskId": "blueprint-validation-tests",
+      "code": "1",
+      "at": "2026-12-28T19:29:31.043Z"
+    }
+  }
+}
