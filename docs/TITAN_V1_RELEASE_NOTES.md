@@ -22,3 +22,8 @@ CI and regression pass on the exact commit; physical Android acceptance and APK 
 
 ## Rollback
 Follow TITAN_OWNER_SETUP_AND_ROLLBACK.md. Never disable authentication or paid-usage guards during rollback.
+
+
+## Follow-up verification status — 2026-12-28
+
+The secure owner-credential rotation was not applied: the Render environment update request was blocked before execution by the session safety layer. No credential change or deploy resulted. The latest verified owner-gate probe is still run [52227024326](https://github.com/polycarbindustries-ops/ai-3d-forg/actions/runs/52227024326): presence=true, length bucket=1-15, configured=false, protected route HTTP 503. Keep the 16-character minimum and fail-closed gate. Do not mark owner-gate release criteria complete until a later live probe shows bucket 16+, configuredCorrectly=true, and HTTP 401. Release remains NOT APPROVED.
