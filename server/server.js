@@ -642,10 +642,32 @@ const server = http.createServer(async (req, res) => {
         prompt
       });
 
+      // Local planning remains available. An explicitly allowlisted free-tier
+      // provider may add a review, but cannot execute tools or auto-apply edits.
+      let liveProviderReview = null;
+      let liveProviderError = null;
+      try {
+        liveProviderReview = await generateProviderReply({
+          messages: [{
+            role: "user",
+            content: `Review this TITAN 3D task plan and give concise practical suggestions. Do not claim tools were executed. Input type: ${inputType || "image"}. Output style: ${outputStyle}. User request: ${prompt}`
+          }]
+        }, process.env);
+      } catch (error) {
+        liveProviderError = {
+          code: error.code || "LIVE_PROVIDER_REVIEW_UNAVAILABLE",
+          message: error.message || "Live provider review is unavailable.",
+          provider: error.provider || null
+        };
+      }
+
       const statusCode = getAgentPlanHttpStatus(plan);
 
       return send(res, statusCode, {
         ...plan,
+        liveProviderReview,
+        liveProviderError,
+        providerStatuses: getProviderStatuses(process.env),
         advisories: getAdvisories(process.env, 20),
         decisionPolicy: "advisory-only",
         autoApply: false
