@@ -110,6 +110,25 @@ function markViewerModelLoaded() {
   viewerContainer?.classList.add("has-model");
 }
 
+function updateGameAssetStats(stats, filename){
+  const panel=document.getElementById("gameAssetStats");
+  const content=document.getElementById("gameAssetStatsContent");
+  if(!panel||!content||!stats)return;
+  const rows=[
+    ["File",filename||"Generated asset"],
+    ["Format",stats.format||"GLB"],
+    ["Binary validation",stats.validGlb===false?"Not verified":"Passed"],
+    ["Meshes",String(stats.meshes??"—")],
+    ["Triangles",Number.isFinite(stats.triangles)?stats.triangles.toLocaleString():"—"],
+    ["File size",Number.isFinite(stats.bytes)?(stats.bytes/1024/1024).toFixed(2)+" MB":"—"],
+    ["Pivot",stats.centered&&stats.baseAtZero?"Centered · Y=0":"Check required"],
+    ["Texture",stats.textureIncluded?"Embedded":"None"],
+    ["Method",stats.method||"Provider output"]
+  ];
+  content.replaceChildren(...rows.map(([label,value])=>{const item=document.createElement("p");const strong=document.createElement("strong");strong.textContent=label+": ";item.append(strong,document.createTextNode(value));return item;}));
+  panel.classList.remove("hidden");
+}
+
 // Status helper
 function setStatus(message, isError = false) {
   if (!statusEl) return;
@@ -521,6 +540,7 @@ async function runLocalImageRelief(file=selectedImageFile,progressText=imageProg
   const model=await createImageReliefGlb(file);
   await ensureViewer().loadModel(model.url);markViewerModelLoaded();
   updateDownloadState(model.url,model.filename,true);
+  updateGameAssetStats(model.stats,model.filename);
   if(progressFill)progressFill.style.width="100%";
   if(progressText)progressText.textContent="Offline relief ready · "+model.stats.meshes+" meshes · "+model.stats.triangles+" triangles · texture embedded";
   setStatus("OFFLINE IMAGE RELIEF READY — TEXTURED 2.5D STANDEE, NOT FULL AI 3D RECONSTRUCTION");
