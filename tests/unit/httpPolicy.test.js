@@ -16,6 +16,7 @@ test("live public research requires owner authentication", () => {
   assert.equal(isProtectedRoute("POST", "/api/research/live"), true);
   assert.equal(isProtectedRoute("POST", "/api/sprint/bot"), true);
   assert.equal(isProtectedRoute("GET", "/api/sprint/bot"), true);
+  assert.equal(isProtectedRoute("GET", "/api/sprint/relay"), false);
 });
 
 test("private advisory history requires authentication on GET", () => {
