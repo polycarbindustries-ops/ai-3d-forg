@@ -39,8 +39,8 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 
 - Cadence: every 20 minutes, cron */20 * * * * (UTC).
 - Primary target: 12 hours / maximum 36 cycles.
-- Extension: one automatic +4-hour / +12-cycle window only if Phase 1 is incomplete, a relevant code change occurred in the previous 60 minutes, and no fatal blocker/quota lock exists.
-- Stop: Phase 1 complete, hard health/security/zero-spend/quota blocker, or the 12-hour/16-hour window limit.
+- Extension: one automatic +4-hour / +12-cycle window only if Phase 1 is incomplete, a relevant code change occurred in the previous 60 minutes, and no fatal health/security/zero-spend blocker or explicit quota exhaustion signal exists. An unverified free-quota lock is PARTIAL and keeps GPU calls disabled while local checks continue.
+- Stop: Phase 1 complete, hard health/security/zero-spend blocker, explicit free-quota exhaustion/limit, or the 12-hour/16-hour window limit.
 - Monitor uses read-only health/preflight requests, local source checks, GLB validation, unit tests and production build. No AI/GPU generation requests.
 - Owner secrets are never read or transmitted. Protected endpoints are only probed without credentials.
 - GitHub Actions monthly remaining minutes are not exposed to the standard workflow token; monitor Actions usage separately.
