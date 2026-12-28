@@ -11,3 +11,21 @@ test("pawn preset normalization rejects unknown values",()=>{
   assert.equal(normalizePawnKind("dragon"),null);
   assert.equal(normalizePawnKind(null),null);
 });
+
+import { createJunglePawnGlb } from "../../www/js/procedural/jungleLudoPawns.js";
+
+test("each animal exports a binary GLB with centered base metadata",async()=>{
+  for(const animal of JUNGLE_LUDO_PRESETS){
+    const result=await createJunglePawnGlb(animal,"Draft");
+    const bytes=new Uint8Array(await result.blob.arrayBuffer());
+    assert.equal(new TextDecoder().decode(bytes.slice(0,4)),"glTF");
+    assert.ok(bytes.length>1000);
+    assert.equal(result.stats.centered,true);
+    assert.equal(result.stats.baseAtZero,true);
+    assert.ok(result.stats.meshes>=5);
+    URL.revokeObjectURL(result.url);
+  }
+});
+test("unknown animal cannot create a model",async()=>{
+  await assert.rejects(()=>createJunglePawnGlb("dragon"),/Choose lion/);
+});
