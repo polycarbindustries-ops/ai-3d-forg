@@ -118,6 +118,7 @@ jobs:
         run: node scripts/auto-3d-sprint-runner.mjs
       - name: Publish cloud runner handoff to sprint bot relay
         if: always()
+        continue-on-error: true
         env:
           TITAN_RELAY_SECRET: ${{ secrets.TITAN_RELAY_SECRET }}
           RENDER_BASE_URL: https://ai-3d-forg.onrender.com
@@ -146,7 +147,7 @@ jobs:
             }),
             signal: AbortSignal.timeout(12000)
           });
-          if (!response.ok) throw new Error("Sprint relay returned HTTP " + response.status);
+          if (!response.ok) { console.warn("Sprint relay handoff unavailable: HTTP " + response.status); process.exit(0); }
           console.log("Sprint bot cloud handoff recorded.");
           NODE
       - name: Setup Java
