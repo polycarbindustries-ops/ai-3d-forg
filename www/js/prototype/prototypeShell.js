@@ -5,6 +5,8 @@ import {initFileWorkspace} from "./fileWorkspaceIntegration.js";
 import {initPremiumShell} from "./premiumShell.js";
 import {WORKSPACE_ROUTES,createConversation,appendMessage,createMockReply,validateWorkspaceRoute,validateFileMetadata,shouldFetchPrivateAdvisoryHistory} from "./workspaceCore.js";
 import {searchConversations,updateConversationTitle,editMessage,regenerateLastAssistant,assignProject,groupByProject,createProject,validateSettings,exportWorkspace,importWorkspace,deleteConversation,filePreviewMetadata,storageEnvelope,readStorageEnvelope,updateConversationById,shouldRestoreWorkspaceHistory} from "./chatWorkspaceCore.js";
+import {classifyLocalIntent,selectRelevantCorrections,buildMemoryContext} from "./learningMemoryCore.js";
+import {listCorrections,saveCorrection,updateCorrection,deleteCorrection} from "./learningMemoryStore.js";
 const main=document.querySelector(".main-content");
 if(main){
   const existingNav=document.getElementById("titanWorkspaceNav");
@@ -26,6 +28,11 @@ if(main){
   advisoryPanel.className="titan-advisory-panel";
   advisoryPanel.innerHTML='<div class="titan-advisory-heading"><h3>Advisory / Suggestions</h3><span>Review only · never auto-applied</span></div><div id="titanAdvisoryList" aria-live="polite"><p class="titan-demo-note">Loading provider review status…</p></div>';
   accessForm.after(advisoryPanel);
+  const learningPanel=document.createElement("section");
+  learningPanel.id="titanLearnedMemory";
+  learningPanel.className="titan-learning-panel";
+  learningPanel.innerHTML='<div class="titan-advisory-heading"><h3>Learned Rules &amp; Memory</h3><span>Stored only on this device</span></div><p class="titan-demo-note">TITAN uses relevant corrections as reference context for later local and cloud requests. Review them regularly.</p><div id="titanLearnedMemoryList" aria-live="polite"><p class="titan-demo-note">Loading local memory…</p></div>';
+  advisoryPanel.after(learningPanel);
   const accessInput=accessForm.querySelector("#titanAccessCode");
   accessInput.value=getAccessCode();
   accessForm.addEventListener("submit",event=>{
@@ -54,6 +61,42 @@ if(main){
   const storeKey="titan-chat-workspace-v1";let conversations=[],projects=[],activeId=null;let settings=validateSettings({});const pendingChatIds=new Set();let retryingQueuedChats=false;const chatForm=document.getElementById("titanChatForm");const chatSendButton=chatForm.querySelector('button[type="submit"]');
   const active=()=>conversations.find(c=>c.id===activeId);
   const status=t=>{document.getElementById("titanWorkspaceStatus").textContent=t;};
+  async function renderLearnedMemory(){
+    const root=document.getElementById("titanLearnedMemoryList");if(!root)return;
+    try{
+      const rows=await listCorrections();root.replaceChildren();
+      if(!rows.length){const empty=document.createElement("p");empty.className="titan-demo-note";empty.textContent="No saved corrections yet. Use Fix This under an AI reply to teach TITAN.";root.append(empty);return;}
+      rows.slice(0,200).forEach(entry=>{
+        const card=document.createElement("article");card.className="titan-learning-entry";
+        const title=document.createElement("strong");title.textContent=entry.r||"Saved correction";
+        const context=document.createElement("small");context.textContent="Context: "+(entry.c||"");
+        const correction=document.createElement("p");correction.textContent=entry.x||"";
+        const actions=document.createElement("div");actions.className="titan-learning-actions";
+        const edit=document.createElement("button");edit.type="button";edit.className="titan-inline-action";edit.textContent="Edit";
+        edit.addEventListener("click",async()=>{const next=window.prompt("Edit the correction / right answer",entry.x||"");if(next===null)return;const rule=window.prompt("Edit the rule TITAN should follow",entry.r||next);if(rule===null)return;try{await updateCorrection(entry.id,{correction:next,rule});await renderLearnedMemory();status("Learned rule updated on this device.");}catch(error){status("Memory update failed: "+error.message);}});
+        const remove=document.createElement("button");remove.type="button";remove.className="titan-inline-action";remove.textContent="Delete";
+        remove.addEventListener("click",async()=>{if(!window.confirm("Delete this learned rule from this device?"))return;try{await deleteCorrection(entry.id);await renderLearnedMemory();status("Learned rule deleted from this device.");}catch(error){status("Memory delete failed: "+error.message);}});
+        actions.append(edit,remove);card.append(title,context,correction,actions);root.append(card);
+      });
+    }catch(error){root.textContent="Local memory unavailable: "+error.message;}
+  }
+  function markMessageFeedback(messageId,feedback){
+    const current=active();if(!current)return;
+    const updated={...current,messages:current.messages.map(message=>message.id===messageId?{...message,feedback}:message)};
+    conversations=conversations.map(item=>item.id===activeId?updated:item);persist();renderMessages();
+  }
+  async function saveReplyCorrection(message){
+    const current=active();if(!current)return;
+    const index=current.messages.findIndex(item=>item.id===message.id);
+    const context=[...current.messages.slice(0,index)].reverse().find(item=>item.role==="user")?.content||"";
+    const correction=window.prompt("What is the correct answer or rule TITAN should remember?","");
+    if(correction===null)return;
+    if(!correction.trim()){status("Correction was empty; nothing saved.");return;}
+    try{
+      await saveCorrection({context,answer:message.content,correction,rule:correction});
+      markMessageFeedback(message.id,"fixed");await renderLearnedMemory();status("Correction saved locally and will be reused when relevant.");
+    }catch(error){status("Could not save correction: "+error.message);}
+  }
   function renderAdvisories(items){
     const root=document.getElementById("titanAdvisoryList");
     if(!root)return;
@@ -143,8 +186,32 @@ if(main){
   window.addEventListener("online",retryQueuedChats);
   function renderList(){const root=document.getElementById("titanConversationList");root.replaceChildren();const q=document.getElementById("titanChatSearch").value;const visible=searchConversations(conversations,q);visible.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c.title||"New conversation";b.className="titan-history-item"+(c.id===activeId?" active":"");b.addEventListener("click",()=>{activeId=c.id;render();persist();});root.append(b);});if(!visible.length){const p=document.createElement("p");p.className="titan-demo-note";p.textContent="No matching conversations.";root.append(p);}}
   function renderProjects(){const select=document.getElementById("titanProjectSelect");select.replaceChildren();const none=document.createElement("option");none.value="";none.textContent="No project";select.append(none);projects.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;select.append(o);});select.value=active()?.projectId||"";}
-  function renderMessages(){const root=document.getElementById("titanChatHistory");root.replaceChildren();const c=active();if(!c)return;c.messages.forEach(m=>{const item=document.createElement("article");item.className="titan-message "+m.role;const label=document.createElement("strong");label.textContent=m.role==="user"?"You":"TITAN";const body=document.createElement("p");body.textContent=m.content;item.append(label,body);if(m.role==="user"){const edit=document.createElement("button");edit.type="button";edit.className="titan-inline-action";edit.textContent="Edit";edit.addEventListener("click",()=>{const value=window.prompt("Edit your message",m.content);if(value===null)return;try{const updated=editMessage(active(),m.id,value);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(edit); }if(m.role==="assistant"){const regen=document.createElement("button");regen.type="button";regen.className="titan-inline-action";regen.textContent="Regenerate";regen.addEventListener("click",()=>{try{const updated=regenerateLastAssistant(active(),createMockReply);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});item.append(regen);}root.append(item);});root.scrollTop=root.scrollHeight;}
-  function render(){renderList();renderProjects();renderMessages();chatSendButton.disabled=Boolean(activeId&&pendingChatIds.has(activeId));}
+  function renderMessages(){
+    const root=document.getElementById("titanChatHistory");root.replaceChildren();const c=active();if(!c)return;
+    c.messages.forEach(m=>{
+      const item=document.createElement("article");item.className="titan-message "+m.role;
+      const label=document.createElement("strong");label.textContent=m.role==="user"?"You":"TITAN";
+      const body=document.createElement("p");body.textContent=m.content;item.append(label,body);
+      if(m.role==="user"){
+        const edit=document.createElement("button");edit.type="button";edit.className="titan-inline-action";edit.textContent="Edit";
+        edit.addEventListener("click",()=>{const value=window.prompt("Edit your message",m.content);if(value===null)return;try{const updated=editMessage(active(),m.id,value);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});
+        item.append(edit);
+      }
+      if(m.role==="assistant"&&!m.content.startsWith("[PENDING SYNC")){
+        const feedback=document.createElement("div");feedback.className="titan-feedback-actions";
+        const helpful=document.createElement("button");helpful.type="button";helpful.className="titan-inline-action";helpful.textContent=m.feedback==="helpful"?"Helpful ✓":"Helpful";
+        helpful.addEventListener("click",()=>{markMessageFeedback(m.id,"helpful");status("Thanks — feedback saved on this device.");});
+        const fix=document.createElement("button");fix.type="button";fix.className="titan-inline-action";fix.textContent=m.feedback==="fixed"?"Correction saved ✓":"Fix This";
+        fix.addEventListener("click",()=>saveReplyCorrection(m));
+        const regen=document.createElement("button");regen.type="button";regen.className="titan-inline-action";regen.textContent="Regenerate";
+        regen.addEventListener("click",()=>{try{const updated=regenerateLastAssistant(active(),createMockReply);conversations=conversations.map(x=>x.id===activeId?updated:x);render();persist();}catch(e){status(e.message);}});
+        feedback.append(helpful,fix,regen);item.append(feedback);
+      }
+      root.append(item);
+    });
+    root.scrollTop=root.scrollHeight;
+  }
+  function render(){renderList();renderProjects();renderMessages();renderLearnedMemory();chatSendButton.disabled=Boolean(activeId&&pendingChatIds.has(activeId));}
   function newChat(){const c=createConversation("local-"+Date.now()+"-"+Math.random().toString(36).slice(2,7));conversations.unshift(c);activeId=c.id;render();persist();}
   document.getElementById("titanChatInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();document.getElementById("titanChatForm").requestSubmit();}});
   chatForm.addEventListener("submit",async event=>{
@@ -165,16 +232,24 @@ if(main){
     render();persist();
     status("Preparing a response…");
     const apiBase=window.TITAN_API_BASE_URL;
-    const queuedRequest=createQueuedChat(conversationId,conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —")));
+    const localRoute=classifyLocalIntent(value);
+    const relevantCorrections=selectRelevantCorrections(value,await listCorrections(),3);
+    const memoryContext=buildMemoryContext(relevantCorrections);
+    const requestMessages=conversation.messages.filter(m=>!m.content.startsWith("[OFFLINE DEMO")&&!m.content.startsWith("[PENDING SYNC —")).map(m=>({role:m.role,content:m.content}));
+    if(memoryContext){let lastUser=-1;for(let i=requestMessages.length-1;i>=0;i--){if(requestMessages[i].role==="user"){lastUser=i;break;}}if(lastUser>=0)requestMessages[lastUser].content+="\n\n"+memoryContext;}
+    const queuedRequest=createQueuedChat(conversationId,requestMessages);
     let queuedStored=false,queuedPosition=0,queuedStorage="";
-    if(settings.saveHistory){
+    if(settings.saveHistory&&!localRoute.handled){
       try{
         const saved=await enqueueChat(queuedRequest);
         queuedStored=true;queuedPosition=saved.position;queuedStorage=saved.storage;
       }catch(queueError){status("Local retry backup unavailable: "+queueError.message);}
     }
     try{
-      if(apiBase&&navigator.onLine!==false){
+      if(localRoute.handled){
+        conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[LOCAL BRAIN] "+localRoute.response));
+        if(activeId===conversationId)status("Handled locally · "+localRoute.intent+" · no API call made.");
+      }else if(apiBase&&navigator.onLine!==false){
         const response=await apiFetch(apiBase+"/api/chat",{
           method:"POST",
           headers:{"Content-Type":"application/json","X-Titan-Queue-Id":queuedRequest.id},

@@ -48,3 +48,12 @@
 
 /* Keep dashboard/workspace content clear of fixed bottom navigation and device safe area. */
 .main-content{padding-bottom:calc(96px + env(safe-area-inset-bottom));}
+
+/* Local feedback memory */
+.titan-learning-panel{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--bg-input)}
+.titan-learning-entry{display:grid;gap:6px;padding:11px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.titan-learning-entry p{margin:0;font-size:.88rem;line-height:1.5}
+.titan-learning-entry small{font-size:.76rem;opacity:.78}
+.titan-learning-actions,.titan-feedback-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.titan-feedback-actions{padding-top:8px;border-top:1px solid var(--border)}
+.titan-feedback-actions .titan-inline-action,.titan-learning-actions .titan-inline-action{min-height:34px;padding:6px 10px}

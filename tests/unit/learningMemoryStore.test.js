@@ -1,0 +1,4 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {saveCorrection,listCorrections,updateCorrection,deleteCorrection} from "../../www/js/prototype/learningMemoryStore.js";
+test("local correction store uses bounded localStorage fallback when IndexedDB is unavailable",async()=>{const prior=globalThis.localStorage;const values=new Map();globalThis.localStorage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};try{const saved=await saveCorrection({context:"context",correction:"fixed",rule:"rule"});assert.equal(saved.storage,"localstorage");assert.equal((await listCorrections()).length,1);const updated=await updateCorrection(saved.entry.id,{correction:"better"});assert.equal(updated.x,"better");await deleteCorrection(saved.entry.id);assert.equal((await listCorrections()).length,0);}finally{if(prior===undefined)delete globalThis.localStorage;else globalThis.localStorage=prior;}});
