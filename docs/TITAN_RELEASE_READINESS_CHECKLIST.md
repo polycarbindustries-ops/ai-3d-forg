@@ -139,3 +139,126 @@ Status: engineering checklist; release is **not certified** until every applicab
 - Bounded retries use the GitHub run-attempt counter and 5/15-minute backoff. Concurrency is serialized; no unbounded loops or duplicate parallel dispatches.
 - The workflow uses the ephemeral `GITHUB_TOKEN` for GitHub Actions API calls only. No provider API key is read, and no provider generation API is called.
 - Manual gates (physical device test, owner-gate confirmation, distribution approval) are never auto-marked complete.
+
+
+## 9. v1.0 final release sign-off template (complete only with evidence)
+
+> This section is a controlled handoff template. Blank fields are intentionally unresolved. Do not mark release-approved until all mandatory evidence is attached and the release owner signs.
+
+### Candidate under review
+- Candidate version: `1.0.0`
+- Source commit: `955c207d0e7b51e5ea57d1cc354dbc498755020b`
+- Android artifact: `app-debug.apk` from workflow `52156366325`
+- APK SHA-256: `d5e3b505d4c9c4d11ca638405916a3b51270043216ebc7631331950c034ced45`
+- Render deployment: `dep-dcom0kuq1p3s73d9pscg`
+- Candidate class: Debug / internal acceptance only; not a production-signed release.
+
+### Evidence sign-off
+| Gate | Evidence / value | Reviewer | Status |
+|---|---|---|---|
+| Source CI (regression) | Run `52156366295` — SUCCESS | [name] | Verified |
+| Automated verification | Run `52156366355` — SUCCESS | [name] | Verified |
+| APK build | Run `52156366325` — SUCCESS; hash above | [name] | Verified |
+| Pages deployment | Run `52156366423` — SUCCESS | [name] | Verified |
+| Render deploy | `dep-dcom0kuq1p3s73d9pscg` — LIVE | [name] | Verified |
+| Fresh owner gate | Expected HTTP 401 `UNAUTHORIZED`; latest available probe was HTTP 503 `ACCESS_CODE_NOT_CONFIGURED` | [name] | **Pending** |
+| Physical Android acceptance | Device/model: [fill]; Android version: [fill]; test date: [fill]; results/evidence: [link] | [name] | **Pending** |
+| Zero-spend/security review | Provider calls disabled; no paid fallback; secret storage and fail-closed behavior verified | [name] | Pending final review |
+| Known limitations reviewed | Local procedural geometry; no verified live image/video-to-3D generation; advisory agent mesh | [name] | Pending acknowledgement |
+
+### Physical Android test result record
+- APK workflow/run: `52156366325`
+- Device make/model: [fill]
+- Android version/build: [fill]
+- Install result: [PASS/FAIL + notes]
+- First launch / white-screen / navigation: [PASS/FAIL + notes]
+- Chat history and export/import: [PASS/FAIL + notes]
+- Airplane-mode queue persistence and online replay: [PASS/FAIL + notes]
+- Idempotency / duplicate prevention: [PASS/FAIL + notes]
+- 3D viewer gestures, model replacement, background/foreground: [PASS/FAIL + notes]
+- WebGL recovery / low-memory behavior: [PASS/FAIL + notes]
+- Owner gate / zero-spend behavior: [PASS/FAIL + notes]
+- Evidence links: [screenshots, short recording, logs with secrets redacted]
+- Tester: [name] · Test date/time/timezone: [fill]
+
+### Final decision (do not pre-fill)
+- Decision: [ ] Approved for internal testing  [ ] Approved for production release  [ ] Rejected / remediation required
+- Conditions / exceptions: [fill]
+- Release owner: [name]
+- Approval date: [date]
+- Approval reference / issue / change record: [link]
+- Rollback owner and rollback trigger: [fill]
+
+A Debug APK acceptance does not itself authorize public distribution. Production release approval requires the production signing and Play Store gates in section 10.
+
+## 10. Google Play / production release checklist — non-blocking preparation
+
+This list can be prepared while physical-device acceptance and owner-gate verification remain pending. It does **not** authorize signing, uploading, publishing, or spending.
+
+### A. Release build and signing
+- [ ] Create a dedicated production release build configuration; keep Debug and Release artifacts separate.
+- [ ] Build a signed Android App Bundle (AAB) for the selected production version.
+- [ ] Confirm application ID, versionCode, versionName, min/target SDK and current Google Play submission requirements at release time.
+- [ ] Configure Play App Signing and upload key using Google Play's current supported process.
+- [ ] Store signing/upload credentials only in approved encrypted secret storage; never commit keystores, passwords, private keys, or service-account JSON.
+- [ ] Verify artifact signature, package identity, version metadata, reproducible build inputs, and SHA-256.
+- [ ] Keep a documented key-rotation and lost-upload-key recovery plan.
+- [ ] Ensure production builds cannot accidentally enable paid APIs, paid fallbacks, or unapproved provider calls.
+
+### B. Policy, privacy, and store listing
+- [ ] Publish an accurate privacy policy at a stable public HTTPS URL.
+- [ ] Complete the Play Console Data safety form from actual data flows and SDK behavior; do not guess or overstate privacy claims.
+- [ ] Declare data collection, sharing, retention, deletion, account features, and encryption accurately.
+- [ ] Complete content rating, target audience, ads declaration, app access instructions, and any applicable policy declarations.
+- [ ] Provide app name, short/full descriptions, screenshots, feature graphic, icon, and localized listing assets.
+- [ ] Ensure screenshots and descriptions match the actual shipped product; do not advertise unavailable AI generation or live multi-agent features.
+- [ ] Review third-party SDK permissions, privacy disclosures, licenses, and network endpoints.
+- [ ] Confirm support contact and a process for user privacy/security reports.
+
+### C. Production quality and security
+- [ ] Run release-mode tests on supported physical Android devices and screen sizes.
+- [ ] Test install, update, rollback/reinstall, offline behavior, network failures, and app data migration.
+- [ ] Test crash-free startup, memory use, WebGL fallback/recovery, touch controls, accessibility, and performance.
+- [ ] Verify all exported files and imported files are validated; enforce size/type limits.
+- [ ] Verify backend authorization, rate limiting, CORS, input validation, and owner access gate.
+- [ ] Verify unauthenticated protected requests fail closed; missing server secret must remain a hard configuration error, never an allow condition.
+- [ ] Redact secrets and user content from logs, analytics, screenshots, and support bundles.
+- [ ] Complete dependency, license, vulnerability, and Android manifest/permission review.
+- [ ] Confirm only necessary Android permissions are requested and each has a user-facing purpose.
+
+### D. Operations and staged rollout
+- [ ] Prepare production backend environment separately from staging; review every environment variable before deploy.
+- [ ] Verify backups, recovery procedure, monitoring, alert ownership, and incident response contacts.
+- [ ] Prepare release notes, known issues, support playbook, and rollback instructions.
+- [ ] Use an internal testing track first; then closed testing as appropriate before production.
+- [ ] Define staged rollout percentage, stop conditions, and rollback authority.
+- [ ] Monitor crashes, ANRs, startup failures, API errors, and user feedback after each rollout step.
+- [ ] Confirm production deploy and Play Console submission have explicit release-owner approval.
+- [ ] Do not publish automatically from CI; no auto-publish, auto-rollout, or automatic production deploy.
+
+### E. Zero-spend and provider policy gate
+- [ ] Keep provider generation disabled unless the exact provider operation and quota are independently verified as genuinely free.
+- [ ] Do not add billing accounts, paid plans, prepaid credits, auto-top-up, or paid fallback.
+- [ ] Verify no hidden usage-based charges from storage, analytics, maps, image/video generation, or telemetry.
+- [ ] Any integration without a verifiable zero-cost allowance remains disabled.
+- [ ] Review API key scope, rotation, access logs, and secret exposure; keys remain in environment/secret stores only.
+- [ ] Record a zero-spend reviewer and evidence link before production approval.
+
+### F. Release stop conditions
+Stop the release and keep it internal if any of these occur:
+- Owner-gate probe does not return the expected unauthenticated HTTP 401 after valid server configuration.
+- Physical Android acceptance is incomplete or a critical crash, data-loss, auth, or privacy defect remains.
+- APK/AAB signature, source commit, version, or artifact hash cannot be matched.
+- Play policy declarations or privacy disclosures are incomplete or inaccurate.
+- Any API integration could incur unapproved cost.
+- No named release owner has approved the exact artifact and rollout plan.
+
+### Current non-blocking status snapshot (2026-12-28)
+- Latest main commit: `955c207d0e7b51e5ea57d1cc354dbc498755020b`.
+- Four source workflows: all SUCCESS (runs `52156366295`, `52156366325`, `52156366355`, `52156366423`).
+- Render deployment: LIVE (`dep-dcom0kuq1p3s73d9pscg`).
+- Latest orchestrator scheduled run checked: `52213748614` — SUCCESS; regression and APK VERIFIED; Render health HTTP 200; owner gate HTTP 503 `ACCESS_CODE_NOT_CONFIGURED`.
+- Therefore fresh HTTP 401 owner-gate evidence remains **PENDING**; do not mark it passed until a new post-configuration probe records HTTP 401.
+- Physical acceptance for the APK from run `52156366325`: **PENDING user test evidence**.
+- Production/Play Store build, signing, policy declarations, testing tracks, and publication: **NOT STARTED / PREPARATION ONLY**.
+- No paid API, paid fallback, billing change, secret mutation, Play upload, or publication was performed by this checklist update.
