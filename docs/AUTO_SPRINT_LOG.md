@@ -66,3 +66,11 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - Existing `.github/workflows/titan-3d-auto-runner.yml` retains the `*/20 * * * *` schedule and posts sanitized cloud runner handoff metadata to the relay when `TITAN_RELAY_SECRET` is configured.
 - Added `tests/unit/sprintBot.test.js`; extended `tests/unit/httpPolicy.test.js`; extended `tests/unit/sprintRelay.test.js`. CI test totals are pending and are not pre-claimed.
 - No Jungle Ludo repository writes. No provider calls, paid services, access-code values, Light Theme changes, or PR #198/#199 edits.
+
+## Offline sprint action durability — next milestone
+
+- PR #214 is merged to `main` at `4ca5708ac72edf5aa3b2a2dde282befb1bfd7fad`.
+- Added `enqueueSprintIntent`, `listQueuedSprintIntents`, `updateQueuedSprintIntent`, and `removeQueuedSprintIntent` to `www/js/localFirstStore.js`. The queue stores allowlisted `start`, `resume`, `pause`, and `next-step` intents in the existing IndexedDB object store and falls back to bounded localStorage storage when IndexedDB is unavailable.
+- AI Chat now queues offline sprint controls, drains them in creation order after online/visibility/Capacitor resume, preserves owner-auth failures for later, and retries transient failures with bounded exponential backoff.
+- Added persistence, ordering, allowlist, retry metadata and removal tests in `tests/unit/offline3DQueuePersistence.test.js`.
+- No paid provider calls, secrets, security gates, Light Theme, PR #198/#199 or Jungle Ludo changes. CI counts pending.
