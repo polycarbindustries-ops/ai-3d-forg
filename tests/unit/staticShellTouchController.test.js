@@ -9,7 +9,7 @@ const premium=readFileSync(new URL("../../www/js/prototype/premiumShell.js",impo
 const agent=readFileSync(new URL("../../www/js/prototype/agentResearchIntegration.js",import.meta.url),"utf8");
 const files=readFileSync(new URL("../../www/js/prototype/fileWorkspaceIntegration.js",import.meta.url),"utf8");
 const shellCss=readFileSync(new URL("../../www/css/titan-premium.css",import.meta.url),"utf8");
-test("classic diagnostic controller loads before module scripts",()=>assert.ok(html.indexOf('src="./staticShellTouchController.js"')<html.indexOf('type="module"')));
+test("classic diagnostic controller loads before module scripts",()=>assert.ok(html.indexOf('src="./staticShellTouchController.js?v=nav-diag-1"')<html.indexOf('type="module"')));
 test("bare route controller owns clicks and uses synchronous hidden toggles",()=>{assert.match(controller,/document\.addEventListener\("click",onClick,true\)/);assert.match(controller,/panel\.hidden=true/);assert.match(controller,/panel\.hidden=false/);assert.match(controller,/stopImmediatePropagation/);assert.doesNotMatch(controller,/requestAnimationFrame|dispatchEvent|\.click\(\)|history\./);});
 test("debug banner reports tap steps and global errors",()=>{assert.match(controller,/TITAN NAV DIAGNOSTIC/);assert.match(controller,/Last Tap:/);assert.match(controller,/Step:/);assert.match(controller,/addEventListener\("error"/);assert.match(controller,/addEventListener\("unhandledrejection"/);});
 test("main route handler and studio click import are removed",()=>{assert.doesNotMatch(prototypeShell,/nav\.addEventListener\("click"/);assert.doesNotMatch(prototypeShell,/function showRoute/);assert.doesNotMatch(prototypeShell,/titan:route-request/);assert.doesNotMatch(prototypeShell,/studioIntegration\.js/);});
