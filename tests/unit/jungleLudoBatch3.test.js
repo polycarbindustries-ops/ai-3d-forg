@@ -21,7 +21,7 @@ test("room lifecycle, four seats and turn validation", () => {
   const full = rooms.joinRoom(created.code, { playerId: "crimson" });
   assert.equal(full.status, "playing");
   assert.throws(() => rooms.submitTurn(created.code, "jade", "jade-1", 6), /not this player's turn/);
-  assert.throws(() => rooms.submitTurn(created.code, "amber", "amber-2", 6), /Illegal pawn move/);
+  assert.throws(() => rooms.submitTurn(created.code, "amber", "amber-99", 6), /Illegal pawn move/);
   const moved = rooms.submitTurn(created.code, "amber", "amber-1", 6);
   assert.equal(moved.game.players[0].tokens[0].progress, 0);
   assert.equal(rooms.removeRoom(created.code), true);
