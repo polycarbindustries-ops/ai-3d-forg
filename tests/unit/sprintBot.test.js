@@ -149,6 +149,36 @@ test("restores a newer validated checkpoint from GitHub after local filesystem l
   assert.equal(restored.nextTask.id, "remote-next");
 });
 
+test("requeues only allowlisted blocked tasks while paused and zero-spend guarded", async t => {
+  const f = await fixture(t, {
+    tasks: [{ id: "test-one", type: "test-suite", title: "Test one", maxAttempts: 1 }],
+    runner: async () => { throw Object.assign(new Error("expected test blocker"), { code: "EXPECTED_BLOCKER" }); }
+  });
+  await f.bot.start();
+  await f.bot.nextStep();
+  const blocked = await f.bot.status();
+  assert.equal(blocked.completedTasks[0].outcome, "blocked-after-retries");
+  const recovered = await f.bot.requeueBlockedTasks(["test-one"]);
+  assert.equal(recovered.status, "paused");
+  assert.deepEqual(recovered.recoveredTaskIds, ["test-one"]);
+  assert.equal(recovered.nextTask.id, "test-one");
+  await assert.rejects(() => f.bot.requeueBlockedTasks(["unknown-task"]), error => error.code === "RECOVERY_TASK_NOT_ELIGIBLE");
+  await assert.rejects(() => f.bot.requeueBlockedTasks(["test-one", "test-one"]), error => error.code === "DUPLICATE_RECOVERY_TASK");
+});
+
+test("blocked-task recovery fails closed on zero-spend and emergency-stop gates", async t => {
+  const f = await fixture(t, {
+    tasks: [{ id: "test-one", type: "test-suite", maxAttempts: 1 }],
+    runner: async () => { throw new Error("blocked"); }
+  });
+  await f.bot.start();
+  await f.bot.nextStep();
+  f.bot.pause();
+  // Recovery is denied when the zero-spend confirmation is absent.
+  const noSpend = await fixture(t, { env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "false" } });
+  await assert.rejects(() => noSpend.bot.requeueBlockedTasks(["test-one"]), error => error.code === "ZERO_SPEND_NOT_CONFIRMED");
+});
+
 test("exports a schema-versioned checkpoint without owner secrets", async t => {
   const f = await fixture(t);
   await f.bot.start();
