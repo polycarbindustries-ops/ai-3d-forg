@@ -18,6 +18,8 @@ const TASK_COMMANDS = Object.freeze({
   "test-suite": ["run", ["test:ci"]],
   "production-build": ["run", ["build"]],
   "glb-assets": ["exec", ["node", "scripts/generate-jungle-ludo-glbs.mjs"]],
+  "glb-integrity-tests": ["exec", ["node", "--test", "tests/unit/imageReliefGlb.test.js"]],
+  "pbr-material-safety-tests": ["exec", ["node", "--test", "tests/unit/materialSafety.test.js"]],
   "security-policy-tests": ["exec", ["node", "--test", "tests/unit/httpPolicy.test.js", "tests/unit/gate.test.js"]],
   "offline-queue-tests": ["exec", ["node", "--test", "tests/unit/offline3DResume.test.js", "tests/unit/offline3DQueuePersistence.test.js"]],
   "blueprint-validation-tests": ["exec", ["node", "--test", "tests/unit/blueprintValidation.test.js"]]
