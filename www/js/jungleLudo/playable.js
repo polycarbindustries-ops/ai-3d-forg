@@ -1,4 +1,4 @@
-import { createGame, rollSeededDice, moveToken } from "./gameEngine.js";
+import { createGame, rollSeededDice, moveToken, chooseBotMove } from "./gameEngine.js";
 import { BOARD_CONFIG } from "./boardConfig.js";
 import { getHudState } from "./sceneConfig.js";
 import { createJungleScene } from "./jungleScene3D.js";
@@ -14,14 +14,18 @@ const selectionCard = byId("selectionCard");
 const pawnChoices = byId("pawnChoices");
 const sceneLoading = byId("sceneLoading");
 const colors = { amber: "#e5a52f", jade: "#2fbd78", azure: "#398be8", crimson: "#e65a4e" };
+let mode = "local";
 let game = createGame({ seed: 20261229 });
 let pending = null;
 let muted = false;
+let ambienceOn = false;
+let botTimer = null;
+let ambienceNodes = [];
 let audioContext = null;
 let scene = null;
 let sceneReady = false;
 
-function playTone(frequency, duration, type = "sine", volume = 0.05) {
+function playTone(frequency, duration, type = "sine", volume = 0.05, offset = 0) {
   if (muted) return;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -30,22 +34,51 @@ function playTone(frequency, duration, type = "sine", volume = 0.05) {
     if (audioContext.state === "suspended") audioContext.resume();
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
-    oscillator.type = type; oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
-    gain.gain.setValueAtTime(volume, audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+    const startAt = audioContext.currentTime + offset;
+    oscillator.type = type; oscillator.frequency.setValueAtTime(frequency, startAt);
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
     oscillator.connect(gain); gain.connect(audioContext.destination);
-    oscillator.start(); oscillator.stop(audioContext.currentTime + duration);
+    oscillator.start(startAt); oscillator.stop(startAt + duration + 0.02);
   } catch (error) { console.warn("Procedural audio unavailable:", error.message); }
 }
-function playDrum() { playTone(82, 0.22, "triangle", 0.11); playTone(46, 0.16, "sine", 0.055); }
+function playDrum() { playTone(82, 0.22, "triangle", 0.11); playTone(46, 0.16, "sine", 0.055); playTone(118, 0.13, "triangle", 0.045); }
+function playDiceRattle() { [0, 0.055, 0.11, 0.17].forEach((offset, i) => playTone(340 + i * 95, 0.07, "square", 0.018, offset)); }
+function playChime() { [660, 880, 1100].forEach((f, i) => playTone(f, 0.34, "sine", 0.045, i * 0.07)); }
+function setAmbience(enabled) {
+  ambienceOn = Boolean(enabled);
+  ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); ambienceNodes = [];
+  if (ambienceOn) {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioContext ??= new AudioContextClass();
+        [72, 108].forEach((frequency, index) => {
+          const oscillator = audioContext.createOscillator(); const gain = audioContext.createGain();
+          oscillator.type = "sine"; oscillator.frequency.value = frequency; gain.gain.value = index ? 0.004 : 0.006;
+          oscillator.connect(gain); gain.connect(audioContext.destination); oscillator.start(); ambienceNodes.push(oscillator);
+        });
+      }
+    } catch (error) { console.warn("Jungle ambience unavailable:", error.message); }
+  }
+  byId("ambienceButton").textContent = ambienceOn ? "Ambience: On" : "Ambience: Off";
+  byId("ambienceButton").setAttribute("aria-pressed", String(ambienceOn));
+}
 function playClick() { playTone(620, 0.055, "square", 0.025); }
 
 function renderHud(message) {
   const hud = getHudState(game, pending?.legalMoves ?? []);
-  turnPlayer.textContent = hud.currentPlayerLabel;
+  const current = BOARD_CONFIG.players[game.turnIndex];
+  const isBot = game.botPlayers.includes(current?.id);
+  const playerLabels = { amber: "You · Lion", jade: "Jade Bot · Serpent", azure: "Azure Bot · Monkey", crimson: "Crimson Bot · Turtle" };
+  turnPlayer.textContent = mode === "bots" ? (playerLabels[current?.id] ?? hud.currentPlayerLabel) : hud.currentPlayerLabel;
   turnPlayer.style.color = colors[hud.currentPlayerId] ?? "#e7bd5b";
-  turnHint.textContent = hud.status === "won" ? "Crown claimed!" : pending ? "Choose a highlighted pawn" : "Roll the dice to move";
-  rollButton.disabled = !hud.canRoll;
+  turnHint.textContent = hud.status === "won" ? "Crown claimed!" : pending ? "Choose a highlighted pawn" : isBot ? "Jungle bot is thinking…" : "Roll the dice to move";
+  rollButton.disabled = !hud.canRoll || isBot;
+  const progress = byId("turnProgress");
+  progress.max = Math.max(4, game.turnNumber + 3); progress.value = Math.min(progress.max, game.turnNumber - 1);
+  byId("turnProgressLabel").textContent = `Turn ${game.turnNumber} · ${current?.label ?? "Complete"}`;
   selectionCard.classList.toggle("hidden", !pending || pending.legalMoves.length < 2);
   pawnChoices.replaceChildren();
   if (pending?.legalMoves.length > 1) {
@@ -60,6 +93,7 @@ function renderHud(message) {
     gameMessage.textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} has claimed the Crown Cave!`;
   } else if (message) gameMessage.textContent = message;
   if (sceneReady) scene?.updateGame(game);
+  scheduleBotTurn();
 }
 
 function moveCurrentPawn(tokenId) {
@@ -80,6 +114,9 @@ function moveCurrentPawn(tokenId) {
     if (end) scene?.animatePawn(tokenId, { x: (end.x - 6.5) * 0.56, y: 0.34, z: (end.y - 6.5) * 0.56 });
   }
   result.events.filter(item => item.type === "capture").forEach(item => scene?.animateCapture(item.capturedTokenId));
+  if (result.events.some(item => item.type === "power-boost" || item.type === "power-swap")) { scene?.pulseCamera("power"); playChime(); }
+  if (result.events.some(item => item.type === "capture")) scene?.pulseCamera("capture");
+  if (result.events.some(item => item.type === "win")) playDrum();
   const event = result.events.find(item => item.type.startsWith("power-") || item.type === "capture" || item.type === "finish");
   const notice = event?.type === "power-boost" ? "Power Tile: +3 steps!" :
     event?.type === "power-swap" ? "Swap Power Tile activated!" :
@@ -95,12 +132,13 @@ function choosePawn(tokenId) {
   moveCurrentPawn(tokenId);
 }
 
-rollButton.addEventListener("click", () => {
+function rollForCurrentPlayer(isBot = false) {
   if (game.status !== "playing" || pending) return;
-  playDrum();
+  playDiceRattle();
   const rolled = rollSeededDice(game);
   const face = rolled.face;
   diceFace.textContent = String(face);
+  scene?.pulseCamera(face === 6 ? "six" : "dice");
   if (rolled.lastMove?.type === "three-sixes-forfeit" || rolled.state.lastMove?.type === "three-sixes-forfeit") {
     game = rolled.state; renderHud("Three sixes in a row — turn forfeited."); return;
   }
@@ -111,19 +149,36 @@ rollButton.addEventListener("click", () => {
     renderHud("No legal move. Next player's turn."); return;
   }
   pending = { face, rolledState: rolled.state, originalState: game, legalMoves: rolled.legalMoves };
-  if (rolled.legalMoves.length === 1) moveCurrentPawn(rolled.legalMoves[0]);
+  if (isBot) { const tokenId = chooseBotMove(game, face); if (tokenId) moveCurrentPawn(tokenId); else { game = rolled.state; pending = null; renderHud("Bot passed: no legal pawn."); } }
+  else if (rolled.legalMoves.length === 1) moveCurrentPawn(rolled.legalMoves[0]);
   else renderHud("Choose one of the available pawns.");
-});
+}
+function scheduleBotTurn() {
+  clearTimeout(botTimer);
+  if (mode !== "bots" || game.status !== "playing" || pending) return;
+  const current = BOARD_CONFIG.players[game.turnIndex];
+  if (game.botPlayers.includes(current?.id)) botTimer = window.setTimeout(() => rollForCurrentPlayer(true), 700);
+}
+rollButton.addEventListener("click", () => rollForCurrentPlayer(false));
 
 byId("muteButton").addEventListener("click", event => {
   muted = !muted;
-  event.currentTarget.textContent = muted ? "Sound: Off" : "Sound: On";
+  event.currentTarget.textContent = muted ? "SFX: Off" : "SFX: On";
   event.currentTarget.setAttribute("aria-pressed", String(muted));
   if (!muted) playClick();
 });
+byId("ambienceButton").addEventListener("click", () => setAmbience(!ambienceOn));
+byId("resetViewButton").addEventListener("click", () => scene?.resetView());
+byId("gameMode").addEventListener("change", event => {
+  mode = event.currentTarget.value; clearTimeout(botTimer);
+  game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] });
+  pending = null; diceFace.textContent = "—"; scene?.resetView();
+  renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "Four-player local pass-and-play is ready."); playDrum();
+});
 byId("resetButton").addEventListener("click", () => {
-  game = createGame({ seed: (Date.now() >>> 0) || 1 }); pending = null; diceFace.textContent = "—";
-  renderHud("A fresh jungle match is ready.");
+  clearTimeout(botTimer);
+  game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] }); pending = null; diceFace.textContent = "—"; scene?.resetView();
+  playDrum(); renderHud("A fresh jungle match is ready.");
 });
 
 try {
@@ -142,4 +197,4 @@ try {
   gameMessage.textContent = error.message;
 }
 renderHud();
-window.addEventListener("pagehide", () => { scene?.dispose(); audioContext?.close?.(); }, { once: true });
+window.addEventListener("pagehide", () => { clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });

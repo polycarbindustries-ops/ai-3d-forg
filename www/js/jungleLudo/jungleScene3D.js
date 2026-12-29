@@ -158,6 +158,9 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   });
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
   let selected = null; let disposed = false; let frame = 0; let resizeObserver = null;
+  const defaultFov = camera.fov;
+  let cameraPulseUntil = 0;
+  let cameraPulseStrength = 0;
   const animations = new Map();
 
   function getTokenPosition(playerId, token) {
@@ -253,6 +256,10 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     if (disposed) return;
     frame = requestAnimationFrame(animate);
     const elapsed = clock.getElapsedTime();
+    const pulseRemaining = Math.max(0, cameraPulseUntil - performance.now());
+    const pulse = pulseRemaining > 0 ? Math.sin((1 - pulseRemaining / 520) * Math.PI) * cameraPulseStrength : 0;
+    camera.fov = defaultFov - pulse * 3.2;
+    camera.updateProjectionMatrix();
     crownGroup.rotation.y = elapsed * 0.48;
     crownGroup.position.y = 0.9 + Math.sin(elapsed * 1.8) * 0.06;
     fireflies.rotation.y = elapsed * 0.04;
@@ -289,6 +296,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   return {
     ready,
     updateGame,
+    pulseCamera(kind = "dice") { cameraPulseStrength = kind === "capture" ? 1.25 : kind === "power" ? 1.5 : kind === "six" ? 1.8 : 0.55; cameraPulseUntil = performance.now() + 520; },
+    resetView() { camera.position.set(9.5, 12.5, 10.5); camera.lookAt(0, 0, 0); camera.fov = defaultFov; camera.updateProjectionMatrix(); cameraPulseUntil = 0; },
     animatePawn,
     animateCapture,
     getFallbackAssets: () => [...fallbackKinds],
