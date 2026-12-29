@@ -152,7 +152,7 @@ jobs:
           if (process.env.REQUEUE_BLOCKED === "true") {
             const recovered = await request("/api/sprint/bot/recovery", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (process.env.TITAN_ACCESS_CODE || "") },
               body: JSON.stringify({ taskIds })
             });
             const ids = Array.isArray(recovered.recoveredTaskIds) ? recovered.recoveredTaskIds : [];
