@@ -320,7 +320,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const pawn = hits.map(hit => { let object = hit.object; while (object && !object.userData.tokenId) object = object.parent; return object; }).find(Boolean);
     if (pawn) { selected = pawn.userData.tokenId; onPawnSelect(selected, pawn.userData.playerId); }
   }
-  renderer.domElement.addEventListener("pointerdown", onPointer);\n  cleanupRegistry.add(() => renderer.domElement.removeEventListener("pointerdown", onPointer));
+  renderer.domElement.addEventListener("pointerdown", onPointer);
+  cleanupRegistry.add(() => renderer.domElement.removeEventListener("pointerdown", onPointer));
   function onContextLost(event) {
     event.preventDefault();
     if (disposed) return;
@@ -342,7 +343,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(width, height, false);
   }
   resize();
-  resizeObserver = new ResizeObserver(resize); resizeObserver.observe(container);\n  cleanupRegistry.add(() => resizeObserver?.disconnect());
+  resizeObserver = new ResizeObserver(resize); resizeObserver.observe(container);
+  cleanupRegistry.add(() => resizeObserver?.disconnect());
   const clock = new THREE.Clock();
   function animate() {
     if (disposed) return;
