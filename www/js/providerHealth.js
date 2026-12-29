@@ -37,7 +37,7 @@ export function mountProviderHealthPanel(doc = globalThis.document) {
   section.id = "titanProviderHealth";
   section.className = "card titan-provider-health";
   section.innerHTML = `
-    <div class="titan-gallery-heading"><div><span class="titan-dashboard-kicker">ZERO-SPEND READINESS</span><h2>Free-tier Provider Health</h2><p>Read-only server configuration check. This does not generate content or consume provider quota.</p></div><button type="button" class="pill-btn" id="titanProviderHealthCheck">Check status</button></div>
+    <div class="titan-gallery-heading"><div><span class="titan-dashboard-kicker">ZERO-SPEND READINESS</span><h2>Free-tier Provider Health</h2><p>Read-only server configuration check. This does not generate content or consume provider quota.</p></div><button type="button" class="pill-btn" id="titanProviderHealthCheck">Refresh status</button></div>
     <div class="titan-provider-list" id="titanProviderList" aria-live="polite"><span>Not checked yet</span></div>
     <p class="titan-gallery-status" id="titanProviderHealthNote">Live readiness is subject to owner attestation and server-side zero-spend policy; runtime quota is checked only when a provider is actually used.</p>`;
   const button = section.querySelector("#titanProviderHealthCheck");
@@ -65,7 +65,7 @@ export function mountProviderHealthPanel(doc = globalThis.document) {
       note.textContent = error?.message || "Provider health check failed.";
     } finally {
       button.disabled = false;
-      button.textContent = "Check status";
+      button.textContent = "Refresh status";
     }
   });
   const gallery = doc.getElementById("titanAssetGallery");
