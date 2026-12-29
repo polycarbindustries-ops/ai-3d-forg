@@ -25,3 +25,18 @@
 .online-status[data-connection="live"] .connection-dot{background:#55d58a;box-shadow:0 0 0 3px #55d58a22}
 .online-status[data-connection="waking"] .connection-dot{background:#e7bd5b;animation:connection-pulse 1s ease-in-out infinite;box-shadow:0 0 0 3px #e7bd5b22}
 @keyframes connection-pulse{50%{opacity:.45;transform:scale(.82)}}
+
+/* Accessibility and compact Safe/Power Tile guide */
+.turn-card{border:2px solid #8eae72;box-shadow:0 0 0 2px #101d16,0 10px 30px #0003}
+.turn-card strong{color:#ffe08a;text-shadow:0 1px 2px #000;font-weight:900}
+.turn-card #turnHint{color:#f2f6e8;font-weight:750}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offset:3px}
+.legend-drawer{border:1px solid #73925d;border-radius:12px;background:#17291e;color:#f6f0dc;overflow:hidden}
+.legend-drawer summary{min-height:44px;padding:12px;cursor:pointer;font-size:.82rem;font-weight:850;color:#ffe08a;touch-action:manipulation}
+.legend-drawer .legend{display:grid;gap:9px;padding:0 12px 12px;font-size:.76rem;line-height:1.45;color:#f6f0dc}
+.legend-drawer .legend span{align-items:flex-start;gap:7px}
+.legend-drawer .legend i{flex:0 0 10px;margin-top:4px}
+.legend-drawer .legend strong{color:#ffe08a}
+.quick-bar{grid-template-columns:repeat(4,minmax(0,1fr))}
+.quick-bar button{font-size:.7rem}
+@media(max-width:380px){.quick-bar{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-bar button{font-size:.74rem}}
