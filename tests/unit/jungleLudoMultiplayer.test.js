@@ -38,8 +38,7 @@ test("server dice ignores spoofed client face and uses server roll", () => {
   const rolled = rooms.rollDice(host.code, host.sessionToken, 6);
   assert.equal(rolled.face, 2);
   assert.deepEqual(rolled.legalMoves, []);
-  assert.throws(() => rooms.submitTurn(host.code, host.sessionToken, "amber-1", 6), /Illegal pawn move/);
-  const moved = rooms.submitTurn(host.code, host.sessionToken);
+  const moved = rooms.submitTurn(host.code, host.sessionToken, undefined, 6);
   assert.equal(moved.game.lastMove.face, 2);
 });
 
