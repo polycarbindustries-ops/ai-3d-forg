@@ -49,6 +49,8 @@ test("host-only start, server dice, legal move and room_state request", () => {
   assert.deepEqual(host.latest("dice_rolled").legalMoves, ["amber-1", "amber-2", "amber-3", "amber-4"]);
   host.client({ action: "move_token", tokenId: "amber-1", face: 1 });
   assert.equal(host.latest("room_state").room.game.players[0].tokens[0].progress, 0);
+  host.client({ action: "roll_dice" });
+  host.client({ action: "move_token", tokenId: "amber-1" });
   guest.client({ action: "room_state" });
   assert.equal(guest.latest("room_state").room.game.turnIndex, 1);
 });
