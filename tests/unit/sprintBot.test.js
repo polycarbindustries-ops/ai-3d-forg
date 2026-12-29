@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard, sprintExtensionGuard, SPRINT_TASK_COMMANDS } from "../../server/sprintBot.js";
+import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard, sprintExtensionGuard, SPRINT_TASK_COMMANDS, resolveSprintTaskCommand } from "../../server/sprintBot.js";
 
 async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title: "Test one" }], now = 1_800_000_000_000, env = { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }, runner = async () => ({ summary: "ok" }), checkpointUrl = null, fetchImpl = async () => ({ ok: false, status: 404 }) } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-"));
@@ -16,12 +16,27 @@ async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title
   return { bot, statePath, advance: ms => { clock += ms; } };
 }
 
+test("allowlisted npm tasks resolve to npm with exact flat npm run arguments", () => {
+  const npmTasks = Object.entries(SPRINT_TASK_COMMANDS).filter(([, [kind]]) => kind === "run");
+  assert.deepEqual(npmTasks.map(([taskType]) => taskType).sort(), ["production-build", "test-suite"]);
+  for (const [taskType] of npmTasks) {
+    const resolved = resolveSprintTaskCommand(taskType);
+    assert.equal(resolved.executable, "npm", `${taskType} must use npm`);
+    assert.ok(Array.isArray(resolved.args), `${taskType} args must be a flat array`);
+    assert.equal(resolved.args[0], "run", `${taskType} must invoke npm run`);
+  }
+  assert.deepEqual(resolveSprintTaskCommand("production-build"), { executable: "npm", args: ["run", "build"] });
+  assert.deepEqual(resolveSprintTaskCommand("test-suite"), { executable: "npm", args: ["run", "test:ci"] });
+});
+
 test("allowlisted Node tasks pass script arguments directly to process.execPath", () => {
   const nodeTasks = Object.entries(SPRINT_TASK_COMMANDS).filter(([, [kind]]) => kind === "exec");
   assert.ok(nodeTasks.length > 0);
-  for (const [taskType, [, args]] of nodeTasks) {
-    assert.notEqual(args[0], "node", `${taskType} must not repeat the Node executable in args[0]`);
-    assert.ok(args.length > 0, `${taskType} must define script arguments`);
+  for (const [taskType] of nodeTasks) {
+    const resolved = resolveSprintTaskCommand(taskType);
+    assert.equal(resolved.executable, process.execPath, `${taskType} must use process.execPath`);
+    assert.ok(resolved.args.length > 0, `${taskType} must define script arguments`);
+    assert.notEqual(resolved.args[0], "node", `${taskType} must not repeat the Node executable in args[0]`);
   }
 });
 
