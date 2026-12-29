@@ -80,3 +80,15 @@ test("LLM config fails closed unless both zero-spend and free-tier confirmations
     CLOUDFLARE_API_TOKEN: "token"
   }).ok, true);
 });
+
+test("Cloudflare configuration reports each missing secret name without exposing values", () => {
+  const result = getCloudflareConfig({
+    TITAN_ZERO_SPEND_CONFIRMED: "true",
+    CLOUDFLARE_WORKERS_AI_FREE_TIER_CONFIRMED: "true"
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(result.reason, /CLOUDFLARE_API_TOKEN/);
+  assert.equal(result.reason.includes("token"), true);
+  assert.equal(result.reason.includes("account-secret-value"), false);
+});
