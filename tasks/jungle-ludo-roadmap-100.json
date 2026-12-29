@@ -69,7 +69,7 @@
       "title": "Document board coordinate and tile indexing contract",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), document board coordinate and tile indexing contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-003",
@@ -93,7 +93,7 @@
       "title": "Define game-state serialization contract",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), define game-state serialization contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-006",
@@ -109,7 +109,7 @@
       "title": "Define turn-state transition matrix",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), define turn-state transition matrix. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-008",
@@ -133,7 +133,7 @@
       "title": "Add gameplay event naming contract",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), add gameplay event naming contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-011",
