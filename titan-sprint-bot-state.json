@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-29T15:14:08.405Z",
+    "updatedAt": "2026-12-29T15:22:16.349Z",
     "status": "running",
     "startedAt": "2026-12-29T09:06:04.838Z",
     "completedTasks": [
@@ -573,29 +573,21 @@
       }
     ],
     "activeTask": {
-      "id": "test-suite",
-      "type": "test-suite",
-      "title": "Run complete unit test suite",
-      "startedAt": "2026-12-29T15:14:08.405Z",
-      "attempt": 1
-    },
-    "nextTask": {
       "id": "production-build",
       "type": "production-build",
       "title": "Verify production frontend build",
+      "startedAt": "2026-12-29T15:22:16.349Z",
+      "attempt": 1
+    },
+    "nextTask": {
+      "id": "local-glb-assets",
+      "type": "glb-assets",
+      "title": "Generate and validate nine local Jungle Ludo GLBs",
       "attempts": 0,
       "maxAttempts": 3,
-      "nextAttemptAt": 0
+      "nextAttemptAt": 1798555764538
     },
     "pendingTasks": [
-      {
-        "id": "production-build",
-        "type": "production-build",
-        "title": "Verify production frontend build",
-        "attempts": 0,
-        "maxAttempts": 3,
-        "nextAttemptAt": 0
-      },
       {
         "id": "local-glb-assets",
         "type": "glb-assets",
@@ -667,6 +659,14 @@
         "attempts": 0,
         "maxAttempts": 3,
         "nextAttemptAt": 1798557547403
+      },
+      {
+        "id": "test-suite",
+        "type": "test-suite",
+        "title": "Run complete unit test suite",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 0
       }
     ],
     "pausedAt": null,
