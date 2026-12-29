@@ -8,6 +8,21 @@ const HOUR_MS = 60 * 60 * 1000;
 const SPRINT_MS = 12 * HOUR_MS;
 const EXTENSION_MS = 4 * HOUR_MS;
 const MAX_SPRINT_MS = SPRINT_MS + EXTENSION_MS;
+const MAX_DIAGNOSTIC_CHARS = 400;
+function redactDiagnosticMessage(value, secrets = []) {
+  let message = String(value ?? "Task failed");
+  for (const secret of secrets) {
+    if (typeof secret === "string" && secret.length >= 4) message = message.split(secret).join("[REDACTED]");
+  }
+  return message
+    .replace(/(authorization\s*[:=]\s*)(?:bearer\s+)?[^\s,;]+/gi, "$1[REDACTED]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi, "Bearer [REDACTED]")
+    .replace(/\b(TITAN_ACCESS_CODE|HF_TOKEN|(?:[A-Z0-9_]*(?:API|ACCESS|AUTH|SECRET|TOKEN|KEY)[A-Z0-9_]*))\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1$2[REDACTED]")
+    .replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[REDACTED]@")
+    .replace(/([?&](?:token|access_token|api_key|key|password|secret)=)[^&#\s]+/gi, "$1[REDACTED]")
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,})\b/g, "[REDACTED]")
+    .slice(0, MAX_DIAGNOSTIC_CHARS);
+}
 
 export function sprintExtensionGuard({ pendingTasks = 0, zeroSpendConfirmed = false, emergencyStop = false, ownerCodeReady = false } = {}) {
   return Number(pendingTasks) > 0 && zeroSpendConfirmed === true && emergencyStop === false && ownerCodeReady === true;
@@ -56,7 +71,7 @@ function sanitizeCheckpointState(raw) {
   const lastError = raw.lastError && typeof raw.lastError === "object" ? {
     taskId: typeof raw.lastError.taskId === "string" ? raw.lastError.taskId.slice(0, 64) : null,
     code: String(raw.lastError.code || "REMOTE_CHECKPOINT_ERROR").slice(0, 80),
-    message: String(raw.lastError.message || "Restored checkpoint contains an error.").slice(0, 240),
+    message: redactDiagnosticMessage(raw.lastError.message || "Restored checkpoint contains an error."),
     at: timestamp(raw.lastError.at)
   } : null;
   return {
@@ -216,7 +231,7 @@ export function createSprintBot({
       const attempts = task.attempts + 1;
       const retryable = attempts < task.maxAttempts;
       const delay = sprintRetryDelayMs(attempts);
-      state.lastError = { taskId: task.id, code: String(error?.code || "TASK_FAILED").slice(0, 80), message: String(error?.message || "Task failed").slice(0, 240), at: iso(now()) };
+      state.lastError = { taskId: task.id, code: String(error?.code || "TASK_FAILED").slice(0, 80), message: redactDiagnosticMessage([error?.message, error?.stderr].filter(Boolean).join(String.fromCharCode(10)), [env.TITAN_ACCESS_CODE, env.HF_TOKEN, ...Object.entries(env).filter(([key]) => /(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(key)).map(([, value]) => value)]), at: iso(now()) };
       state.activeTask = null;
       if (retryable) queue.push({ ...task, attempts, nextAttemptAt: now() + delay });
       else { state.completedTasks.push({ id: task.id, type: task.type, title: task.title, completedAt: iso(now()), outcome: "blocked-after-retries", attempts }); state.completedTasks = state.completedTasks.slice(-500); }
@@ -377,7 +392,7 @@ export function createSprintBot({
       ...(outcome ? { outcome } : {}),
       ...(Number.isFinite(attempts) ? { attempts } : {})
     }));
-    safe.lastError = safe.lastError ? { taskId: safe.lastError.taskId, code: safe.lastError.code, at: safe.lastError.at } : null;
+    safe.lastError = safe.lastError ? { taskId: safe.lastError.taskId, code: safe.lastError.code, message: redactDiagnosticMessage(safe.lastError.message), at: safe.lastError.at } : null;
     return { schemaVersion: 1, checkpoint: safe };
   }
   return { init, start, pause, resume, nextStep, requeueBlockedTasks, exportCheckpoint, status: async () => { if (!initialized) await init(); return view(); } };
