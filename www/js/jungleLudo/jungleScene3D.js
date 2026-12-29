@@ -201,7 +201,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       object.scale.setScalar(isCurrent && object.userData.tokenId === selected ? 0.42 : 0.34);
     });
     while (legalHighlights.children.length) {
-      const marker = legalHighlights.children.pop();
+      const marker = legalHighlights.children[0];
       legalHighlights.remove(marker);
       marker.geometry?.dispose();
       marker.material?.dispose();
