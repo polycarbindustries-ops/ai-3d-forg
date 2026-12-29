@@ -250,7 +250,7 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
       - name: Upload fresh Android Debug APK
-        if: steps.cycle.outputs.build_apk == 'true' || (github.event_name == 'workflow_dispatch' && inputs.buildApk) && steps.apk.outcome == 'success'
+        if: (steps.cycle.outputs.build_apk == 'true' || (github.event_name == 'workflow_dispatch' && inputs.buildApk)) && steps.apk.outcome == 'success'
         uses: actions/upload-artifact@v5
         with:
           name: titan-3d-sprint-debug-apk
