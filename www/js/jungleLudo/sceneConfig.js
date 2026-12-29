@@ -2,6 +2,51 @@ import { BOARD_CONFIG } from "./boardConfig.js";
 
 export const BOARD_SPACING = 0.56;
 export const BOARD_TILE_SIZE = 0.49;
+export const PAWN_COLLISION_RADIUS = BOARD_TILE_SIZE * 0.42;
+
+export const SCENE_QUALITY_PROFILES = Object.freeze({
+  low: Object.freeze({ pixelRatioCap: 1, antialias: false, shadows: false, shadowMapSize: 0, fireflyCount: 12 }),
+  balanced: Object.freeze({ pixelRatioCap: 1.5, antialias: true, shadows: true, shadowMapSize: 512, fireflyCount: 24 }),
+  high: Object.freeze({ pixelRatioCap: 2, antialias: true, shadows: true, shadowMapSize: 1024, fireflyCount: 36 })
+});
+
+export const BOARD_READABILITY_RULES = Object.freeze({
+  normal: Object.freeze({ color: 0xc7aa70, roughness: 0.88, emissive: 0x000000, emissiveIntensity: 0 }),
+  safe: Object.freeze({ color: 0x64b89a, roughness: 0.65, emissive: 0x164b35, emissiveIntensity: 0.6 }),
+  boost: Object.freeze({ color: 0xe9b63d, roughness: 0.5, emissive: 0x8a4c05, emissiveIntensity: 0.85 }),
+  swap: Object.freeze({ color: 0x9c7de5, roughness: 0.5, emissive: 0x39246d, emissiveIntensity: 0.9 })
+});
+
+export function getSceneQualityProfile(tier = "balanced") {
+  return SCENE_QUALITY_PROFILES[tier] ?? SCENE_QUALITY_PROFILES.balanced;
+}
+
+export function getPawnNavigationAnchors() {
+  const route = BOARD_CONFIG.path.map(tile => {
+    const position = boardToWorld(tile, 0.22);
+    return Object.freeze({ id: "route-" + tile.index, kind: "route", index: tile.index, ...position, radius: PAWN_COLLISION_RADIUS });
+  });
+  const homes = Object.entries(BOARD_CONFIG.homeStretches).flatMap(([playerId, points]) =>
+    points.map((point, index) => {
+      const position = boardToWorld(point, 0.22);
+      return Object.freeze({ id: "home-" + playerId + "-" + index, kind: "home", playerId, index, ...position, radius: PAWN_COLLISION_RADIUS });
+    })
+  );
+  return Object.freeze([...route, ...homes]);
+}
+
+export async function loadSceneAssetWithFallback(loadAsset, createFallback, onFallback = () => {}) {
+  if (typeof loadAsset !== "function" || typeof createFallback !== "function") {
+    throw new TypeError("Asset loader and fallback factory are required");
+  }
+  try {
+    return await loadAsset();
+  } catch (error) {
+    onFallback(error);
+    return createFallback(error);
+  }
+}
+
 export const PAWN_ASSET_MAP = Object.freeze({
   lion: Object.freeze({ file: "lion.glb", fallback: "lion" }),
   snake: Object.freeze({ file: "snake.glb", fallback: "snake" }),

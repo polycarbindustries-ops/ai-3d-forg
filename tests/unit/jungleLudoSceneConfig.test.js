@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BOARD_CONFIG } from "../../www/js/jungleLudo/boardConfig.js";
-import { boardToWorld, getPathWorldPosition, getPawnAsset, getHudState, PAWN_ASSET_MAP, getCameraFraming } from "../../www/js/jungleLudo/sceneConfig.js";
+import { boardToWorld, getPathWorldPosition, getPawnAsset, getHudState, PAWN_ASSET_MAP, getCameraFraming, getPawnNavigationAnchors, PAWN_COLLISION_RADIUS, getSceneQualityProfile, SCENE_QUALITY_PROFILES, BOARD_READABILITY_RULES, loadSceneAssetWithFallback } from "../../www/js/jungleLudo/sceneConfig.js";
 import { createGame } from "../../www/js/jungleLudo/gameEngine.js";
 
 test("board coordinates map to centered Three.js X/Z positions", () => {
@@ -55,4 +55,48 @@ test("camera framing keeps landscape baseline and modestly widens portrait view"
   assert.deepEqual(getCameraFraming(0.6), { fov: 47, distanceScale: 1.18 });
   assert.deepEqual(getCameraFraming(0), { fov: 42, distanceScale: 1 });
   assert.deepEqual(getCameraFraming(Number.NaN), { fov: 42, distanceScale: 1 });
+});
+
+
+test("pawn navigation anchors cover every route and home tile with stable collision bounds", () => {
+  const anchors = getPawnNavigationAnchors();
+  assert.equal(anchors.length, 52 + 24);
+  assert.equal(new Set(anchors.map(anchor => anchor.id)).size, anchors.length);
+  assert.equal(anchors.filter(anchor => anchor.kind === "route").length, 52);
+  assert.equal(anchors.filter(anchor => anchor.kind === "home").length, 24);
+  assert.ok(anchors.every(anchor => anchor.radius === PAWN_COLLISION_RADIUS && anchor.y === 0.22));
+  assert.equal(anchors[0].id, "route-0");
+  assert.ok(Math.abs(anchors[0].x + 3.64) < 1e-9);
+  assert.ok(Math.abs(anchors[0].z + 3.64) < 1e-9);
+});
+
+test("scene quality profiles are bounded, deterministic and fall back to balanced", () => {
+  assert.deepEqual(getSceneQualityProfile("low"), SCENE_QUALITY_PROFILES.low);
+  assert.deepEqual(getSceneQualityProfile("balanced"), SCENE_QUALITY_PROFILES.balanced);
+  assert.deepEqual(getSceneQualityProfile("high"), SCENE_QUALITY_PROFILES.high);
+  assert.deepEqual(getSceneQualityProfile("unknown"), SCENE_QUALITY_PROFILES.balanced);
+  assert.equal(SCENE_QUALITY_PROFILES.low.shadows, false);
+  assert.equal(SCENE_QUALITY_PROFILES.low.pixelRatioCap, 1);
+  assert.ok(SCENE_QUALITY_PROFILES.high.pixelRatioCap <= 2);
+  assert.ok(SCENE_QUALITY_PROFILES.low.fireflyCount < SCENE_QUALITY_PROFILES.balanced.fireflyCount);
+});
+
+test("board tile readability keeps normal, safe, boost and swap styles distinct", () => {
+  assert.deepEqual(Object.keys(BOARD_READABILITY_RULES), ["normal", "safe", "boost", "swap"]);
+  assert.equal(new Set(Object.values(BOARD_READABILITY_RULES).map(style => style.color)).size, 4);
+  assert.ok(BOARD_READABILITY_RULES.safe.emissiveIntensity > 0);
+  assert.ok(BOARD_READABILITY_RULES.boost.emissiveIntensity > 0);
+  assert.ok(BOARD_READABILITY_RULES.swap.emissiveIntensity > 0);
+  assert.ok(BOARD_READABILITY_RULES.normal.emissiveIntensity === 0);
+});
+
+test("scene asset loader returns loaded assets and deterministic fallback on failure", async () => {
+  const loaded = { scene: "loaded-scene" };
+  assert.equal(await loadSceneAssetWithFallback(async () => loaded, () => "fallback"), loaded);
+  const failure = new Error("asset missing");
+  let reported = null;
+  const fallback = await loadSceneAssetWithFallback(async () => { throw failure; }, () => "procedural-fallback", error => { reported = error; });
+  assert.equal(fallback, "procedural-fallback");
+  assert.equal(reported, failure);
+  await assert.rejects(loadSceneAssetWithFallback(null, () => "fallback"), /loader and fallback factory are required/);
 });

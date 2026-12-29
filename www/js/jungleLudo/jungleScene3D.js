@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
-import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming } from "./sceneConfig.js";
+import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
 import { createCleanupRegistry } from "./junglePerfUx.js";
 
@@ -57,17 +57,18 @@ function addRing(scene, point, color, radius = 0.24) {
   return ring;
 }
 
-export function createJungleScene(container, { onAssetFallback = () => {}, onPawnSelect = () => {} } = {}) {
+export function createJungleScene(container, { onAssetFallback = () => {}, onPawnSelect = () => {}, quality = "balanced" } = {}) {
   if (!container) throw new Error("Jungle scene container is required");
+  const qualityProfile = getSceneQualityProfile(quality);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1b3024);
   scene.fog = new THREE.FogExp2(0x38513a, 0.018);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   camera.position.set(9.5, 12.5, 10.5);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: qualityProfile.antialias, alpha: false, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityProfile.pixelRatioCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = qualityProfile.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -75,8 +76,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
 
   scene.add(new THREE.HemisphereLight(0x9bd7a1, 0x243322, 1.45));
   const sun = new THREE.DirectionalLight(0xffd28a, 2.6);
-  sun.position.set(-6, 13, 8); sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.position.set(-6, 13, 8); sun.castShadow = qualityProfile.shadows;
+  if (qualityProfile.shadows) sun.shadow.mapSize.set(qualityProfile.shadowMapSize, qualityProfile.shadowMapSize);
   sun.shadow.camera.left = -9; sun.shadow.camera.right = 9; sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0x7dbd9a, 0.65); fill.position.set(8, 5, -7); scene.add(fill);
@@ -90,12 +91,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   top.position.y = 0.02; top.receiveShadow = true; board.add(top);
 
   const tileGeometry = new THREE.BoxGeometry(BOARD_TILE_SIZE, 0.13, BOARD_TILE_SIZE);
-  const pathMaterials = {
-    normal: new THREE.MeshStandardMaterial({ color: 0xc7aa70, roughness: 0.88 }),
-    safe: new THREE.MeshStandardMaterial({ color: 0x64b89a, emissive: 0x164b35, emissiveIntensity: 0.6, roughness: 0.65 }),
-    boost: new THREE.MeshStandardMaterial({ color: 0xe9b63d, emissive: 0x8a4c05, emissiveIntensity: 0.85, roughness: 0.5 }),
-    swap: new THREE.MeshStandardMaterial({ color: 0x9c7de5, emissive: 0x39246d, emissiveIntensity: 0.9, roughness: 0.5 })
-  };
+  const pathMaterials = Object.fromEntries(Object.entries(BOARD_READABILITY_RULES).map(([kind, style]) => [kind, new THREE.MeshStandardMaterial(style)]));
   BOARD_CONFIG.path.forEach(point => {
     const globalIndex = point.index;
     const power = getPowerTile(globalIndex);
@@ -132,8 +128,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   }
 
   const fireflyGeometry = new THREE.BufferGeometry();
-  const fireflyPositions = new Float32Array(36 * 3);
-  for (let i = 0; i < 36; i += 1) {
+  const fireflyPositions = new Float32Array(qualityProfile.fireflyCount * 3);
+  for (let i = 0; i < qualityProfile.fireflyCount; i += 1) {
     fireflyPositions[i * 3] = (Math.random() - 0.5) * 7;
     fireflyPositions[i * 3 + 1] = 0.5 + Math.random() * 2.2;
     fireflyPositions[i * 3 + 2] = (Math.random() - 0.5) * 7;
@@ -152,13 +148,12 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   const fallbackKinds = new Set();
   const assetPromises = pawnKinds.map(async kind => {
     const url = assetUrl(kind);
-    try {
-      const gltf = await loader.loadAsync(url);
-      pawnTemplates.set(kind, gltf.scene);
-    } catch (error) {
-      fallbackKinds.add(kind); onAssetFallback(kind, error);
-      pawnTemplates.set(kind, makeFallback(getPawnAsset(kind).fallback));
-    }
+    const asset = await loadSceneAssetWithFallback(
+      () => loader.loadAsync(url),
+      error => makeFallback(getPawnAsset(kind).fallback),
+      error => { fallbackKinds.add(kind); onAssetFallback(kind, error); }
+    );
+    pawnTemplates.set(kind, asset?.scene ?? asset);
   });
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
   let selected = null; let disposed = false; let contextLost = false; let frame = 0; let resizeObserver = null;
@@ -346,7 +341,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     camera.fov = defaultFov;
     camera.position.set(9.5 * framing.distanceScale, 12.5 * framing.distanceScale, 10.5 * framing.distanceScale);
     camera.lookAt(0, 0, 0);
-    camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(width, height, false);
+    camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityProfile.pixelRatioCap)); renderer.setSize(width, height, false);
   }
   resize();
   resizeObserver = new ResizeObserver(resize); resizeObserver.observe(container);
