@@ -259,6 +259,7 @@ export function createSprintBot({
     state.activeStartedAt = typeof state.activeStartedAt === "string" ? state.activeStartedAt : null;
     state.extensionActivated = Boolean(state.extensionActivated);
     state.cycleCount = Math.max(0, Number(state.cycleCount) || 0);
+    if (state.status === "running" && !state.activeStartedAt) state.activeStartedAt = state.startedAt || iso(current);
     if (Array.isArray(saved?.pendingTasks)) queue = sanitizeQueue({ tasks: saved.pendingTasks });
     if (state.activeTask?.id) {
       const interrupted = sanitizeQueue({ tasks: [{ ...state.activeTask, attempts: Math.max(0, Number(state.activeTask.attempt || 1) - 1) }] })[0];
