@@ -2,11 +2,11 @@ import { BOARD_CONFIG } from "./boardConfig.js";
 
 export const GAME_STATE_SCHEMA_VERSION = 1;
 
-function assertGameState(state) {
+function assertOnlyKeys(value, allowed, label) {\n  if (Object.keys(value).some(key => !allowed.includes(key))) throw new TypeError(`${label} contains unsupported fields`);\n}\n\nfunction assertGameState(state) {
   if (!state || typeof state !== "object" || Array.isArray(state)) {
     throw new TypeError("Game state must be an object");
   }
-  if (!["playing", "won"].includes(state.status)) throw new TypeError("Game state status is invalid");
+  assertOnlyKeys(state, ["status", "turnIndex", "consecutiveSixes", "turnNumber", "rngState", "botPlayers", "players", "winner", "lastMove"], "Game state");\n  if (!["playing", "won"].includes(state.status)) throw new TypeError("Game state status is invalid");
   if (!Number.isInteger(state.turnIndex) || state.turnIndex < 0 || state.turnIndex >= BOARD_CONFIG.players.length) {
     throw new TypeError("Game state turnIndex is invalid");
   }
