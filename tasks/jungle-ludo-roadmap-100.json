@@ -117,7 +117,7 @@
       "title": "Add mobile-safe asset loading budget checks",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), add mobile-safe asset loading budget checks. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-009",
@@ -165,7 +165,7 @@
       "title": "Specify jungle floor and foliage asset budget",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), specify jungle floor and foliage asset budget. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-015",
