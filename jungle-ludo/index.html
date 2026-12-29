@@ -34,7 +34,7 @@
           <div class="online-action-grid"><button id="startOnlineMatch" class="online-primary hidden" type="button" disabled>Host: Start Match</button><button id="leaveOnlineRoom" class="online-secondary hidden" type="button">Leave Room</button></div>
         </section>
         <div class="last-action-pill" id="lastAction" aria-live="polite">Match ready</div>
-        <div class="turn-card" id="turnCard">
+        <div class="turn-card" id="turnCard" role="status" aria-live="polite" aria-atomic="true">
           <span class="eyebrow">CURRENT TURN</span>
           <strong id="turnPlayer">Amber</strong>
           <span id="turnHint">Roll the dice to begin</span>
@@ -42,7 +42,7 @@
         </div>
         <div class="dice-card">
           <div class="dice-face" id="diceFace">—</div>
-          <button id="rollDice" class="primary-button" type="button">Roll Dice</button>
+          <button id="rollDice" class="primary-button" type="button" aria-label="Roll dice" aria-keyshortcuts="Enter Space">Roll Dice</button>
           <p id="gameMessage" role="status" aria-live="polite">Tap Roll Dice to start your match.</p>
         </div>
         <section class="victory-overlay hidden" id="victoryOverlay" role="status" aria-live="polite"><span class="eyebrow">CROWN CAVE</span><h2 id="victoryTitle">Victory!</h2><p id="victoryMessage">The jungle crown has been claimed.</p><button id="rematchButton" class="primary-button" type="button">Rematch</button></section>
@@ -51,16 +51,20 @@
           <div id="pawnChoices" class="pawn-choices"></div>
         </div>
         <div class="quick-bar" role="group" aria-label="In-match quick controls">
-          <button id="muteButton" type="button" aria-pressed="false">SFX: On</button>
-          <button id="ambienceButton" type="button" aria-pressed="false">Ambience: Off</button>
+          <button id="muteAllButton" type="button" aria-pressed="false" aria-label="Mute or unmute all game audio">Mute All: Off</button>
+          <button id="muteButton" type="button" aria-pressed="false" aria-label="Mute or unmute sound effects">SFX: On</button>
+          <button id="ambienceButton" type="button" aria-pressed="false" aria-label="Toggle jungle ambience">Ambience: Off</button>
           <button id="resetViewButton" type="button">Reset View</button>
         </div>
         <div class="game-actions"><button id="resetButton" type="button">New Match</button></div>
-        <div class="legend">
-          <span><i class="safe-dot"></i> Safe zone</span>
-          <span><i class="boost-dot"></i> +3 steps</span>
-          <span><i class="swap-dot"></i> Swap</span>
-        </div>
+        <details class="legend-drawer">
+          <summary>Safe Tile &amp; Power Tile guide</summary>
+          <div class="legend">
+            <span><i class="safe-dot" aria-hidden="true"></i><strong>Shield Safe Tile:</strong> pawns are protected from capture.</span>
+            <span><i class="boost-dot" aria-hidden="true"></i><strong>+3 steps:</strong> move three extra spaces.</span>
+            <span><i class="swap-dot" aria-hidden="true"></i><strong>Swap:</strong> exchange positions with an eligible opponent pawn.</span>
+          </div>
+        </details>
         <p class="game-note">Local Pass &amp; Play, Jungle Bots, and real-time online rooms. Online play uses the authoritative Jungle server.</p>
       </aside>
     </section>
