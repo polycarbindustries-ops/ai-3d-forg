@@ -39,3 +39,10 @@ export function create3DResumeCoordinator({ windowTarget, documentTarget, capaci
     }
   };
 }
+
+export function nextQueueRetryDelayMs(jobs, now = Date.now()) {
+  const retryAt = (Array.isArray(jobs) ? jobs : [])
+    .filter(job => job && job.file && Number.isFinite(Number(job.nextAttemptAt)) && Number(job.nextAttemptAt) > now)
+    .reduce((earliest, job) => Math.min(earliest, Number(job.nextAttemptAt)), Infinity);
+  return Number.isFinite(retryAt) ? Math.max(0, retryAt - now) : null;
+}
