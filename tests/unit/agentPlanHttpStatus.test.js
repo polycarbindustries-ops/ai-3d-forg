@@ -44,3 +44,8 @@ test("agent plan does not wait for external research and labels it advisory-only
   assert.equal(plan.research.note.includes("asynchronously"), true);
   assert.ok(Date.now() - started < 1500, "plan should not wait for remote research");
 });
+
+test("HTTP status mapping handles undefined and empty result objects", () => {
+  assert.equal(getAgentPlanHttpStatus(undefined), 400);
+  assert.equal(getAgentPlanHttpStatus({}), 200);
+});
