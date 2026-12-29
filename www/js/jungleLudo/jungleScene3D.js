@@ -160,7 +160,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     }
   });
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
-  let selected = null; let disposed = false; let frame = 0; let resizeObserver = null;
+  let selected = null; let disposed = false; let contextLost = false; let frame = 0; let resizeObserver = null;\n  let frameCount = 0;\n  const transientTimers = new Set();\n  const transientDust = new Set();
   const defaultFov = camera.fov;
   let cameraPulseUntil = 0;
   let cameraPulseStrength = 0;
@@ -316,7 +316,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const pawn = hits.map(hit => { let object = hit.object; while (object && !object.userData.tokenId) object = object.parent; return object; }).find(Boolean);
     if (pawn) { selected = pawn.userData.tokenId; onPawnSelect(selected, pawn.userData.playerId); }
   }
-  renderer.domElement.addEventListener("pointerdown", onPointer);
+  renderer.domElement.addEventListener("pointerdown", onPointer);\n  function onContextLost(event) {\n    event.preventDefault();\n    if (disposed) return;\n    contextLost = true;\n    cancelAnimationFrame(frame);\n  }\n  function onContextRestored() {\n    if (disposed) return;\n    contextLost = false;\n    renderer.resetState();\n    resize();\n    frame = requestAnimationFrame(animate);\n  }\n  renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);\n  renderer.domElement.addEventListener("webglcontextrestored", onContextRestored, false);
 
   function resize() {
     const width = Math.max(1, container.clientWidth); const height = Math.max(1, container.clientHeight);
@@ -363,7 +363,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
         if (selected !== tokenId) pawn.scale.setScalar(0.34);
       }
     });
-    if (victoryParticles && victoryParticlePositions) {
+    if (victoryParticles && victoryParticlePositions && rawDelta <= 0.04 && frameCount % 2 === 0) {
       const age = (performance.now() - victoryStartedAt) / 1000;
       for (let i = 0; i < victoryParticleVelocities.length; i += 1) {
         const velocity = victoryParticleVelocities[i];
@@ -384,7 +384,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
         victoryParticleVelocities = [];
       }
     }
-    renderer.render(scene, camera);
+    if (!contextLost && !disposed) renderer.render(scene, camera);
   }
   animate();
 
@@ -417,7 +417,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     selectPawn(tokenId) { selected = tokenId; },
     dispose() {
       if (disposed) return; disposed = true; cancelAnimationFrame(frame); resizeObserver?.disconnect();
-      renderer.domElement.removeEventListener("pointerdown", onPointer);
+      renderer.domElement.removeEventListener("pointerdown", onPointer);\n      renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);\n      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored, false);\n      for (const timer of transientTimers) clearTimeout(timer); transientTimers.clear();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
         if (object.material) for (const material of (Array.isArray(object.material) ? object.material : [object.material])) material.dispose();
