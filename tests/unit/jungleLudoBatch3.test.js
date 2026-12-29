@@ -29,12 +29,17 @@ test("room lifecycle, four seats and turn validation", () => {
   assert.throws(() => rooms.getRoom(created.code), /Room not found/);
 });
 test("disconnect marks a seat for bot takeover", () => {
-  const rooms = new JungleLudoRooms({ codeFactory: () => "BOT42", now: () => 10, dice: () => 6 });
+  let faces = [6, 1];
+  const rooms = new JungleLudoRooms({ codeFactory: () => "BOT42", now: () => 10, dice: () => faces.shift() ?? 1 });
   const room = rooms.createRoom({ seed: 3 });
   const jade = rooms.joinRoom(room.code, { displayName: "Jade" });
   rooms.joinRoom(room.code, { displayName: "Azure" });
   rooms.joinRoom(room.code, { displayName: "Crimson" });
   rooms.startMatch(room.code, room.sessionToken);
+  const firstRoll = rooms.rollDice(room.code, room.sessionToken);
+  rooms.submitTurn(room.code, room.sessionToken, firstRoll.legalMoves[0]);
+  rooms.rollDice(room.code, room.sessionToken);
+  rooms.submitTurn(room.code, room.sessionToken);
   const updated = rooms.disconnectPlayer(room.code, jade.sessionToken);
   assert.equal(updated.players.jade.connected, false);
   assert.equal(updated.players.jade.isBot, true);
