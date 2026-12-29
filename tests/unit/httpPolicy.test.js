@@ -15,7 +15,7 @@ test("every AI and advisory POST route is protected", () => {
 test("live public research requires owner authentication", () => {
   assert.equal(isProtectedRoute("POST", "/api/research/live"), true);
   assert.equal(isProtectedRoute("POST", "/api/sprint/bot"), true);
-  assert.equal(isProtectedRoute("POST", "/api/sprint/bot/recovery"), false);
+  assert.equal(isProtectedRoute("POST", "/api/sprint/bot/recovery"), true);
   assert.equal(isProtectedRoute("GET", "/api/sprint/bot"), true);
   assert.equal(isProtectedRoute("GET", "/api/sprint/relay"), false);
 });
