@@ -38,3 +38,17 @@ test("advisory history is bounded and does not auto-apply suggestions", () => {
   assert.equal(item.decision, "advisory-only");
   assert.ok(getAdvisories({}, 1).length >= 1);
 });
+
+test("external advisory validation rejects malformed objects and overlong content", () => {
+  for (const value of [null, undefined, "text", 42, []]) {
+    assert.equal(normalizeExternalAdvisory(value).ok, false);
+  }
+  for (const input of [
+    {},
+    { message: "   " },
+    { message: "valid message", suggestion: "x".repeat(501) },
+    { message: "x".repeat(501) }
+  ]) {
+    assert.equal(normalizeExternalAdvisory(input).ok, false);
+  }
+});
