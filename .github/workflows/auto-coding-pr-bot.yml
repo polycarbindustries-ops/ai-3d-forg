@@ -32,6 +32,12 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Detect existing auto-code branches to prevent duplicate task PRs
+        run: |
+          set -euo pipefail
+          ids="$(git ls-remote --heads origin 'refs/heads/auto-code/*' | awk -F/ '{print $NF}' | paste -sd, -)"
+          echo "EXISTING_AUTO_CODE_TASK_IDS=$ids" >> "$GITHUB_ENV"
+
       - name: Generate one bounded proposal (fails closed without verified free-tier config)
         id: bot
         env:

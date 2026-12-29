@@ -3,6 +3,7 @@ import path from "node:path";
 import process from "node:process";
 
 const QUEUE_PATH = "tasks/auto-coding-queue.json";
+const ROADMAP_PATH = "tasks/jungle-ludo-roadmap-100.json";
 const MAX_TARGET_BYTES = 24 * 1024;
 const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct";
 
@@ -30,8 +31,41 @@ export function parseQueue(raw) {
   return queue;
 }
 
-export function selectNextPendingTask(queue) {
-  return parseQueue(queue).tasks.find(task => task.status === "pending") ?? null;
+const SAFE_ROADMAP_TASKS = Object.freeze({
+  "jl-008": {
+    id: "jungle-ludo-mobile-asset-budget-tests",
+    title: "Add mobile-safe size and integrity budgets for local Jungle Ludo GLBs",
+    targetFile: "tests/unit/jungleLudoPawns.test.js",
+    instructions: "Add deterministic read-only tests for all nine local Jungle Ludo GLB files. Verify each file exists, has a valid GLB 2.0 header and declared length, each is below 1 MiB, and the combined asset payload is below 1 MiB. Preserve existing tests. Do not edit production modules or binary assets."
+  },
+  "jl-014": {
+    id: "jungle-ludo-prop-asset-budget-tests",
+    title: "Add budget checks for Jungle Ludo environment prop GLBs",
+    targetFile: "tests/unit/jungleLudoPawns.test.js",
+    instructions: "Add deterministic read-only tests for jungle_tree.glb, wooden_dice.glb, and pedestal.glb. Verify each local file exists, has GLB 2.0 magic/version/length metadata, and remains below 256 KiB. Preserve existing tests and do not edit production modules or binary assets."
+  }
+});
+
+export function selectNextPendingTask(queue, excludedTaskIds = []) {
+  const excluded = new Set(excludedTaskIds);
+  return parseQueue(queue).tasks.find(task => task.status === "pending" && !excluded.has(task.id)) ?? null;
+}
+
+export function replenishQueueFromRoadmap(queue, roadmap) {
+  const parsedQueue = parseQueue(queue);
+  const document = typeof roadmap === "string" ? JSON.parse(roadmap) : structuredClone(roadmap);
+  if (!document || document.version !== 1 || !Array.isArray(document.tasks)) {
+    throw new Error("Invalid Jungle Ludo roadmap schema.");
+  }
+  const alreadyQueued = new Set(parsedQueue.tasks.map(task => task.roadmapTaskId).filter(Boolean));
+  for (const roadmapTask of document.tasks) {
+    const template = SAFE_ROADMAP_TASKS[roadmapTask?.id];
+    if (!template || roadmapTask.status !== "pending" || alreadyQueued.has(roadmapTask.id)) continue;
+    const task = { ...template, roadmapTaskId: roadmapTask.id, status: "pending" };
+    parsedQueue.tasks.push(task);
+    return { queue: parsedQueue, task };
+  }
+  return { queue: parsedQueue, task: null };
 }
 
 export function resolveAllowedTarget(targetFile, root = process.cwd()) {
@@ -120,17 +154,30 @@ export async function runAutoCodingBot({
   log = console.log
 } = {}) {
   const queueFile = path.resolve(root, QUEUE_PATH);
-  const queue = parseQueue(await readFile(queueFile, "utf8"));
-  const task = selectNextPendingTask(queue);
-  if (!task) {
-    log("AUTO-CODING: no pending task; nothing to do.");
-    return { skipped: true, reason: "no-pending-task" };
+  let queue = parseQueue(await readFile(queueFile, "utf8"));
+  const existingTaskIds = String(env.EXISTING_AUTO_CODE_TASK_IDS || "").split(",").map(value => value.trim()).filter(Boolean);
+  let task = selectNextPendingTask(queue, existingTaskIds);
+  if (!task && existingTaskIds.length) {
+    log("AUTO-CODING: pending task branches already exist; waiting for their PRs instead of opening duplicates.");
+    return { skipped: true, reason: "existing-task-branches" };
   }
 
   const config = getCloudflareConfig(env);
   if (!config.ok) {
     log(`AUTO-CODING: skipped safely; free-tier LLM configuration unavailable (${config.reason})`);
     return { skipped: true, reason: "llm-not-configured" };
+  }
+
+  if (!task) {
+    const roadmapFile = path.resolve(root, ROADMAP_PATH);
+    const roadmap = JSON.parse(await readFile(roadmapFile, "utf8"));
+    const replenished = replenishQueueFromRoadmap(queue, roadmap);
+    queue = replenished.queue;
+    task = replenished.task;
+    if (!task) {
+      log("AUTO-CODING: no pending queue task or approved safe roadmap task; nothing to do.");
+      return { skipped: true, reason: "no-pending-task" };
+    }
   }
 
   const target = resolveAllowedTarget(task.targetFile, root);
