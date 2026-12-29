@@ -6,7 +6,7 @@ test("manual recovery workflow sends owner auth, logs exact Render replies and v
   const workflow = await readFile(new URL("../../.github/workflows/titan-3d-auto-runner.yml", import.meta.url), "utf8");
   assert.match(workflow, /restart:\s*\n\s+description:/);
   assert.match(workflow, /TITAN_ACCESS_CODE:\s*\$\{\{ secrets\.TITAN_ACCESS_CODE \}\}/);
-  assert.match(workflow, /Authorization:\s*"Bearer "\s*\+\s*accessCode/);
+  assert.match(workflow, /"Authorization":\s*"Bearer "\s*\+\s*accessCode/);
   assert.match(workflow, /request\("POST", "\/api\/sprint\/bot\/recovery"/);
   assert.match(workflow, /request\("POST", "\/api\/sprint\/bot", \{ action: "start" \}\)/);
   assert.match(workflow, /request\("GET", "\/api\/sprint\/bot"\)/);
