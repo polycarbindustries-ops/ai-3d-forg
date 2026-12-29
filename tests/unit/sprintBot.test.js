@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard } from "../../server/sprintBot.js";
+import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard, sprintExtensionGuard } from "../../server/sprintBot.js";
 
 async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title: "Test one" }], now = 1_800_000_000_000, env = { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }, runner = async () => ({ summary: "ok" }), checkpointUrl = null, fetchImpl = async () => ({ ok: false, status: 404 }) } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-"));
@@ -30,14 +30,16 @@ test("starts with exact state fields and runs the first deterministic task", asy
   assert.equal(after.completedTasks[0].result, "passed");
 });
 
-test("enforces the strict 12-hour wall-clock cap", async t => {
+test("activates the guarded four-hour extension when work remains at the 12-hour cap", async t => {
   const f = await fixture(t);
   await f.bot.start();
   f.advance(12 * 60 * 60 * 1000);
   const state = await f.bot.nextStep();
-  assert.equal(state.status, "completed");
+  assert.equal(state.status, "running");
+  assert.equal(state.extensionActivated, true);
+  assert.equal(state.durationMinutes, 960);
   assert.equal(state.elapsedMinutes, 720);
-  assert.ok(state.endedAt);
+  assert.equal(state.activeMinutesLabel, "720 / 960 min");
 });
 
 test("pause and resume preserve the original start timestamp", async t => {
@@ -69,11 +71,21 @@ test("refuses auto-start when zero spend or owner access code is missing", async
   assert.equal((await f.bot.status()).status, "stopped");
 });
 
+test("four-hour extension requires pending work, zero-spend, owner access and no Emergency Stop", () => {
+  assert.equal(sprintExtensionGuard({ pendingTasks: 1, zeroSpendConfirmed: true, emergencyStop: false, ownerCodeReady: true }), true);
+  assert.equal(sprintExtensionGuard({ pendingTasks: 0, zeroSpendConfirmed: true, emergencyStop: false, ownerCodeReady: true }), false);
+  assert.equal(sprintExtensionGuard({ pendingTasks: 2, zeroSpendConfirmed: false, emergencyStop: false, ownerCodeReady: true }), false);
+  assert.equal(sprintExtensionGuard({ pendingTasks: 2, zeroSpendConfirmed: true, emergencyStop: true, ownerCodeReady: true }), false);
+  assert.equal(sprintExtensionGuard({ pendingTasks: 2, zeroSpendConfirmed: true, emergencyStop: false, ownerCodeReady: false }), false);
+});
+
 test("owner access guard fails closed when code or gate is absent", () => {
   assert.equal(sprintAccessGuard({ headers: {} }, {}, null).code, "ACCESS_CODE_NOT_CONFIGURED");
   assert.equal(sprintAccessGuard({ headers: {} }, { TITAN_ACCESS_CODE: "x".repeat(20) }, null).code, "ACCESS_GUARD_UNAVAILABLE");
   const gate = { authenticate: () => ({ ok: false, status: 401, code: "UNAUTHORIZED" }) };
   assert.equal(sprintAccessGuard({ headers: {} }, { TITAN_ACCESS_CODE: "x".repeat(20) }, gate).status, 401);
+  const validGate = { authenticate: () => ({ ok: true }) };
+  assert.deepEqual(sprintAccessGuard({ headers: { authorization: "Bearer valid" } }, { TITAN_ACCESS_CODE: "x".repeat(20) }, validGate), { ok: true });
 });
 
 test("rejects unknown task types and persists state atomically", async t => {
@@ -229,18 +241,31 @@ test("restored running sprint pauses when owner access code is unavailable", asy
   await assert.rejects(() => bot.resume(), error => error.code === "ACCESS_CODE_NOT_CONFIGURED");
 });
 
-test("recovered pending tasks start a fresh 12-hour window after the old cap expires", async t => {
+test("automatically extends once by four hours only when guarded pending work remains", async t => {
+  const f = await fixture(t, { tasks: [{ id: "extend-me", type: "test-suite" }] });
+  await f.bot.start();
+  await f.bot.nextStep();
+  f.advance(12 * 60 * 60 * 1000);
+  const extended = await f.bot.nextStep();
+  assert.equal(extended.extensionActivated, true);
+  assert.equal(extended.durationMinutes, 960);
+  assert.equal(extended.statusBadge, "EXTENDED");
+});
+
+test("recovered pending tasks retain history and enter guarded extension after the old cap", async t => {
   const f = await fixture(t, {
     tasks: [{ id: "test-one", type: "test-suite" }],
     env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }
   });
   await f.bot.start();
-  await f.bot.pause();
   f.advance(12 * 60 * 60 * 1000 + 1000);
+  await f.bot.pause();
   const before = await f.bot.status();
   assert.equal(before.status, "paused");
   const started = await f.bot.resume();
   assert.equal(started.status, "running");
-  assert.equal(started.startedAt, new Date(1_800_000_000_000 + 12 * 60 * 60 * 1000 + 1000).toISOString());
+  assert.equal(started.startedAt, new Date(1_800_000_000_000).toISOString());
+  assert.equal(started.extensionActivated, true);
+  assert.equal(started.durationMinutes, 960);
   assert.equal(started.nextTask.id, "test-one");
 });

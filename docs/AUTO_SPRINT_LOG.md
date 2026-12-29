@@ -84,3 +84,12 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - The Render process checks the latest public raw checkpoint at boot and restores it only when its validated `updatedAt` is newer than local state. Remote task types are allowlisted; status values, timestamps, completion history and active/pending tasks are bounded and sanitized before use.
 - This is a **best-effort 20-minute cloud checkpoint**, not synchronous database durability: changes made after the last successful scheduled sync can be lost on an immediate Render replacement. The checkpoint JSON file contains operational sprint metadata only; the dedicated branch is based on the public main branch and therefore also inherits the repository source tree. Never place owner codes, tokens, uploaded user files or secrets in the checkpoint.
 - No new secrets, paid services, provider calls, Jungle Ludo repository writes, or owner access-code changes. The checkpoint endpoint is public because the dedicated checkpoint branch is public; its payload is limited to operational task state. PR CI and live Render boot restoration must pass before calling this milestone verified.
+
+
+## Secure recovery and cumulative sprint accounting — Phase 1 update
+
+- Recovery endpoint is owner-authenticated using the same fail-closed gate as other Sprint Bot controls. Missing or invalid owner credentials are rejected; the recovery workflow sends the owner secret from GitHub Actions repository secrets and never prints the secret.
+- Sprint Bot now reports cumulative active minutes, a dynamic `X / 720 min` or `X / 960 min` label, cycle count, completed task count and an explicit status badge. Paused time is excluded from active-minute accounting.
+- One guarded +4h extension may activate only at the 12h cap when tasks remain pending, zero-spend is confirmed, Emergency Stop is clear and the owner access code is configured. The extended cap is 16h total; no provider/GPU work is enabled.
+- Video-to-3D remains a single-best-frame bridge, not multi-view reconstruction. Local fallback remains a PBR-hardened 2.5D relief, not full 3D reconstruction.
+- Tier 2 provider calls remain disabled unless free quota and credentials are independently verified. Tier 3 neural generation is not claimed as validated in this Phase 1 change.

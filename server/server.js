@@ -19,7 +19,7 @@ import { createIdempotencyRegistry } from "./security/idempotency.js";
 import { buildAgentMeshSnapshot } from "./agent/agentRouter.js";
 import { runLiveResearch } from "./research/liveResearch.js";
 import { getSprintRelayStatus, recordSprintRelayHeartbeat, startSprintRelayWatchdog } from "./sprintRelay.js";
-import { createSprintBot } from "./sprintBot.js";
+import { createSprintBot, sprintAccessGuard } from "./sprintBot.js";
 
 const PORT = process.env.PORT || 3000;
 
@@ -530,9 +530,10 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { success: true, stopped: gate.isStopped() });
   }
 
-  // Public, narrowly scoped recovery endpoint: it can only requeue allowlisted blocked tasks.
-  // It never starts the bot; zero-spend and Emergency Stop checks remain enforced by sprintBot.
+  // Owner-authenticated recovery endpoint. Fail closed if owner credentials or gate are unavailable.
   if (req.method === "POST" && url.pathname === "/api/sprint/bot/recovery") {
+    const access = sprintAccessGuard(req, process.env, gate);
+    if (!access.ok) return send(res, access.status, { success: false, code: access.code, error: access.error });
     try {
       const body = await readBody(req, 4096);
       const botStatus = await sprintBot.requeueBlockedTasks(body?.taskIds);

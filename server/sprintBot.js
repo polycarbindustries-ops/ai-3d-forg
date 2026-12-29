@@ -6,6 +6,12 @@ import { execFile } from "node:child_process";
 const execFileAsync = promisify(execFile);
 const HOUR_MS = 60 * 60 * 1000;
 const SPRINT_MS = 12 * HOUR_MS;
+const EXTENSION_MS = 4 * HOUR_MS;
+const MAX_SPRINT_MS = SPRINT_MS + EXTENSION_MS;
+
+export function sprintExtensionGuard({ pendingTasks = 0, zeroSpendConfirmed = false, emergencyStop = false, ownerCodeReady = false } = {}) {
+  return Number(pendingTasks) > 0 && zeroSpendConfirmed === true && emergencyStop === false && ownerCodeReady === true;
+}
 const RETRY_BASE_MS = 30_000;
 const RETRY_MAX_MS = 15 * 60_000;
 const TASK_COMMANDS = Object.freeze({
@@ -119,13 +125,22 @@ export function createSprintBot({
   let persistChain = Promise.resolve();
   const ownerCodeReady = () => typeof env.TITAN_ACCESS_CODE === "string" && env.TITAN_ACCESS_CODE.trim().length >= 16;
   const persist = () => { state.pendingTasks = clone(queue); state.updatedAt = iso(now()); const snapshot = clone(state); persistChain = persistChain.then(() => atomicWrite(statePath, snapshot)); return persistChain; };
-  const elapsed = () => state?.startedAt ? Math.min(SPRINT_MS, Math.max(0, now() - Date.parse(state.startedAt))) : 0;
+  const elapsed = () => {
+    const accumulated = Math.max(0, Number(state?.accumulatedActiveMs) || 0);
+    const live = state?.status === "running" && Number.isFinite(Date.parse(state?.activeStartedAt || "")) ? Math.max(0, now() - Date.parse(state.activeStartedAt)) : 0;
+    return Math.min(state?.extensionActivated ? MAX_SPRINT_MS : SPRINT_MS, accumulated + live);
+  };
   const view = () => ({
     success: true,
     status: state?.status || "stopped",
     startedAt: state?.startedAt || null,
     elapsedMinutes: Math.floor(elapsed() / 60_000),
-    durationMinutes: 720,
+    activeMinutesLabel: `${Math.floor(elapsed() / 60_000)} / ${state?.extensionActivated ? 960 : 720} min`,
+    durationMinutes: state?.extensionActivated ? 960 : 720,
+    cycleCount: Number(state?.cycleCount) || 0,
+    completedTaskCount: (state?.completedTasks || []).length,
+    statusBadge: state?.extensionActivated ? "EXTENDED" : state?.status === "running" ? "ACTIVE" : state?.status === "paused" ? "PAUSED" : state?.status === "completed" ? "BLOCKED" : "PAUSED",
+    extensionActivated: Boolean(state?.extensionActivated),
     completedTasks: clone(state?.completedTasks || []),
     activeTask: state?.activeTask ? clone(state.activeTask) : null,
     nextTask: state?.nextTask ? clone(state.nextTask) : null,
@@ -144,7 +159,13 @@ export function createSprintBot({
   };
   const refreshNext = () => { state.nextTask = queue.length ? clone(queue[0]) : null; };
   const finishIfExpired = async () => {
-    if (elapsed() < SPRINT_MS) return false;
+    if (elapsed() < (state.extensionActivated ? MAX_SPRINT_MS : SPRINT_MS)) return false;
+    if (!state.extensionActivated && sprintExtensionGuard({ pendingTasks: queue.length, zeroSpendConfirmed: env.TITAN_ZERO_SPEND_CONFIRMED === "true", emergencyStop: !canStart(), ownerCodeReady: ownerCodeReady() })) {
+      state.extensionActivated = true;
+      refreshNext();
+      await persist();
+      return false;
+    }
     state.status = "completed";
     state.endedAt = iso(now());
     state.activeTask = null;
@@ -177,6 +198,7 @@ export function createSprintBot({
       return view();
     }
     const [task] = queue.splice(dueIndex, 1);
+    state.cycleCount = (Number(state.cycleCount) || 0) + 1;
     busy = true;
     state.activeTask = { id: task.id, type: task.type, title: task.title, startedAt: iso(now()), attempt: task.attempts + 1 };
     refreshNext();
@@ -229,10 +251,15 @@ export function createSprintBot({
     }
     const current = now();
     state = saved && saved.version === 1 ? saved : {
-      version: 1, status: "stopped", startedAt: null, completedTasks: [],
+      version: 1, status: "stopped", startedAt: null, accumulatedActiveMs: 0, activeStartedAt: null, extensionActivated: false, cycleCount: 0, completedTasks: [],
       activeTask: null, nextTask: null, pausedAt: null, endedAt: null, lastError: null
     };
     if (!Array.isArray(state.completedTasks)) state.completedTasks = [];
+    state.accumulatedActiveMs = Math.max(0, Number(state.accumulatedActiveMs) || 0);
+    state.activeStartedAt = typeof state.activeStartedAt === "string" ? state.activeStartedAt : null;
+    state.extensionActivated = Boolean(state.extensionActivated);
+    state.cycleCount = Math.max(0, Number(state.cycleCount) || 0);
+    if (state.status === "running" && !state.activeStartedAt) state.activeStartedAt = state.startedAt || iso(current);
     if (Array.isArray(saved?.pendingTasks)) queue = sanitizeQueue({ tasks: saved.pendingTasks });
     if (state.activeTask?.id) {
       const interrupted = sanitizeQueue({ tasks: [{ ...state.activeTask, attempts: Math.max(0, Number(state.activeTask.attempt || 1) - 1) }] })[0];
@@ -269,11 +296,12 @@ export function createSprintBot({
     if (state.status === "completed" && queue.length === 0) throw Object.assign(new Error("The 12-hour sprint has already reached its time cap and has no pending recovery tasks."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
     // A guarded recovery after the old 12-hour window starts a fresh clock;
     // completed-task history is retained and pending tasks are not discarded.
-    if (state.startedAt && elapsed() >= SPRINT_MS) {
-      if (queue.length === 0) throw Object.assign(new Error("The 12-hour sprint time cap was reached and the queue is empty."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
-      state.startedAt = iso(now());
+    if (elapsed() >= (state.extensionActivated ? MAX_SPRINT_MS : SPRINT_MS)) {
+      if (queue.length === 0 || !sprintExtensionGuard({ pendingTasks: queue.length, zeroSpendConfirmed: env.TITAN_ZERO_SPEND_CONFIRMED === "true", emergencyStop: !canStart(), ownerCodeReady: ownerCodeReady() })) throw Object.assign(new Error("The guarded sprint time cap has been reached."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
+      state.extensionActivated = true;
     }
     if (!state.startedAt) state.startedAt = iso(now());
+    state.activeStartedAt = iso(now());
     state.status = "running"; state.pausedAt = null; state.endedAt = null; refreshNext();
     await persist();
     scheduleNext(0);
@@ -282,6 +310,8 @@ export function createSprintBot({
   async function pause() {
     if (!initialized) await init();
     if (state.status === "running") {
+      state.accumulatedActiveMs = Math.max(0, Number(state.accumulatedActiveMs) || 0) + Math.max(0, now() - (Date.parse(state.activeStartedAt || "") || now()));
+      state.activeStartedAt = null;
       state.status = "paused"; state.pausedAt = iso(now());
       if (timer) cancelSchedule(timer); timer = null;
       await persist();

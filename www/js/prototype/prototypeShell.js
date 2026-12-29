@@ -30,7 +30,7 @@ if(main){
   const sprintPanel=document.createElement("section");
   sprintPanel.id="titanSprintBot";
   sprintPanel.className="titan-sprint-bot";
-  sprintPanel.innerHTML='<div class="titan-sprint-head"><div><span class="titan-dashboard-kicker">AUTONOMOUS LOCAL WORKER</span><h3>12h Sprint Bot</h3><p id="titanSprintStatus" role="status" aria-live="polite">Checking secure sprint status…</p></div><span id="titanSprintBadge" class="titan-sprint-badge">720 min</span></div><div class="titan-sprint-progress"><div id="titanSprintProgressFill"></div></div><p id="titanSprintElapsed" class="titan-demo-note">0 min / 720 min</p><div class="titan-sprint-current"><strong>Current task</strong><p id="titanSprintCurrent">No active task</p><strong>Next task</strong><p id="titanSprintNext">Waiting for queue</p></div><div class="titan-sprint-controls"><button type="button" id="titanSprintStart" class="primary-action-btn">Start 12h Sprint</button><button type="button" id="titanSprintPause" class="pill-btn">Pause</button><button type="button" id="titanSprintNextBtn" class="pill-btn">Next Task</button></div><details class="titan-sprint-log"><summary>Completed task log (<span id="titanSprintCompletedCount">0</span>)</summary><ol id="titanSprintCompleted"></ol></details><p id="titanSprintCloud" class="titan-demo-note">Cloud runner handoff: waiting for GitHub Actions.</p><p class="titan-demo-note">Zero-spend local workers only · no provider calls · server owner authentication required.</p></section>';
+  sprintPanel.innerHTML='<div class="titan-sprint-head"><div><span class="titan-dashboard-kicker">AUTONOMOUS LOCAL WORKER</span><h3>12h Sprint Bot</h3><p id="titanSprintStatus" role="status" aria-live="polite">Checking secure sprint status…</p></div><span id="titanSprintBadge" class="titan-sprint-badge">PAUSED</span></div><div class="titan-sprint-progress"><div id="titanSprintProgressFill"></div></div><p id="titanSprintElapsed" class="titan-demo-note">0 / 720 min · Cycles: 0 · Completed: 0</p><div class="titan-sprint-current"><strong>Current task</strong><p id="titanSprintCurrent">No active task</p><strong>Next task</strong><p id="titanSprintNext">Waiting for queue</p></div><div class="titan-sprint-controls"><button type="button" id="titanSprintStart" class="primary-action-btn">Start 12h Sprint</button><button type="button" id="titanSprintPause" class="pill-btn">Pause</button><button type="button" id="titanSprintNextBtn" class="pill-btn">Next Task</button></div><details class="titan-sprint-log"><summary>Completed task log (<span id="titanSprintCompletedCount">0</span>)</summary><ol id="titanSprintCompleted"></ol></details><p id="titanSprintCloud" class="titan-demo-note">Cloud runner handoff: waiting for GitHub Actions.</p><p class="titan-demo-note">Zero-spend local workers only · no provider calls · server owner authentication required.</p></section>';
   chat.querySelector(".titan-chat-layout").before(sprintPanel);
   const accessInput=accessForm.querySelector("#titanAccessCode");
   accessInput.value=getAccessCode();
@@ -65,14 +65,15 @@ if(main){
   let sprintRefreshBusy=false;
   function renderSprintBot(data){
     const root=document.getElementById("titanSprintBot");if(!root||!data)return;
-    const elapsed=Math.max(0,Math.min(720,Number(data.elapsedMinutes)||0));
+    const duration=Math.max(720,Math.min(960,Number(data.durationMinutes)||720));
+    const elapsed=Math.max(0,Math.min(duration,Number(data.elapsedMinutes)||0));
     const completed=Array.isArray(data.completedTasks)?data.completedTasks:[];
     document.getElementById("titanSprintStatus").textContent="Status: "+String(data.status||"unknown")+" · "+(data.workerMode||"worker unavailable");
     if(data.status==="completed"){try{localStorage.removeItem(sprintIntentKey);}catch{}}
     if(data.status==="completed"){try{localStorage.removeItem(sprintIntentKey);}catch{}}
-    document.getElementById("titanSprintBadge").textContent=String(data.status||"unknown").toUpperCase();
-    document.getElementById("titanSprintProgressFill").style.width=(elapsed/720*100)+"%";
-    document.getElementById("titanSprintElapsed").textContent=elapsed+" min / 720 min · Started: "+(data.startedAt||"not started");
+    document.getElementById("titanSprintBadge").textContent=String(data.statusBadge|| (data.status==="running"?"ACTIVE":data.status==="paused"?"PAUSED":"BLOCKED")).toUpperCase();
+    document.getElementById("titanSprintProgressFill").style.width=(elapsed/duration*100)+"%";
+    document.getElementById("titanSprintElapsed").textContent=(data.activeMinutesLabel||elapsed+" / "+duration+" min")+" · Cycles: "+(Number(data.cycleCount)||0)+" · Completed: "+(Number(data.completedTaskCount)||completed.length)+" · Started: "+(data.startedAt||"not started");
     document.getElementById("titanSprintCurrent").textContent=data.activeTask?data.activeTask.title+" · attempt "+data.activeTask.attempt:"No active task";
     document.getElementById("titanSprintNext").textContent=data.nextTask?data.nextTask.title+" ("+data.nextTask.id+")":"Queue empty / waiting for next cycle";
     document.getElementById("titanSprintCompletedCount").textContent=String(completed.length);

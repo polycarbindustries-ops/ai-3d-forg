@@ -6,6 +6,7 @@ import { createViewerFallback } from "./viewer/viewerFallback.js";
 import { createProceduralGlb } from "./procedural/textTo3d.js";
 import { createJunglePawnGlb } from "./procedural/jungleLudoPawns.js";
 import { createImageReliefGlb } from "./procedural/imageReliefGlb.js";
+import { validateVideoFrameDimensions, getVideoFrameSampleTimes } from "./procedural/videoFrameValidation.js";
 import {putAsset,listAssets,getAsset,enqueue3DJob,listQueued3DJobs,updateQueued3DJob,removeQueued3DJob} from "./localFirstStore.js";
 import {create3DResumeCoordinator,queueRetryDelayMs as scheduledRetryDelayMs,nextQueueRetryDelayMs} from "./offline3DResume.js";
 
@@ -426,7 +427,7 @@ generateBtn?.addEventListener("click", async () => {
       error?.code === "ACCESS_CODE_NOT_CONFIGURED" ||
       /owner access code is not configured/i.test(error?.message || "");
     const ownerAuthFailure = needsOwnerSetup || /access code is missing or incorrect|access_code_(?:missing|invalid|not_configured)/i.test(String(error?.message||"")+" "+String(error?.code||""));
-    const localTextFallbackAllowed = !ownerAuthFailure && /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(String(error?.message||"")+" "+String(error?.code||""));
+    const localTextFallbackAllowed = !ownerAuthFailure && /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|rate.?limit|too many requests|429|HTTP 5\\d\\d|HTTP 400|temporarily unavailable|timed? ?out|provider.*(unavailable|malformed|invalid)|generation.*locked|malformed|invalid (?:json|blueprint|response)|incomplete (?:blueprint|response)|schema validation|failed to parse|networkerror|failed to fetch/i.test(String(error?.message||"")+" "+String(error?.code||""));
     if(localTextFallbackAllowed){
       try{
         if(genProgressText)genProgressText.textContent="Cloud generation unavailable; building local procedural template (no API call)…";
@@ -766,21 +767,25 @@ async function extractBestVideoFrame(file){
   try{
     await waitForMedia(video,"loadedmetadata");
     if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Video duration is unavailable.");
-    const width=Math.min(768,video.videoWidth||768),height=Math.max(1,Math.round(width*(video.videoHeight||1)/(video.videoWidth||1)));
+    const dimensions=validateVideoFrameDimensions(video.videoWidth,video.videoHeight);
+    const {width,height}=dimensions;
     const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Frame canvas is unavailable.");
-    const samples=[.2,.5,.8].map(r=>Math.max(0,Math.min(video.duration-.05,video.duration*r)));
-    let best=null;
+    const samples=getVideoFrameSampleTimes(video.duration);
+    let best=null,lastSampleError=null;
     for(let i=0;i<samples.length;i++){
-      const seeked=waitForMedia(video,"seeked");video.currentTime=samples[i];await seeked;
-      ctx.drawImage(video,0,0,width,height);
-      const pixels=ctx.getImageData(0,0,width,height).data;let sum=0,sum2=0,count=0;
-      for(let p=0;p<pixels.length;p+=16){const l=.2126*pixels[p]+.7152*pixels[p+1]+.0722*pixels[p+2];sum+=l;sum2+=l*l;count++;}
-      const variance=sum2/count-(sum/count)**2;
-      if(!best||variance>best.score)best={score:variance,time:samples[i],data:await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Frame extraction failed.")),"image/jpeg",.9))};
+      try{
+        const seeked=waitForMedia(video,"seeked");video.currentTime=samples[i];await seeked;
+        ctx.drawImage(video,0,0,width,height);
+        const pixels=ctx.getImageData(0,0,width,height).data;let sum=0,sum2=0,count=0;
+        for(let p=0;p<pixels.length;p+=16){const l=.2126*pixels[p]+.7152*pixels[p+1]+.0722*pixels[p+2];sum+=l;sum2+=l*l;count++;}
+        const variance=sum2/count-(sum/count)**2;
+        if(!best||variance>best.score)best={score:variance,time:samples[i],data:await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Frame extraction failed.")),"image/jpeg",.9))};
+      }catch(error){lastSampleError=error;}
       videoProgressFill.style.width=((i+1)/samples.length*35).toFixed(0)+"%";
       videoProgressText.textContent="Extracting frame "+(i+1)+" of "+samples.length+"…";
     }
+    if(!best)throw lastSampleError||new Error("No decodable video frame was found.");
     return new File([best.data],file.name.replace(/\.[^.]+$/,"")+"-best-frame.jpg",{type:"image/jpeg"});
   }finally{URL.revokeObjectURL(source);video.removeAttribute("src");video.load();}
 }
@@ -788,15 +793,34 @@ videoGenerateBtn?.addEventListener("click",async()=>{
   if(!selectedVideoFile)return;
   videoGenerateBtn.disabled=true;currentModelUrl=null;videoProgressWrap.classList.remove("hidden");
   videoProgressFill.style.width="5%";videoProgressText.textContent="Uploading video locally for frame extraction…";
+  let videoFrame=null;
   try{
     const frame=await extractBestVideoFrame(selectedVideoFile);
+    videoFrame=frame;
     selectedImageFile=frame;
     videoProgressText.textContent="Best frame selected. Starting Image-to-3D generation…";
     videoProgressFill.style.width="40%";
     await runImageTo3D({endpoint:"/api/image-to-3d-textured",label:"VIDEO FRAME TEXTURED",suffix:"-video-frame",progressWrap:videoProgressWrap,progressFill:videoProgressFill,progressText:videoProgressText});
     if(currentModelUrl)videoProgressText.textContent="Ready to download · generated from one extracted frame. Multi-view reconstruction is not claimed.";
-  }catch(error){videoProgressText.textContent="Stopped: "+error.message;videoProgressWrap.classList.add("is-error");setStatus("VIDEO FRAME PIPELINE ERROR: "+error.message,true);}
-  finally{videoGenerateBtn.disabled=!selectedVideoFile;}
+  }catch(error){
+    console.warn("Video-to-3D bridge failed; checking local PBR-safe relief fallback:",error);
+    if(videoFrame){
+      try{
+        videoProgressText.textContent="Cloud bridge unavailable; building local PBR-safe 2.5D relief…";
+        await runLocalImageRelief(videoFrame,videoProgressText,videoProgressFill);
+        videoProgressWrap.classList.remove("is-error");
+        videoProgressText.textContent="Local PBR-safe 2.5D relief ready from one video frame; not multi-view 3D.";
+      }catch(fallbackError){
+        videoProgressText.textContent="Bridge and local fallback failed: "+fallbackError.message;
+        videoProgressWrap.classList.add("is-error");
+        setStatus("VIDEO FALLBACK ERROR: "+fallbackError.message,true);
+      }
+    }else{
+      videoProgressText.textContent="No valid frame could be extracted: "+error.message;
+      videoProgressWrap.classList.add("is-error");
+      setStatus("VIDEO FRAME PIPELINE ERROR: "+error.message,true);
+    }
+  }finally{videoGenerateBtn.disabled=!selectedVideoFile;}
 });
 
 // Existing White-Mesh Shape Generation
