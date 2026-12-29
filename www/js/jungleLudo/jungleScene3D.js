@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
-import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback } from "./sceneConfig.js";
+import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, CROWN_CAVE_LAYOUT } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
 import { createCleanupRegistry } from "./junglePerfUx.js";
 
@@ -110,21 +110,40 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     tile.position.set(p.x, p.y, p.z); tile.receiveShadow = true; board.add(tile);
   }));
 
-  const cave = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.62, 12), new THREE.MeshStandardMaterial({ color: 0x514d42, roughness: 1 }));
-  cave.position.set(0, 0.28, 0); cave.castShadow = true; board.add(cave);
-  const caveOpening = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.12, 12, 48), new THREE.MeshStandardMaterial({ color: 0xd0a84c, emissive: 0x8a5b12, emissiveIntensity: 0.8, metalness: 0.65 }));
-  caveOpening.position.set(0, 0.62, 0); caveOpening.rotation.x = Math.PI / 2; board.add(caveOpening);
-  const crownGroup = new THREE.Group(); crownGroup.position.set(0, 0.9, 0); board.add(crownGroup);
+  const cave = new THREE.Mesh(
+    new THREE.CylinderGeometry(CROWN_CAVE_LAYOUT.baseTopRadius, CROWN_CAVE_LAYOUT.baseBottomRadius, CROWN_CAVE_LAYOUT.baseHeight, 12),
+    new THREE.MeshStandardMaterial({ color: 0x514d42, roughness: 1 })
+  );
+  cave.position.set(CROWN_CAVE_LAYOUT.centerX, CROWN_CAVE_LAYOUT.baseCenterY, CROWN_CAVE_LAYOUT.centerZ);
+  cave.castShadow = true; board.add(cave);
+  const caveOpening = new THREE.Mesh(
+    new THREE.TorusGeometry(CROWN_CAVE_LAYOUT.entranceRadius, CROWN_CAVE_LAYOUT.entranceTubeRadius, 12, 48),
+    new THREE.MeshStandardMaterial({ color: 0xd0a84c, emissive: 0x8a5b12, emissiveIntensity: 0.8, metalness: 0.65 })
+  );
+  caveOpening.position.set(CROWN_CAVE_LAYOUT.centerX, CROWN_CAVE_LAYOUT.entranceY, CROWN_CAVE_LAYOUT.centerZ);
+  caveOpening.rotation.x = Math.PI / 2; board.add(caveOpening);
+  const crownGroup = new THREE.Group();
+  crownGroup.position.set(CROWN_CAVE_LAYOUT.centerX, CROWN_CAVE_LAYOUT.crownY, CROWN_CAVE_LAYOUT.centerZ);
+  board.add(crownGroup);
   const crownMat = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.82, roughness: 0.2, emissive: 0x6b3e08, emissiveIntensity: 0.55 });
-  const crownBand = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.075, 8, 32), crownMat); crownBand.rotation.x = Math.PI / 2; crownGroup.add(crownBand);
-  for (let i = 0; i < 5; i += 1) {
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 6), crownMat);
-    const angle = i / 5 * Math.PI * 2; spike.position.set(Math.cos(angle) * 0.34, 0.18, Math.sin(angle) * 0.34); crownGroup.add(spike);
+  const crownBand = new THREE.Mesh(new THREE.TorusGeometry(CROWN_CAVE_LAYOUT.crownBandRadius, CROWN_CAVE_LAYOUT.crownBandTubeRadius, 8, 32), crownMat);
+  crownBand.rotation.x = Math.PI / 2; crownGroup.add(crownBand);
+  for (let i = 0; i < CROWN_CAVE_LAYOUT.crownSpikeCount; i += 1) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(CROWN_CAVE_LAYOUT.crownSpikeRadius, CROWN_CAVE_LAYOUT.crownSpikeHeight, 6), crownMat);
+    const angle = i / CROWN_CAVE_LAYOUT.crownSpikeCount * Math.PI * 2;
+    spike.position.set(Math.cos(angle) * CROWN_CAVE_LAYOUT.crownBandRadius * 0.9, CROWN_CAVE_LAYOUT.crownSpikeHeight * 0.64, Math.sin(angle) * CROWN_CAVE_LAYOUT.crownBandRadius * 0.9);
+    crownGroup.add(spike);
   }
   const runeMat = new THREE.MeshStandardMaterial({ color: 0x6cc6a1, emissive: 0x1a9868, emissiveIntensity: 1.7 });
-  for (let i = 0; i < 8; i += 1) {
-    const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), runeMat);
-    const angle = i / 8 * Math.PI * 2; rune.position.set(Math.cos(angle) * 1.35, 0.65, Math.sin(angle) * 1.35); board.add(rune);
+  for (let i = 0; i < CROWN_CAVE_LAYOUT.runeCount; i += 1) {
+    const rune = new THREE.Mesh(new THREE.OctahedronGeometry(CROWN_CAVE_LAYOUT.runeRadius, 0), runeMat);
+    const angle = i / CROWN_CAVE_LAYOUT.runeCount * Math.PI * 2;
+    rune.position.set(
+      CROWN_CAVE_LAYOUT.centerX + Math.cos(angle) * CROWN_CAVE_LAYOUT.runeOrbitRadius,
+      CROWN_CAVE_LAYOUT.runeY,
+      CROWN_CAVE_LAYOUT.centerZ + Math.sin(angle) * CROWN_CAVE_LAYOUT.runeOrbitRadius
+    );
+    board.add(rune);
   }
 
   const fireflyGeometry = new THREE.BufferGeometry();
@@ -358,7 +377,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     camera.updateProjectionMatrix();
     const victoryState = getVictoryCelebrationState(victoryActive, victoryActive ? (performance.now() - victoryStartedAt) / 1000 : 0);
     crownGroup.rotation.y = elapsed * 0.48 * victoryState.crownSpinMultiplier;
-    crownGroup.position.y = 0.9 + Math.sin(elapsed * 1.8) * 0.06;
+    crownGroup.position.y = CROWN_CAVE_LAYOUT.crownY + Math.sin(elapsed * 1.8) * 0.06;
     fireflies.rotation.y = elapsed * 0.04;
     powerRings.forEach((ring, index) => {
       const pulse = getActiveTurnPulse(elapsed * 0.72 + index * 0.13);
