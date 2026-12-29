@@ -160,7 +160,10 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     }
   });
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
-  let selected = null; let disposed = false; let contextLost = false; let frame = 0; let resizeObserver = null;\n  let frameCount = 0;\n  const transientTimers = new Set();\n  const transientDust = new Set();
+  let selected = null; let disposed = false; let contextLost = false; let frame = 0; let resizeObserver = null;
+  let frameCount = 0;
+  const transientTimers = new Set();
+  const transientDust = new Set();
   const defaultFov = camera.fov;
   let cameraPulseUntil = 0;
   let cameraPulseStrength = 0;
@@ -316,7 +319,22 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const pawn = hits.map(hit => { let object = hit.object; while (object && !object.userData.tokenId) object = object.parent; return object; }).find(Boolean);
     if (pawn) { selected = pawn.userData.tokenId; onPawnSelect(selected, pawn.userData.playerId); }
   }
-  renderer.domElement.addEventListener("pointerdown", onPointer);\n  function onContextLost(event) {\n    event.preventDefault();\n    if (disposed) return;\n    contextLost = true;\n    cancelAnimationFrame(frame);\n  }\n  function onContextRestored() {\n    if (disposed) return;\n    contextLost = false;\n    renderer.resetState();\n    resize();\n    frame = requestAnimationFrame(animate);\n  }\n  renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);\n  renderer.domElement.addEventListener("webglcontextrestored", onContextRestored, false);
+  renderer.domElement.addEventListener("pointerdown", onPointer);
+  function onContextLost(event) {
+    event.preventDefault();
+    if (disposed) return;
+    contextLost = true;
+    cancelAnimationFrame(frame);
+  }
+  function onContextRestored() {
+    if (disposed) return;
+    contextLost = false;
+    renderer.resetState();
+    resize();
+    frame = requestAnimationFrame(animate);
+  }
+  renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
+  renderer.domElement.addEventListener("webglcontextrestored", onContextRestored, false);
 
   function resize() {
     const width = Math.max(1, container.clientWidth); const height = Math.max(1, container.clientHeight);
@@ -415,9 +433,29 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     animateCapture,
     getFallbackAssets: () => [...fallbackKinds],
     selectPawn(tokenId) { selected = tokenId; },
+    resetTransient() {
+      animations.clear(); legalPawnIds.clear(); victoryActive = false; victoryStartedAt = 0;
+      for (const timer of transientTimers) clearTimeout(timer);
+      transientTimers.clear();
+      for (const dust of transientDust) {
+        scene.remove(dust); dust.geometry.dispose(); dust.material.dispose();
+      }
+      transientDust.clear();
+      if (victoryParticles) {
+        board.remove(victoryParticles); victoryParticles.geometry.dispose(); victoryParticles.material.dispose();
+        victoryParticles = null; victoryParticlePositions = null; victoryParticleVelocities = [];
+      }
+      while (legalHighlights.children.length) {
+        const marker = legalHighlights.children[0]; legalHighlights.remove(marker);
+        marker.geometry?.dispose(); marker.material?.dispose();
+      }
+    },
     dispose() {
       if (disposed) return; disposed = true; cancelAnimationFrame(frame); resizeObserver?.disconnect();
-      renderer.domElement.removeEventListener("pointerdown", onPointer);\n      renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);\n      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored, false);\n      for (const timer of transientTimers) clearTimeout(timer); transientTimers.clear();
+      renderer.domElement.removeEventListener("pointerdown", onPointer);
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored, false);
+      for (const timer of transientTimers) clearTimeout(timer); transientTimers.clear();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
         if (object.material) for (const material of (Array.isArray(object.material) ? object.material : [object.material])) material.dispose();
