@@ -32,6 +32,21 @@ export function parseProviderTextBlueprint(value, provider) {
   return Object.freeze({ provider: normalizedProvider, blueprint: validateTextBlueprint(candidate) });
 }
 
+export function resolveTextBlueprintOrFallback(value, provider, fallbackBlueprint) {
+  try {
+    const parsed = parseProviderTextBlueprint(value, provider);
+    return { blueprint: parsed.blueprint, provider: parsed.provider, fallbackUsed: false, fallbackReason: null };
+  } catch (error) {
+    // Invalid or incomplete provider output never reaches geometry/export code.
+    return {
+      blueprint: validateTextBlueprint(fallbackBlueprint),
+      provider: null,
+      fallbackUsed: true,
+      fallbackReason: String(error?.message || "Provider blueprint rejected.").slice(0, 180)
+    };
+  }
+}
+
 export function parseTextBlueprint(value) {
   let input = value;
   if (typeof value === "string") {
