@@ -1,5 +1,8 @@
 
 import http from "node:http";
+import { WebSocketServer } from "ws";
+import { jungleLudoRooms } from "./jungleLudoRooms.js";
+import { createJungleLudoTransport } from "./jungleLudoTransport.js";
 import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { Client } from "@gradio/client";
 import fs from "node:fs";
@@ -961,6 +964,23 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// Isolated Jungle Ludo WebSocket transport; existing HTTP routes remain unchanged.
+const jungleLudoWss = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 });
+const jungleLudoTransport = createJungleLudoTransport({ rooms: jungleLudoRooms });
+server.on("upgrade", (req, socket, head) => {
+  const url = new URL(req.url, "http://" + (req.headers.host || "localhost"));
+  if (url.pathname !== "/ws/jungle-ludo") return;
+  const origin = req.headers.origin;
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    socket.write("HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n");
+    socket.destroy();
+    return;
+  }
+  jungleLudoWss.handleUpgrade(req, socket, head, ws => {
+    jungleLudoTransport.handleConnection(ws);
+    jungleLudoWss.emit("connection", ws, req);
+  });
+});
 const startupValidation = validateStartupEnvironment();
 if (!startupValidation.ok) {
   console.error("Environment configuration warnings:", startupValidation.errors.join(" "));
