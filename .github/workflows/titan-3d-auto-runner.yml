@@ -10,6 +10,21 @@ on:
         required: false
         default: false
         type: boolean
+      requeueBlocked:
+        description: "Requeue the six allowlisted blocked tasks (guarded recovery only)"
+        required: false
+        default: false
+        type: boolean
+      startSprint:
+        description: "Start or resume the guarded 12-hour in-app Sprint Bot"
+        required: false
+        default: false
+        type: boolean
+      buildApk:
+        description: "Build and upload a fresh Android Debug APK"
+        required: false
+        default: false
+        type: boolean
   pull_request:
     branches:
       - main
@@ -88,6 +103,10 @@ jobs:
       GITHUB_EVENT_NAME: ${{ github.event_name }}
       GITHUB_EVENT_BEFORE: ${{ github.event.before }}
       SPRINT_RESTART: ${{ github.event.inputs.restart || 'false' }}
+      TITAN_ACCESS_CODE: ${{ secrets.TITAN_ACCESS_CODE }}
+      SPRINT_REQUEUE_BLOCKED: ${{ github.event.inputs.requeueBlocked || 'false' }}
+      SPRINT_START: ${{ github.event.inputs.startSprint || 'false' }}
+      SPRINT_BUILD_APK: ${{ github.event.inputs.buildApk || 'false' }}
       GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TITAN_ZERO_SPEND_CONFIRMED: "true"
       RENDER_BASE_URL: "https://ai-3d-forg.onrender.com"
@@ -104,6 +123,57 @@ jobs:
           node-version: 24
 
       - run: npm install --no-audit --no-fund
+      - name: Guarded recovery and owner-authenticated Sprint Bot start
+        if: github.event_name == 'workflow_dispatch' && (inputs.requeueBlocked || inputs.startSprint)
+        env:
+          RENDER_BASE_URL: https://ai-3d-forg.onrender.com
+          TITAN_ACCESS_CODE: ${{ secrets.TITAN_ACCESS_CODE }}
+          REQUEUE_BLOCKED: ${{ inputs.requeueBlocked }}
+          START_SPRINT: ${{ inputs.startSprint }}
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.RENDER_BASE_URL;
+          const taskIds = [
+            "test-suite",
+            "production-build",
+            "local-glb-assets",
+            "security-policy-tests",
+            "offline-queue-tests",
+            "blueprint-validation-tests"
+          ];
+          const request = async (path, options = {}) => {
+            const response = await fetch(base + path, { ...options, signal: AbortSignal.timeout(20000) });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok || body.success === false) {
+              throw new Error(path + " failed: HTTP " + response.status + " " + (body.error || body.code || "unknown"));
+            }
+            return body;
+          };
+          if (process.env.REQUEUE_BLOCKED === "true") {
+            const recovered = await request("/api/sprint/bot/recovery", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ taskIds })
+            });
+            const ids = Array.isArray(recovered.recoveredTaskIds) ? recovered.recoveredTaskIds : [];
+            if (ids.length !== 6 || taskIds.some(id => !ids.includes(id)) || recovered.queueRemaining < 6) {
+              throw new Error("Recovery verification failed: expected all six blocked IDs in the queue.");
+            }
+            console.log("Verified six blocked tasks requeued; Sprint Bot remains paused until authenticated start.");
+          }
+          if (process.env.START_SPRINT === "true") {
+            const accessCode = process.env.TITAN_ACCESS_CODE || "";
+            if (accessCode.trim().length < 16) throw new Error("TITAN_ACCESS_CODE secret is missing or shorter than 16 characters; refusing to start.");
+            const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + accessCode };
+            const before = await request("/api/sprint/bot", { method: "GET", headers });
+            if (before.queueRemaining < 1) throw new Error("Sprint queue is empty; refusing to start.");
+            const started = await request("/api/sprint/bot", {
+              method: "POST", headers, body: JSON.stringify({ action: "start" })
+            });
+            if (started.status !== "running") throw new Error("Sprint Bot did not enter running state.");
+            console.log("Verified Sprint Bot status=running; elapsed cap remains 720 minutes.");
+          }
+          NODE
       - name: Generate and commit verified Jungle Ludo GLBs
         run: |
           node scripts/generate-jungle-ludo-glbs.mjs
@@ -160,27 +230,27 @@ jobs:
           RENDER_BASE_URL: https://ai-3d-forg.onrender.com
         run: node scripts/sync-sprint-checkpoint.mjs
       - name: Setup Java
-        if: steps.cycle.outputs.build_apk == 'true'
+        if: steps.cycle.outputs.build_apk == 'true' || (github.event_name == 'workflow_dispatch' && inputs.buildApk)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
       - name: Setup Gradle
-        if: steps.cycle.outputs.build_apk == 'true'
+        if: steps.cycle.outputs.build_apk == 'true' || (github.event_name == 'workflow_dispatch' && inputs.buildApk)
         uses: gradle/actions/setup-gradle@v4
       - name: Prepare Android project
-        if: steps.cycle.outputs.build_apk == 'true'
+        if: steps.cycle.outputs.build_apk == 'true' || (github.event_name == 'workflow_dispatch' && inputs.buildApk)
         run: |
           npm run check:android-web
           npx cap add android
           npx cap sync android
       - name: Build fresh Android Debug APK
         id: apk
-        if: steps.cycle.outputs.build_apk == 'true'
+        if: steps.cycle.outputs.build_apk == 'true' || (github.event_name == 'workflow_dispatch' && inputs.buildApk)
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
       - name: Upload fresh Android Debug APK
-        if: steps.cycle.outputs.build_apk == 'true' && steps.apk.outcome == 'success'
+        if: steps.cycle.outputs.build_apk == 'true' || (github.event_name == 'workflow_dispatch' && inputs.buildApk) && steps.apk.outcome == 'success'
         uses: actions/upload-artifact@v5
         with:
           name: titan-3d-sprint-debug-apk
@@ -188,7 +258,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Record APK outcome
-        if: always() && steps.cycle.outputs.build_apk == 'true'
+        if: always() && (steps.cycle.outputs.build_apk == 'true' || (github.event_name == 'workflow_dispatch' && inputs.buildApk))
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_SHA: ${{ github.sha }}
