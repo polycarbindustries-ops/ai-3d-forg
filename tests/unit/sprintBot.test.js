@@ -358,3 +358,35 @@ test("configured sprint queue is merged with saved pending state and recovery re
   assert.equal(task.nextAttemptAt, 0);
   assert.ok(persisted.pendingTasks.some(item => item.id === "pbr-check"));
 });
+
+test("checkpoint export preserves bounded task stderr diagnostics", async t => {
+  const f = await fixture(t, { runner: async () => { throw Object.assign(new Error("child process failed"), { stderr: "GLB validation failed: missing scene node" }); } });
+  await f.bot.start();
+  await f.bot.nextStep();
+  const exported = await f.bot.exportCheckpoint();
+  assert.match(exported.checkpoint.lastError.message, /child process failed/);
+  assert.match(exported.checkpoint.lastError.message, /missing scene node/);
+});
+
+test("checkpoint diagnostics redact tokens, access codes, auth headers and credential URLs", async t => {
+  const accessCode = "owner-secret-code-123456";
+  const token = "hf_superSecretToken123456";
+  const f = await fixture(t, {
+    env: { TITAN_ACCESS_CODE: accessCode, HF_TOKEN: token, TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    runner: async () => { throw Object.assign(new Error("request failed"), { stderr: `TITAN_ACCESS_CODE=${accessCode} HF_TOKEN=${token} Authorization: Bearer abc.def.ghi URL=https://user:pass@example.com/path?api_key=secretvalue` }); }
+  });
+  await f.bot.start();
+  await f.bot.nextStep();
+  const exported = await f.bot.exportCheckpoint();
+  const diagnostic = exported.checkpoint.lastError.message;
+  assert.match(diagnostic, /\\[REDACTED\\]/);
+  for (const secret of [accessCode, token, "abc.def.ghi", "user:pass", "secretvalue"]) assert.equal(diagnostic.includes(secret), false);
+});
+
+test("checkpoint diagnostics are truncated to 400 characters", async t => {
+  const f = await fixture(t, { runner: async () => { throw Object.assign(new Error("failure"), { stderr: "x".repeat(900) }); } });
+  await f.bot.start();
+  await f.bot.nextStep();
+  const exported = await f.bot.exportCheckpoint();
+  assert.equal(exported.checkpoint.lastError.message.length, 400);
+});
