@@ -54,16 +54,10 @@ test("disconnect invalidates the token and transfers the seat to a named bot", (
 });
 
 test("bot takeover helper advances a disconnected player's turn", () => {
-  const { rooms, host, guest } = setup();
+  const { rooms, host } = setup();
   rooms.startMatch(host.code, host.sessionToken);
   rooms.disconnectPlayer(host.code, host.sessionToken);
-  assert.throws(() => rooms.playBotTurn(host.code), /Current seat is not controlled by a bot/);
-  const turn = rooms.getRoom(host.code).game.turnIndex;
-  assert.equal(turn, 0);
-  const { rooms: botRooms, host: botHost } = setup();
-  botRooms.startMatch(botHost.code, botHost.sessionToken);
-  botRooms.disconnectPlayer(botHost.code, botHost.sessionToken);
-  const after = botRooms.playBotTurn(botHost.code);
+  const after = rooms.playBotTurn(host.code);
   assert.ok(after.game.turnNumber >= 2);
   assert.equal(after.players.amber.displayName, "Mango the Monkey");
 });
