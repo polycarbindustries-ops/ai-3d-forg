@@ -132,7 +132,8 @@ jobs:
           START_SPRINT: ${{ inputs.startSprint }}
         run: |
           node --input-type=module <<'NODE'
-          const base = (process.env.RENDER_BASE_URL || "").replace(/\\/+$/, "");
+          const rawBase = process.env.RENDER_BASE_URL || "";
+          const base = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
           const accessCode = process.env.TITAN_ACCESS_CODE || "";
           const taskIds = [
             "test-suite",
