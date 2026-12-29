@@ -117,6 +117,7 @@ export function createSprintBot({
   let busy = false;
   let initialized = false;
   let persistChain = Promise.resolve();
+  const ownerCodeReady = () => typeof env.TITAN_ACCESS_CODE === "string" && env.TITAN_ACCESS_CODE.trim().length >= 16;
   const persist = () => { state.pendingTasks = clone(queue); state.updatedAt = iso(now()); const snapshot = clone(state); persistChain = persistChain.then(() => atomicWrite(statePath, snapshot)); return persistChain; };
   const elapsed = () => state?.startedAt ? Math.min(SPRINT_MS, Math.max(0, now() - Date.parse(state.startedAt))) : 0;
   const view = () => ({
@@ -155,9 +156,10 @@ export function createSprintBot({
   };
   async function runNextTask() {
     if (!initialized || busy || state.status !== "running") return view();
-    if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true" || !canStart()) {
+    if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true" || !canStart() || !ownerCodeReady()) {
       state.status = "paused"; state.pausedAt = iso(now()); state.activeTask = null;
-      state.lastError = { taskId: null, code: !canStart() ? "EMERGENCY_STOP" : "ZERO_SPEND_NOT_CONFIRMED", message: "Sprint paused by a safety gate.", at: iso(now()) };
+      const guardCode = !canStart() ? "EMERGENCY_STOP" : env.TITAN_ZERO_SPEND_CONFIRMED !== "true" ? "ZERO_SPEND_NOT_CONFIRMED" : "ACCESS_CODE_NOT_CONFIGURED";
+      state.lastError = { taskId: null, code: guardCode, message: "Sprint paused by a safety gate.", at: iso(now()) };
       await persist(); return view();
     }
     if (await finishIfExpired()) return view();
@@ -246,7 +248,14 @@ export function createSprintBot({
     if (env.TITAN_ZERO_SPEND_CONFIRMED === "true" && typeof env.TITAN_ACCESS_CODE === "string" && env.TITAN_ACCESS_CODE.trim().length >= 16 && canStart() && state.status === "stopped" && !state.startedAt) {
       await start();
     } else if (state.status === "running") {
-      scheduleNext(0);
+      if (!ownerCodeReady()) {
+        state.status = "paused";
+        state.pausedAt = iso(current);
+        state.lastError = { taskId: null, code: "ACCESS_CODE_NOT_CONFIGURED", message: "Restored sprint remains paused until the owner access code is configured.", at: iso(current) };
+        await persist();
+      } else {
+        scheduleNext(0);
+      }
     }
     return view();
   }
@@ -257,7 +266,13 @@ export function createSprintBot({
     if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true") throw Object.assign(new Error("Zero-spend confirmation is not enabled; sprint cannot start."), { status: 423, code: "ZERO_SPEND_NOT_CONFIRMED" });
     if (typeof env.TITAN_ACCESS_CODE !== "string" || env.TITAN_ACCESS_CODE.trim().length < 16) throw Object.assign(new Error("TITAN_ACCESS_CODE is not configured with the required minimum length."), { status: 503, code: "ACCESS_CODE_NOT_CONFIGURED" });
     if (state.status === "running") return view();
-    if (state.status === "completed") throw Object.assign(new Error("The 12-hour sprint has already reached its time cap."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
+    if (state.status === "completed" && queue.length === 0) throw Object.assign(new Error("The 12-hour sprint has already reached its time cap and has no pending recovery tasks."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
+    // A guarded recovery after the old 12-hour window starts a fresh clock;
+    // completed-task history is retained and pending tasks are not discarded.
+    if (state.startedAt && elapsed() >= SPRINT_MS) {
+      if (queue.length === 0) throw Object.assign(new Error("The 12-hour sprint time cap was reached and the queue is empty."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
+      state.startedAt = iso(now());
+    }
     if (!state.startedAt) state.startedAt = iso(now());
     state.status = "running"; state.pausedAt = null; state.endedAt = null; refreshNext();
     await persist();

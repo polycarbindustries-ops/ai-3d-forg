@@ -14,6 +14,45 @@ export function validateTextBlueprint(input) {
   return Object.freeze({ schemaVersion: 1, mode: "text", prompt: input.prompt.trim(), shape: input.shape, style: input.style, quality: input.quality });
 }
 
+export const BLUEPRINT_PROVIDER_ALLOWLIST = Object.freeze(["groq", "gemini", "cloudflare"]);
+
+export function parseProviderTextBlueprint(value, provider) {
+  const normalizedProvider = String(provider || "").trim().toLowerCase();
+  if (!BLUEPRINT_PROVIDER_ALLOWLIST.includes(normalizedProvider)) {
+    throw new Error("Blueprint provider is not allowlisted.");
+  }
+  let candidate = value;
+  if (typeof candidate === "string") {
+    let trimmed = candidate.trim();
+    const fence = String.fromCharCode(96).repeat(3);
+    if (trimmed.startsWith(fence)) {
+      trimmed = trimmed.slice(fence.length).trim();
+      if (trimmed.slice(0, 4).toLowerCase() === "json") trimmed = trimmed.slice(4).trim();
+      if (trimmed.endsWith(fence)) trimmed = trimmed.slice(0, -fence.length).trim();
+    }
+    try { candidate = JSON.parse(trimmed); }
+    catch { throw new Error("Provider blueprint JSON is malformed."); }
+  }
+  // Provider output is untrusted data: strict schema validation rejects extra,
+  // missing, oversized, or unsupported fields before any geometry is created.
+  return Object.freeze({ provider: normalizedProvider, blueprint: validateTextBlueprint(candidate) });
+}
+
+export function resolveTextBlueprintOrFallback(value, provider, fallbackBlueprint) {
+  try {
+    const parsed = parseProviderTextBlueprint(value, provider);
+    return { blueprint: parsed.blueprint, provider: parsed.provider, fallbackUsed: false, fallbackReason: null };
+  } catch (error) {
+    // Invalid or incomplete provider output never reaches geometry/export code.
+    return {
+      blueprint: validateTextBlueprint(fallbackBlueprint),
+      provider: null,
+      fallbackUsed: true,
+      fallbackReason: String(error?.message || "Provider blueprint rejected.").slice(0, 180)
+    };
+  }
+}
+
 export function parseTextBlueprint(value) {
   let input = value;
   if (typeof value === "string") {

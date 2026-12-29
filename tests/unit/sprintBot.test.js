@@ -203,3 +203,44 @@ test("falls back to local queue when remote checkpoint status is invalid", async
   assert.equal(status.status, "stopped");
   assert.equal(status.nextTask.id, "test-one");
 });
+
+test("restored running sprint pauses when owner access code is unavailable", async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-owner-resume-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks: [] }));
+  await writeFile(statePath, JSON.stringify({
+    version: 1, updatedAt: new Date(1_800_000_100_000).toISOString(),
+    status: "running", startedAt: new Date(1_800_000_000_000).toISOString(),
+    completedTasks: [], activeTask: null,
+    pendingTasks: [{ id: "secure-resume", type: "test-suite", title: "Secure resume" }],
+    pausedAt: null, endedAt: null, lastError: null
+  }));
+  const bot = createSprintBot({
+    env: { TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    queuePath, statePath, checkpointUrl: null,
+    schedule: () => 1, cancelSchedule: () => {},
+    runner: async () => { throw new Error("must not run without owner code"); }
+  });
+  const state = await bot.init();
+  assert.equal(state.status, "paused");
+  assert.equal(state.lastError.code, "ACCESS_CODE_NOT_CONFIGURED");
+  assert.equal(state.nextTask.id, "secure-resume");
+  await assert.rejects(() => bot.resume(), error => error.code === "ACCESS_CODE_NOT_CONFIGURED");
+});
+
+test("recovered pending tasks start a fresh 12-hour window after the old cap expires", async t => {
+  const f = await fixture(t, {
+    tasks: [{ id: "test-one", type: "test-suite" }],
+    env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }
+  });
+  await f.bot.start();
+  await f.bot.pause();
+  f.advance(12 * 60 * 60 * 1000 + 1000);
+  const before = await f.bot.status();
+  assert.equal(before.status, "paused");
+  const started = await f.bot.resume();
+  assert.equal(started.status, "running");
+  assert.equal(started.startedAt, new Date(1_800_000_000_000 + 12 * 60 * 60 * 1000 + 1000).toISOString());
+  assert.equal(started.nextTask.id, "test-one");
+});

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { queueRetryDelayMs, create3DResumeCoordinator } from "../../www/js/offline3DResume.js";
+import { queueRetryDelayMs, create3DResumeCoordinator, nextQueueRetryDelayMs } from "../../www/js/offline3DResume.js";
 
 function target() {
   const listeners = new Map();
@@ -56,4 +56,38 @@ test("disposed coordinator ignores later resume events", async () => {
   win.emit("online");
   await Promise.resolve();
   assert.equal(calls, 0);
+});
+
+test("Capacitor appStateChange resumes queued work and listener is removed on dispose", async () => {
+  const win = target(), doc = target(), calls = [];
+  let callback = null, removed = false;
+  const capacitorApp = {
+    async addListener(name, fn) {
+      assert.equal(name, "appStateChange");
+      callback = fn;
+      return { remove() { removed = true; } };
+    }
+  };
+  const coordinator = create3DResumeCoordinator({
+    windowTarget: win, documentTarget: doc, capacitorApp,
+    onResume: async source => calls.push(source), startupDelayMs: 60_000
+  });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  callback?.({ isActive: true });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(calls, ["capacitor-resume"]);
+  coordinator.dispose();
+  assert.equal(removed, true);
+});
+
+test("next offline retry delay selects the earliest persisted image job", () => {
+  const now = 1000;
+  const jobs = [
+    { file: {}, nextAttemptAt: 5000 },
+    { file: {}, nextAttemptAt: 3000 },
+    { file: null, nextAttemptAt: 1500 },
+    { file: {}, nextAttemptAt: 0 }
+  ];
+  assert.equal(nextQueueRetryDelayMs(jobs, now), 2000);
+  assert.equal(nextQueueRetryDelayMs([], now), null);
 });

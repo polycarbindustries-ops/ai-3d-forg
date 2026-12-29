@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { hardenPbrScene } from "./materialSafety.js";
-import { parseTextBlueprint } from "./blueprintValidation.js";
+import { parseTextBlueprint, resolveTextBlueprintOrFallback } from "./blueprintValidation.js";
 
 const SHAPES = [
   { id: "vehicle", words: ["car", "truck", "vehicle", "bus", "van", "tractor"] },
@@ -30,8 +30,8 @@ function makeMaterial(style, color, quality) {
   });
 }
 
-export async function createProceduralGlb(prompt, style = "Realistic", quality = "Standard") {
-  const blueprint = parseTextBlueprint({ schemaVersion: 1, mode: "text", prompt: typeof prompt === "string" ? prompt.trim().slice(0, 300) : "", shape: classifyProceduralPrompt(prompt), style, quality });
+export async function createProceduralGlb(prompt, style = "Realistic", quality = "Standard", shapeOverride = null) {
+  const blueprint = parseTextBlueprint({ schemaVersion: 1, mode: "text", prompt: typeof prompt === "string" ? prompt.trim().slice(0, 300) : "", shape: shapeOverride || classifyProceduralPrompt(prompt), style, quality });
   const text = blueprint.prompt;
   style = blueprint.style;
   quality = blueprint.quality;
@@ -123,4 +123,37 @@ export async function createProceduralGlb(prompt, style = "Realistic", quality =
   const blob = new Blob([arrayBuffer], { type: "model/gltf-binary" });
   const slug = text.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,36) || "titan-model";
   return { blob, url: URL.createObjectURL(blob), filename: `${slug}-offline-procedural.glb`, shape, stats: { meshes: materialAudit.meshes, doubleSided: materialAudit.doubleSided, repairedMaterials: materialAudit.repairedMaterials, method: "offline-procedural" } };
+}
+
+/**
+ * Convert a validated free-tier provider blueprint to a local GLB. Any malformed,
+ * incomplete or non-allowlisted response falls back to deterministic local
+ * Three.js geometry; no provider request is made by this function.
+ */
+export async function createProceduralGlbWithProviderFallback(providerResponse, provider, fallbackPrompt, style = "Realistic", quality = "Standard") {
+  const fallbackBlueprint = {
+    schemaVersion: 1,
+    mode: "text",
+    prompt: typeof fallbackPrompt === "string" ? fallbackPrompt.trim().slice(0, 300) : "",
+    shape: classifyProceduralPrompt(fallbackPrompt),
+    style,
+    quality
+  };
+  const resolved = resolveTextBlueprintOrFallback(providerResponse, provider, fallbackBlueprint);
+  const model = await createProceduralGlb(
+    resolved.blueprint.prompt,
+    resolved.blueprint.style,
+    resolved.blueprint.quality,
+    resolved.blueprint.shape
+  );
+  return {
+    ...model,
+    stats: {
+      ...model.stats,
+      provider: resolved.provider,
+      providerFallback: resolved.fallbackUsed,
+      fallbackReason: resolved.fallbackReason,
+      method: resolved.fallbackUsed ? "offline-procedural-fallback" : "offline-procedural-provider-blueprint"
+    }
+  };
 }
