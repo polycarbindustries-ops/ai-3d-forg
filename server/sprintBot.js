@@ -30,15 +30,25 @@ export function sprintExtensionGuard({ pendingTasks = 0, zeroSpendConfirmed = fa
 const RETRY_BASE_MS = 30_000;
 const RETRY_MAX_MS = 15 * 60_000;
 export const SPRINT_TASK_COMMANDS = Object.freeze({
-  "test-suite": ["run", ["test:ci"]],
-  "production-build": ["run", ["build"]],
-  "glb-assets": ["exec", ["scripts/generate-jungle-ludo-glbs.mjs"]],
-  "glb-integrity-tests": ["exec", ["--test", "tests/unit/imageReliefGlb.test.js"]],
-  "pbr-material-safety-tests": ["exec", ["--test", "tests/unit/materialSafety.test.js"]],
-  "security-policy-tests": ["exec", ["--test", "tests/unit/httpPolicy.test.js", "tests/unit/gate.test.js"]],
-  "offline-queue-tests": ["exec", ["--test", "tests/unit/offline3DResume.test.js", "tests/unit/offline3DQueuePersistence.test.js"]],
-  "blueprint-validation-tests": ["exec", ["--test", "tests/unit/blueprintValidation.test.js"]]
+  "test-suite": ["run", "test:ci"],
+  "production-build": ["run", "build"],
+  "glb-assets": ["exec", "scripts/generate-jungle-ludo-glbs.mjs"],
+  "glb-integrity-tests": ["exec", "--test", "tests/unit/imageReliefGlb.test.js"],
+  "pbr-material-safety-tests": ["exec", "--test", "tests/unit/materialSafety.test.js"],
+  "security-policy-tests": ["exec", "--test", "tests/unit/httpPolicy.test.js", "tests/unit/gate.test.js"],
+  "offline-queue-tests": ["exec", "--test", "tests/unit/offline3DResume.test.js", "tests/unit/offline3DQueuePersistence.test.js"],
+  "blueprint-validation-tests": ["exec", "--test", "tests/unit/blueprintValidation.test.js"]
 });
+
+export function resolveSprintTaskCommand(taskType) {
+  const command = SPRINT_TASK_COMMANDS[taskType];
+  if (!command) return null;
+  const [kind, ...args] = command;
+  return {
+    executable: kind === "run" ? "npm" : process.execPath,
+    args: kind === "run" ? ["run", ...args] : args
+  };
+}
 const iso = ms => new Date(ms).toISOString();
 const clone = value => JSON.parse(JSON.stringify(value));
 const DEFAULT_CHECKPOINT_URL = "https://raw.githubusercontent.com/polycarbindustries-ops/ai-3d-forg/titan-sprint-state/titan-sprint-bot-state.json";
@@ -399,12 +409,10 @@ export function createSprintBot({
 }
 
 export async function defaultTaskRunner(task, { cwd = process.cwd(), env = process.env } = {}) {
-  const command = SPRINT_TASK_COMMANDS[task.type];
+  const command = resolveSprintTaskCommand(task.type);
   if (!command) throw Object.assign(new Error("Task type is not allowlisted."), { code: "TASK_TYPE_BLOCKED" });
-  const [kind, args] = command;
-  const executable = kind === "run" ? "npm" : process.execPath;
-  const argv = kind === "run" ? args : args;
-  const { stdout = "", stderr = "" } = await execFileAsync(executable, argv, {
+  const { executable, args } = command;
+  const { stdout = "", stderr = "" } = await execFileAsync(executable, args, {
     cwd, env: { ...env },
     timeout: 8 * 60_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true
   });
