@@ -692,7 +692,7 @@ async function runImageTo3D({
     console.error(`${label} Image-to-3D error:`, error);
     const message = String(error?.message || "An unexpected generation error occurred.");
     const needsOwnerAccess = /access code is missing or incorrect|owner access code is not configured|access_code_(?:missing|invalid|not_configured)/i.test(message + " " + String(error?.code || ""));
-    const quotaOrProviderBlocked = !navigator.onLine || /failed to fetch|networkerror|load failed|HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(message+" "+String(error?.code||""));
+    const quotaOrProviderBlocked = !navigator.onLine || /failed to fetch|networkerror|load failed|invalid.*(?:glb|gltf)|(?:glb|gltf).*(?:invalid|corrupt|truncated)|model.*(?:parse|decode|load).*failed|HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(message+" "+String(error?.code||""));
     if(quotaOrProviderBlocked&&!needsOwnerAccess){
       try{
         await runLocalImageRelief(imageFile,progressText,progressFill);
