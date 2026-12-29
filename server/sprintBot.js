@@ -29,15 +29,15 @@ export function sprintExtensionGuard({ pendingTasks = 0, zeroSpendConfirmed = fa
 }
 const RETRY_BASE_MS = 30_000;
 const RETRY_MAX_MS = 15 * 60_000;
-const TASK_COMMANDS = Object.freeze({
+export const SPRINT_TASK_COMMANDS = Object.freeze({
   "test-suite": ["run", ["test:ci"]],
   "production-build": ["run", ["build"]],
-  "glb-assets": ["exec", ["node", "scripts/generate-jungle-ludo-glbs.mjs"]],
-  "glb-integrity-tests": ["exec", ["node", "--test", "tests/unit/imageReliefGlb.test.js"]],
-  "pbr-material-safety-tests": ["exec", ["node", "--test", "tests/unit/materialSafety.test.js"]],
-  "security-policy-tests": ["exec", ["node", "--test", "tests/unit/httpPolicy.test.js", "tests/unit/gate.test.js"]],
-  "offline-queue-tests": ["exec", ["node", "--test", "tests/unit/offline3DResume.test.js", "tests/unit/offline3DQueuePersistence.test.js"]],
-  "blueprint-validation-tests": ["exec", ["node", "--test", "tests/unit/blueprintValidation.test.js"]]
+  "glb-assets": ["exec", ["scripts/generate-jungle-ludo-glbs.mjs"]],
+  "glb-integrity-tests": ["exec", ["--test", "tests/unit/imageReliefGlb.test.js"]],
+  "pbr-material-safety-tests": ["exec", ["--test", "tests/unit/materialSafety.test.js"]],
+  "security-policy-tests": ["exec", ["--test", "tests/unit/httpPolicy.test.js", "tests/unit/gate.test.js"]],
+  "offline-queue-tests": ["exec", ["--test", "tests/unit/offline3DResume.test.js", "tests/unit/offline3DQueuePersistence.test.js"]],
+  "blueprint-validation-tests": ["exec", ["--test", "tests/unit/blueprintValidation.test.js"]]
 });
 const iso = ms => new Date(ms).toISOString();
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -49,7 +49,7 @@ function sanitizeCheckpointState(raw) {
   const timestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
   const pendingTasks = sanitizeQueue({ tasks: raw.pendingTasks });
   const completedTasks = (Array.isArray(raw.completedTasks) ? raw.completedTasks : [])
-    .filter(item => item && typeof item.id === "string" && Object.hasOwn(TASK_COMMANDS, item.type))
+    .filter(item => item && typeof item.id === "string" && Object.hasOwn(SPRINT_TASK_COMMANDS, item.type))
     .slice(-500)
     .map(item => ({
       id: item.id.slice(0, 64), type: item.type,
@@ -60,7 +60,7 @@ function sanitizeCheckpointState(raw) {
       ...(Number.isFinite(Number(item.attempts)) ? { attempts: Math.max(0, Math.min(10, Number(item.attempts))) } : {})
     }));
   let activeTask = null;
-  if (raw.activeTask && typeof raw.activeTask.id === "string" && Object.hasOwn(TASK_COMMANDS, raw.activeTask.type)) {
+  if (raw.activeTask && typeof raw.activeTask.id === "string" && Object.hasOwn(SPRINT_TASK_COMMANDS, raw.activeTask.type)) {
     activeTask = {
       id: raw.activeTask.id.slice(0, 64), type: raw.activeTask.type,
       title: String(raw.activeTask.title || raw.activeTask.id).slice(0, 140),
@@ -105,7 +105,7 @@ function sanitizeQueue(value) {
   const tasks = [];
   for (const row of rows.slice(0, 100)) {
     if (!row || typeof row.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/i.test(row.id) ||
-        !Object.hasOwn(TASK_COMMANDS, row.type) || seen.has(row.id)) continue;
+        !Object.hasOwn(SPRINT_TASK_COMMANDS, row.type) || seen.has(row.id)) continue;
     seen.add(row.id);
     tasks.push({ id: row.id, type: row.type, title: String(row.title || row.id).slice(0, 140), attempts: Math.max(0, Math.min(10, Number(row.attempts) || 0)), maxAttempts: Math.max(1, Math.min(5, Number(row.maxAttempts) || 3)), nextAttemptAt: Math.max(0, Number(row.nextAttemptAt) || 0) });
   }
@@ -365,7 +365,7 @@ export function createSprintBot({
     const recovered = [];
     for (const id of uniqueIds) {
       const prior = blocked.get(id);
-      if (!prior || !Object.hasOwn(TASK_COMMANDS, prior.type)) {
+      if (!prior || !Object.hasOwn(SPRINT_TASK_COMMANDS, prior.type)) {
         throw Object.assign(new Error("Recovery task is not blocked or is not allowlisted: " + String(id).slice(0, 64)), { status: 409, code: "RECOVERY_TASK_NOT_ELIGIBLE" });
       }
       // Replace any stale configured/persisted copy so recovery always resets retries.
@@ -399,7 +399,7 @@ export function createSprintBot({
 }
 
 export async function defaultTaskRunner(task, { cwd = process.cwd(), env = process.env } = {}) {
-  const command = TASK_COMMANDS[task.type];
+  const command = SPRINT_TASK_COMMANDS[task.type];
   if (!command) throw Object.assign(new Error("Task type is not allowlisted."), { code: "TASK_TYPE_BLOCKED" });
   const [kind, args] = command;
   const executable = kind === "run" ? "npm" : process.execPath;
