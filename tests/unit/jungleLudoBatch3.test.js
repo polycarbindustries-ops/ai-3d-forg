@@ -37,9 +37,11 @@ test("disconnect marks a seat for bot takeover", () => {
   assert.equal(updated.players.jade.connected, false);
   assert.equal(updated.players.jade.isBot, true);
   assert.ok(updated.game.botPlayers.includes("jade"));
+  const botMoved = rooms.playBotTurn(room.code);
+  assert.ok(botMoved.game.turnNumber >= 2);
 });
 test("SFX mute and ambience controls remain independently represented", () => {
   assert.deepEqual(getAudioState({ sfxMuted: false, ambienceEnabled: true }), { sfxMuted: false, ambienceEnabled: true });
-  assert.deepEqual(getAudioState({ sfxMuted: true, ambienceEnabled: true }), { sfxMuted: true, ambienceEnabled: false });
+  assert.deepEqual(getAudioState({ sfxMuted: true, ambienceEnabled: true }), { sfxMuted: true, ambienceEnabled: true });
   assert.deepEqual(getAudioState({ sfxMuted: false, ambienceEnabled: false }), { sfxMuted: false, ambienceEnabled: false });
 });
