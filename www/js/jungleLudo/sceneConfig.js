@@ -43,6 +43,12 @@ export const CROWN_CAVE_LAYOUT = Object.freeze({
   cameraMinimumDistance: 8
 });
 
+export const CROWN_CAVE_LIGHTING = Object.freeze({
+  entrance: Object.freeze({ color: 0xd0a84c, emissive: 0x8a5b12, emissiveIntensity: 0.8, metalness: 0.65 }),
+  crown: Object.freeze({ color: 0xf2c94c, emissive: 0x6b3e08, emissiveIntensity: 0.55, metalness: 0.82, roughness: 0.2 }),
+  runes: Object.freeze({ color: 0x6cc6a1, emissive: 0x1a9868, emissiveIntensity: 1.7 })
+});
+
 export const CROWN_CAVE_SCENE_MANIFEST = Object.freeze([
   Object.freeze({ id: "cave-base", type: "procedural", assetKey: null, fallback: "rock-base", required: true }),
   Object.freeze({ id: "entrance-rim", type: "procedural", assetKey: null, fallback: "stone-rim", required: true }),
