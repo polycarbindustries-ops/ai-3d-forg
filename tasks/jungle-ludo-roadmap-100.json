@@ -61,7 +61,7 @@
       "title": "Define Jungle Ludo scene and module boundaries",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), define jungle ludo scene and module boundaries. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-002",
@@ -173,7 +173,7 @@
       "title": "Define board collision and pawn navigation anchors",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), define board collision and pawn navigation anchors. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-016",
@@ -197,7 +197,7 @@
       "title": "Define low-end Android scene quality profiles",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), define low-end android scene quality profiles. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-019",
@@ -205,7 +205,7 @@
       "title": "Add board scene loading fallback tests",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), add board scene loading fallback tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-020",
@@ -213,7 +213,7 @@
       "title": "Document board lighting and readability rules",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), document board lighting and readability rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-021",
