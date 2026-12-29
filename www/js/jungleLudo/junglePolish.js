@@ -3,8 +3,12 @@ import { sanitizeRoomCode, isValidRoomCode } from "./jungleOnlineClient.js";
 export const JUNGLE_INVITE_BASE_URL = "https://polycarbindustries-ops.github.io/ai-3d-forg/jungle-ludo/";
 
 export function createJungleInviteLink(roomCode, baseUrl = JUNGLE_INVITE_BASE_URL) {
-  const code = sanitizeRoomCode(roomCode);
-  if (!isValidRoomCode(code)) throw new Error("A valid 4–6 character room code is required.");
+  const raw = String(roomCode ?? "");
+  const compact = raw.replace(/[\\s-]/g, "");
+  const code = sanitizeRoomCode(raw);
+  if (!/^[a-z0-9\\s-]+$/i.test(raw) || compact.length > 6 || !isValidRoomCode(code)) {
+    throw new Error("A valid 4–6 character room code is required.");
+  }
   const url = new URL(baseUrl);
   url.searchParams.set("room", code);
   return url.href;
@@ -13,7 +17,9 @@ export function createJungleInviteLink(roomCode, baseUrl = JUNGLE_INVITE_BASE_UR
 export function parseJungleInviteRoomCode(search = "") {
   const params = new URLSearchParams(search);
   const raw = params.get("room");
-  if (!raw) return "";
+  if (!raw || !/^[a-z0-9\\s-]+$/i.test(raw)) return "";
+  const compact = raw.replace(/[\\s-]/g, "");
+  if (compact.length > 6) return "";
   const code = sanitizeRoomCode(raw);
   return isValidRoomCode(code) ? code : "";
 }
