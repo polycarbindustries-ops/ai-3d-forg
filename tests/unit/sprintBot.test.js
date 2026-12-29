@@ -269,3 +269,20 @@ test("recovered pending tasks retain history and enter guarded extension after t
   assert.equal(started.durationMinutes, 960);
   assert.equal(started.nextTask.id, "test-one");
 });
+
+test("continuous sprint queue accepts GLB integrity and PBR safety checks", async t => {
+  const f = await fixture(t, {
+    tasks: [
+      { id: "glb-integrity-regression", type: "glb-integrity-tests", title: "GLB integrity" },
+      { id: "pbr-material-safety", type: "pbr-material-safety-tests", title: "PBR safety" }
+    ]
+  });
+  const initial = await f.bot.status();
+  assert.equal(initial.queueRemaining, 2);
+  assert.equal(initial.nextTask.id, "glb-integrity-regression");
+  await f.bot.start();
+  await f.bot.nextStep();
+  const next = await f.bot.status();
+  assert.equal(next.queueRemaining, 2);
+  assert.equal(next.nextTask.id, "pbr-material-safety");
+});
