@@ -13,7 +13,7 @@ class FakeSocket extends EventEmitter {
 
 function setup() {
   let nextCode = 0;
-  const rooms = new JungleLudoRooms({ codeFactory: () => `ROOM${++nextCode}`, now: () => 100, dice: () => 6 });
+  const rooms = new JungleLudoRooms({ codeFactory: () => `ROOM${++nextCode}`, now: () => 100, dice: (() => { const faces = [6, 1]; return () => faces.shift() ?? 1; })() });
   const transport = createJungleLudoTransport({ rooms });
   const host = new FakeSocket();
   const guest = new FakeSocket();
@@ -84,4 +84,6 @@ test("socket disconnect triggers bot takeover and malformed or oversized message
   assert.match(host.latest("error").error, /Unsupported/);
   host.emit("message", Buffer.from("{"));
   assert.match(host.latest("error").error, /JSON/);
+  host.emit("message", Buffer.alloc(9000, 97));
+  assert.match(host.latest("error").error, /too large/);
 });
