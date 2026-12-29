@@ -347,7 +347,6 @@ export function createSprintBot({
     const uniqueIds = [...new Set(taskIds)];
     if (uniqueIds.length !== taskIds.length) throw Object.assign(new Error("Duplicate recovery task IDs are not allowed."), { status: 400, code: "DUPLICATE_RECOVERY_TASK" });
     const blocked = new Map(state.completedTasks.filter(item => item.outcome === "blocked-after-retries").map(item => [item.id, item]));
-    const alreadyQueued = new Set(queue.map(item => item.id));
     const recovered = [];
     for (const id of uniqueIds) {
       const prior = blocked.get(id);
@@ -358,7 +357,6 @@ export function createSprintBot({
       const queuedIndex = queue.findIndex(item => item.id === id);
       if (queuedIndex >= 0) queue.splice(queuedIndex, 1);
       recovered.push({ id: prior.id, type: prior.type, title: prior.title, attempts: 0, maxAttempts: 3, nextAttemptAt: 0 });
-      alreadyQueued.add(id);
     }
     queue.push(...recovered);
     state.status = "paused";
