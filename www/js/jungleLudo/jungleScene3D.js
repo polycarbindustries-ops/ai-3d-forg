@@ -198,6 +198,29 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     animations.set(tokenId, { curve, started: performance.now(), duration: 520 });
   }
 
+  function animateCapture(tokenId) {
+    const pawn = pawnObjects.get(tokenId);
+    if (!pawn) return;
+    const start = pawn.position.clone();
+    const playerId = pawn.userData.playerId;
+    const tokenIndex = Number(tokenId.split("-").at(-1)) - 1;
+    const base = getPawnHomeWorldPosition(playerId, tokenIndex);
+    const end = new THREE.Vector3(base.x, base.y, base.z);
+    const middle = start.clone().lerp(end, 0.5); middle.y += 0.78;
+    const curve = new THREE.CatmullRomCurve3([start, middle, end]);
+    animations.set(tokenId, { curve, started: performance.now(), duration: 680 });
+    const dust = new THREE.Points(
+      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 16 }, () => new THREE.Vector3(
+        start.x + (Math.random() - 0.5) * 0.36, 0.18 + Math.random() * 0.22, start.z + (Math.random() - 0.5) * 0.36
+      ))),
+      new THREE.PointsMaterial({ color: 0xc7b18a, size: 0.09, transparent: true, opacity: 0.8 })
+    );
+    scene.add(dust);
+    window.setTimeout(() => {
+      scene.remove(dust); dust.geometry.dispose(); dust.material.dispose();
+    }, 720);
+  }
+
   function onPointer(event) {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -257,6 +280,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     ready,
     updateGame,
     animatePawn,
+    animateCapture,
     getFallbackAssets: () => [...fallbackKinds],
     selectPawn(tokenId) { selected = tokenId; },
     dispose() {
