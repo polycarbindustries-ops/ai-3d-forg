@@ -14,6 +14,24 @@ export function validateTextBlueprint(input) {
   return Object.freeze({ schemaVersion: 1, mode: "text", prompt: input.prompt.trim(), shape: input.shape, style: input.style, quality: input.quality });
 }
 
+export const BLUEPRINT_PROVIDER_ALLOWLIST = Object.freeze(["groq", "gemini", "cloudflare"]);
+
+export function parseProviderTextBlueprint(value, provider) {
+  const normalizedProvider = String(provider || "").trim().toLowerCase();
+  if (!BLUEPRINT_PROVIDER_ALLOWLIST.includes(normalizedProvider)) {
+    throw new Error("Blueprint provider is not allowlisted.");
+  }
+  let candidate = value;
+  if (typeof candidate === "string") {
+    const trimmed = candidate.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+    try { candidate = JSON.parse(trimmed); }
+    catch { throw new Error("Provider blueprint JSON is malformed."); }
+  }
+  // Provider output is untrusted data: strict schema validation rejects extra,
+  // missing, oversized, or unsupported fields before any geometry is created.
+  return Object.freeze({ provider: normalizedProvider, blueprint: validateTextBlueprint(candidate) });
+}
+
 export function parseTextBlueprint(value) {
   let input = value;
   if (typeof value === "string") {
