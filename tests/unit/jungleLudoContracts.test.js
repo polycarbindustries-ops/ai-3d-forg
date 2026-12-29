@@ -42,7 +42,10 @@ test("game-state codec rejects malformed, unsupported, and inconsistent snapshot
   const invalidToken = createGame();
   invalidToken.players[0].tokens[0].progress = 57;
   assert.throws(() => serializeGameState(invalidToken), /token/);
-  const withSessionSecret = createGame();\n  withSessionSecret.sessionToken = "must-not-serialize";\n  assert.throws(() => serializeGameState(withSessionSecret), /unsupported fields/);\n  const invalidWinner = createGame();
+  const withSessionSecret = createGame();
+  withSessionSecret.sessionToken = "must-not-serialize";
+  assert.throws(() => serializeGameState(withSessionSecret), /unsupported fields/);
+  const invalidWinner = createGame();
   invalidWinner.status = "won";
   invalidWinner.winner = "amber";
   assert.throws(() => serializeGameState(invalidWinner), /winner/);
