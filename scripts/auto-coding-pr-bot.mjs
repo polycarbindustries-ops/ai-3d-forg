@@ -82,7 +82,8 @@ function extractModelText(payload) {
 }
 
 export async function generateProposedContent({ task, currentContent, config, fetchImpl = fetch }) {
-  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(config.accountId)}/ai/run/${encodeURIComponent(config.model)}`;
+  const modelPath = String(config.model).split("/").map(encodeURIComponent).join("/");
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(config.accountId)}/ai/run/${modelPath}`;
   const prompt = [
     "You are a constrained code-editing assistant.",
     "Return ONLY a JSON object with one property named content containing the complete updated target file as a string.",
