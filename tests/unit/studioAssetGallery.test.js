@@ -7,7 +7,7 @@ test("gallery manifest includes the nine verified Jungle Ludo GLBs exactly once"
   assert.deepEqual(JUNGLE_LUDO_ASSETS.map(asset => asset.id), expected);
   assert.equal(new Set(JUNGLE_LUDO_ASSETS.map(asset => asset.file)).size, 9);
   for (const asset of JUNGLE_LUDO_ASSETS) {
-    assert.match(asset.file, /\\.glb$/);
+    assert.ok(asset.file.endsWith(".glb"));
     assert.ok(asset.sizeBytes > 0);
     assert.match(asset.gitBlobSha, /^[a-f0-9]{40}$/);
   }
