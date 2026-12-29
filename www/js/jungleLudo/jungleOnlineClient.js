@@ -98,7 +98,7 @@ export function createJungleOnlineClient({ WebSocketCtor = globalThis.WebSocket,
       return;
     }
     if (message.action === "dice_rolled") {
-      publish({ diceFace: message.face, awaitingServer: false, error: null });
+      publish({ diceFace: message.face, error: null });
       return;
     }
     if (message.action === "room_left") {
