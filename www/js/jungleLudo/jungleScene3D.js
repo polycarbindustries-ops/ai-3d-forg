@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
 import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
+import { createCleanupRegistry } from "./junglePerfUx.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
 const GLB_ASSET_URLS = Object.freeze({
@@ -319,7 +320,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const pawn = hits.map(hit => { let object = hit.object; while (object && !object.userData.tokenId) object = object.parent; return object; }).find(Boolean);
     if (pawn) { selected = pawn.userData.tokenId; onPawnSelect(selected, pawn.userData.playerId); }
   }
-  renderer.domElement.addEventListener("pointerdown", onPointer);
+  renderer.domElement.addEventListener("pointerdown", onPointer);\n  cleanupRegistry.add(() => renderer.domElement.removeEventListener("pointerdown", onPointer));
   function onContextLost(event) {
     event.preventDefault();
     if (disposed) return;
@@ -341,7 +342,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(width, height, false);
   }
   resize();
-  resizeObserver = new ResizeObserver(resize); resizeObserver.observe(container);
+  resizeObserver = new ResizeObserver(resize); resizeObserver.observe(container);\n  cleanupRegistry.add(() => resizeObserver?.disconnect());
   const clock = new THREE.Clock();
   function animate() {
     if (disposed) return;
