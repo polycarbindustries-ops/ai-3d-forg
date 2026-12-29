@@ -258,8 +258,8 @@ test("recovered pending tasks retain history and enter guarded extension after t
     env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }
   });
   await f.bot.start();
-  await f.bot.pause();
   f.advance(12 * 60 * 60 * 1000 + 1000);
+  await f.bot.pause();
   const before = await f.bot.status();
   assert.equal(before.status, "paused");
   const started = await f.bot.resume();
