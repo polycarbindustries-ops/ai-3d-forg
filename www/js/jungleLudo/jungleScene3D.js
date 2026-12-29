@@ -4,12 +4,22 @@ import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
 import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE } from "./sceneConfig.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
-const ASSET_ROOT = new URL("../../../assets/jungle-ludo/", import.meta.url);
+const GLB_ASSET_URLS = Object.freeze({
+  lion: new URL("../../../assets/jungle-ludo/lion.glb", import.meta.url).href,
+  snake: new URL("../../../assets/jungle-ludo/snake.glb", import.meta.url).href,
+  monkey: new URL("../../../assets/jungle-ludo/monkey.glb", import.meta.url).href,
+  turtle: new URL("../../../assets/jungle-ludo/turtle.glb", import.meta.url).href,
+  fox: new URL("../../../assets/jungle-ludo/fox.glb", import.meta.url).href,
+  rat: new URL("../../../assets/jungle-ludo/rat.glb", import.meta.url).href,
+  jungle_tree: new URL("../../../assets/jungle-ludo/jungle_tree.glb", import.meta.url).href,
+  wooden_dice: new URL("../../../assets/jungle-ludo/wooden_dice.glb", import.meta.url).href,
+  pedestal: new URL("../../../assets/jungle-ludo/pedestal.glb", import.meta.url).href
+});
 const loader = new GLTFLoader();
 
 function assetUrl(kind) {
   const mapping = getPawnAsset(kind);
-  return mapping.file ? new URL(mapping.file, ASSET_ROOT).href : null;
+  return mapping.file ? GLB_ASSET_URLS[kind] ?? null : null;
 }
 
 function makeFallback(kind) {
