@@ -3,8 +3,8 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-29T20:24:59.858Z",
-    "status": "running",
+    "updatedAt": "2026-12-29T21:13:28.905Z",
+    "status": "completed",
     "startedAt": "2026-12-29T09:06:04.838Z",
     "completedTasks": [
       {
@@ -914,13 +914,7 @@
         "completedAt": "2026-12-29T18:22:56.616Z"
       }
     ],
-    "activeTask": {
-      "id": "production-build",
-      "type": "production-build",
-      "title": "Verify production frontend build",
-      "startedAt": "2026-12-29T20:24:59.858Z",
-      "attempt": 1
-    },
+    "activeTask": null,
     "nextTask": {
       "id": "local-glb-assets",
       "type": "glb-assets",
@@ -1009,10 +1003,18 @@
         "attempts": 0,
         "maxAttempts": 3,
         "nextAttemptAt": 0
+      },
+      {
+        "id": "production-build",
+        "type": "production-build",
+        "title": "Verify production frontend build",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 0
       }
     ],
     "pausedAt": null,
-    "endedAt": null,
+    "endedAt": "2026-12-29T21:13:28.905Z",
     "lastError": null
   }
 }
