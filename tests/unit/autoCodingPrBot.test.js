@@ -4,7 +4,8 @@ import {
   getCloudflareConfig,
   parseQueue,
   resolveAllowedTarget,
-  selectNextPendingTask
+  selectNextPendingTask,
+  replenishQueueFromRoadmap
 } from "../../scripts/auto-coding-pr-bot.mjs";
 
 const validQueue = {
@@ -90,4 +91,28 @@ test("Cloudflare configuration reports each missing secret name without exposing
   assert.match(result.reason, /CLOUDFLARE_ACCOUNT_ID/);
   assert.match(result.reason, /CLOUDFLARE_API_TOKEN/);
   assert.equal(result.reason.includes("account-secret-value"), false);
+});
+
+test("selector skips tasks that already have remote auto-code branches", () => {
+  assert.equal(selectNextPendingTask(validQueue, ["first-safe-task"]).id, "second-safe-task");
+  assert.equal(selectNextPendingTask(validQueue, ["first-safe-task", "second-safe-task"]), null);
+});
+
+test("roadmap replenishment selects only explicitly allowlisted safe test tasks once", () => {
+  const queue = { version: 1, tasks: structuredClone(validQueue.tasks).map(task => ({ ...task, status: "done" })) };
+  const roadmap = {
+    version: 1,
+    tasks: [
+      { id: "jl-002", status: "pending" },
+      { id: "jl-008", status: "pending" },
+      { id: "jl-014", status: "pending" }
+    ]
+  };
+  const first = replenishQueueFromRoadmap(queue, roadmap);
+  assert.equal(first.task.roadmapTaskId, "jl-008");
+  assert.equal(first.task.targetFile, "tests/unit/jungleLudoPawns.test.js");
+  const second = replenishQueueFromRoadmap(first.queue, roadmap);
+  assert.equal(second.task.roadmapTaskId, "jl-014");
+  const third = replenishQueueFromRoadmap(second.queue, roadmap);
+  assert.equal(third.task, null);
 });
