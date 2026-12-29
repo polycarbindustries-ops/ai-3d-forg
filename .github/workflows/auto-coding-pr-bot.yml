@@ -1,0 +1,90 @@
+name: Safe Auto-Coding PR Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: safe-auto-coding-pr-bot
+  cancel-in-progress: false
+
+jobs:
+  propose-one-task:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate one bounded proposal (fails closed without verified free-tier config)
+        id: bot
+        env:
+          TITAN_ZERO_SPEND_CONFIRMED: ${{ vars.TITAN_ZERO_SPEND_CONFIRMED }}
+          CLOUDFLARE_WORKERS_AI_FREE_TIER_CONFIRMED: ${{ vars.CLOUDFLARE_WORKERS_AI_FREE_TIER_CONFIRMED }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_WORKERS_AI_MODEL: ${{ vars.CLOUDFLARE_WORKERS_AI_MODEL }}
+        run: node scripts/auto-coding-pr-bot.mjs
+
+      - name: Create isolated task branch
+        if: steps.bot.outputs.task_id != ''
+        env:
+          TASK_ID: ${{ steps.bot.outputs.task_id }}
+        run: |
+          set -euo pipefail
+          git switch -c "auto-code/${TASK_ID}"
+
+      - name: Run full unit and regression suite
+        if: steps.bot.outputs.task_id != ''
+        run: npm run test:ci
+
+      - name: Run production build
+        if: steps.bot.outputs.task_id != ''
+        run: npm run build
+
+      - name: Commit and push proposal branch
+        if: steps.bot.outputs.task_id != ''
+        env:
+          TASK_ID: ${{ steps.bot.outputs.task_id }}
+          TARGET_FILE: ${{ steps.bot.outputs.target_file }}
+        run: |
+          set -euo pipefail
+          git add -- "${TARGET_FILE}" tasks/auto-coding-queue.json
+          git diff --cached --check
+          git commit -m "chore(auto-code): propose ${TASK_ID}"
+          git push --set-upstream origin "auto-code/${TASK_ID}"
+
+      - name: Open pull request (never auto-merge)
+        if: steps.bot.outputs.task_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK_ID: ${{ steps.bot.outputs.task_id }}
+        run: |
+          set -euo pipefail
+          gh pr create \
+            --base main \
+            --head "auto-code/${TASK_ID}" \
+            --title "chore(auto-code): ${TASK_ID}" \
+            --body "## Safe Auto-Coding proposal
+
+          - Generated from one pending queue task.
+          - Only the task's approved unit-test target file and queue status are included.
+          - Full unit tests and production build passed before opening this PR.
+          - No direct push to main and no auto-merge.
+          - Review the diff before merging."
