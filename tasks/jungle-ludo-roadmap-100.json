@@ -1,0 +1,859 @@
+{
+  "version": 1,
+  "project": "Jungle Ludo",
+  "totalTasks": 100,
+  "phases": [
+    {
+      "id": "01-foundation",
+      "title": "Project foundation and architecture",
+      "taskCount": 10
+    },
+    {
+      "id": "02-board-world",
+      "title": "Jumanji-style 3D board and jungle world",
+      "taskCount": 10
+    },
+    {
+      "id": "03-crown-cave",
+      "title": "Crown Cave and central landmark",
+      "taskCount": 10
+    },
+    {
+      "id": "04-pawns",
+      "title": "Six GLB pawns and asset integrity",
+      "taskCount": 10
+    },
+    {
+      "id": "05-animation",
+      "title": "Mixamo animation integration",
+      "taskCount": 10
+    },
+    {
+      "id": "06-gameplay",
+      "title": "Power Tiles and core gameplay",
+      "taskCount": 10
+    },
+    {
+      "id": "07-feedback",
+      "title": "Non-brutal VFX, audio and mobile HUD",
+      "taskCount": 10
+    },
+    {
+      "id": "08-multiplayer",
+      "title": "Socket.IO multiplayer and resilience",
+      "taskCount": 10
+    },
+    {
+      "id": "09-quality",
+      "title": "Gameplay tests, performance and release readiness",
+      "taskCount": 10
+    },
+    {
+      "id": "10-android-release",
+      "title": "Android APK CI/CD and delivery",
+      "taskCount": 10
+    }
+  ],
+  "tasks": [
+    {
+      "id": "jl-001",
+      "phase": "01-foundation",
+      "title": "Define Jungle Ludo scene and module boundaries",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), define jungle ludo scene and module boundaries. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-002",
+      "phase": "01-foundation",
+      "title": "Document board coordinate and tile indexing contract",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), document board coordinate and tile indexing contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-003",
+      "phase": "01-foundation",
+      "title": "Add deterministic board-layout fixture coverage",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), add deterministic board-layout fixture coverage. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-004",
+      "phase": "01-foundation",
+      "title": "Add pawn identity and asset manifest schema tests",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), add pawn identity and asset manifest schema tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-005",
+      "phase": "01-foundation",
+      "title": "Define game-state serialization contract",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), define game-state serialization contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-006",
+      "phase": "01-foundation",
+      "title": "Add deterministic dice-roll adapter tests",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), add deterministic dice-roll adapter tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-007",
+      "phase": "01-foundation",
+      "title": "Define turn-state transition matrix",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), define turn-state transition matrix. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-008",
+      "phase": "01-foundation",
+      "title": "Add mobile-safe asset loading budget checks",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), add mobile-safe asset loading budget checks. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-009",
+      "phase": "01-foundation",
+      "title": "Document offline single-player fallback behavior",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), document offline single-player fallback behavior. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-010",
+      "phase": "01-foundation",
+      "title": "Add gameplay event naming contract",
+      "targetArea": "foundation",
+      "prompt": "For Jungle Ludo (Project foundation and architecture), add gameplay event naming contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-011",
+      "phase": "02-board-world",
+      "title": "Create Jumanji-inspired board art direction brief",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), create jumanji-inspired board art direction brief. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-012",
+      "phase": "02-board-world",
+      "title": "Specify circular and cross-path board geometry",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), specify circular and cross-path board geometry. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-013",
+      "phase": "02-board-world",
+      "title": "Define tile placement and board coordinate transforms",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), define tile placement and board coordinate transforms. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-014",
+      "phase": "02-board-world",
+      "title": "Specify jungle floor and foliage asset budget",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), specify jungle floor and foliage asset budget. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-015",
+      "phase": "02-board-world",
+      "title": "Define board collision and pawn navigation anchors",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), define board collision and pawn navigation anchors. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-016",
+      "phase": "02-board-world",
+      "title": "Add board layout boundary tests",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), add board layout boundary tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-017",
+      "phase": "02-board-world",
+      "title": "Specify camera framing for portrait and landscape",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), specify camera framing for portrait and landscape. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-018",
+      "phase": "02-board-world",
+      "title": "Define low-end Android scene quality profiles",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), define low-end android scene quality profiles. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-019",
+      "phase": "02-board-world",
+      "title": "Add board scene loading fallback tests",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), add board scene loading fallback tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-020",
+      "phase": "02-board-world",
+      "title": "Document board lighting and readability rules",
+      "targetArea": "board-world",
+      "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), document board lighting and readability rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-021",
+      "phase": "03-crown-cave",
+      "title": "Design Crown Cave entrance silhouette and materials",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), design crown cave entrance silhouette and materials. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-022",
+      "phase": "03-crown-cave",
+      "title": "Specify central crown pedestal geometry",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), specify central crown pedestal geometry. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-023",
+      "phase": "03-crown-cave",
+      "title": "Define cave interior navigation and camera clearance",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), define cave interior navigation and camera clearance. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-024",
+      "phase": "03-crown-cave",
+      "title": "Specify emissive crown landmark lighting",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), specify emissive crown landmark lighting. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-025",
+      "phase": "03-crown-cave",
+      "title": "Add Crown Cave scene manifest validation tests",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), add crown cave scene manifest validation tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-026",
+      "phase": "03-crown-cave",
+      "title": "Define crown interaction trigger boundaries",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), define crown interaction trigger boundaries. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-027",
+      "phase": "03-crown-cave",
+      "title": "Add central landmark visibility tests",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), add central landmark visibility tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-028",
+      "phase": "03-crown-cave",
+      "title": "Specify cave ambience audio cues",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), specify cave ambience audio cues. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-029",
+      "phase": "03-crown-cave",
+      "title": "Document cave asset LOD and texture limits",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), document cave asset lod and texture limits. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-030",
+      "phase": "03-crown-cave",
+      "title": "Add fallback behavior when cave assets are missing",
+      "targetArea": "crown-cave",
+      "prompt": "For Jungle Ludo (Crown Cave and central landmark), add fallback behavior when cave assets are missing. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-031",
+      "phase": "04-pawns",
+      "title": "Validate lion GLB manifest and pivot conventions",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate lion glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-032",
+      "phase": "04-pawns",
+      "title": "Validate snake GLB manifest and pivot conventions",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate snake glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-033",
+      "phase": "04-pawns",
+      "title": "Validate monkey GLB manifest and pivot conventions",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate monkey glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-034",
+      "phase": "04-pawns",
+      "title": "Validate turtle GLB manifest and pivot conventions",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate turtle glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-035",
+      "phase": "04-pawns",
+      "title": "Validate fox GLB manifest and pivot conventions",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate fox glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-036",
+      "phase": "04-pawns",
+      "title": "Validate rat GLB manifest and pivot conventions",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate rat glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-037",
+      "phase": "04-pawns",
+      "title": "Define shared pawn scale and ground-contact contract",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), define shared pawn scale and ground-contact contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-038",
+      "phase": "04-pawns",
+      "title": "Add pawn GLB metadata validation tests",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), add pawn glb metadata validation tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-039",
+      "phase": "04-pawns",
+      "title": "Specify pawn thumbnail and loading placeholder behavior",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), specify pawn thumbnail and loading placeholder behavior. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-040",
+      "phase": "04-pawns",
+      "title": "Document asset licensing and provenance requirements",
+      "targetArea": "pawns",
+      "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), document asset licensing and provenance requirements. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-041",
+      "phase": "05-animation",
+      "title": "Map idle animation clips for six pawns",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), map idle animation clips for six pawns. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-042",
+      "phase": "05-animation",
+      "title": "Map movement animation clips for six pawns",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), map movement animation clips for six pawns. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-043",
+      "phase": "05-animation",
+      "title": "Map capture reaction clips with non-violent staging",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), map capture reaction clips with non-violent staging. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-044",
+      "phase": "05-animation",
+      "title": "Define Mixamo rig compatibility checklist",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), define mixamo rig compatibility checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-045",
+      "phase": "05-animation",
+      "title": "Specify animation retargeting and root-motion policy",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), specify animation retargeting and root-motion policy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-046",
+      "phase": "05-animation",
+      "title": "Add animation manifest schema tests",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), add animation manifest schema tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-047",
+      "phase": "05-animation",
+      "title": "Define animation transition and blend rules",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), define animation transition and blend rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-048",
+      "phase": "05-animation",
+      "title": "Specify animation compression and clip budgets",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), specify animation compression and clip budgets. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-049",
+      "phase": "05-animation",
+      "title": "Add missing-animation fallback tests",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), add missing-animation fallback tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-050",
+      "phase": "05-animation",
+      "title": "Document animation attribution and license review",
+      "targetArea": "animation",
+      "prompt": "For Jungle Ludo (Mixamo animation integration), document animation attribution and license review. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-051",
+      "phase": "06-gameplay",
+      "title": "Define Power Tile plus-three-steps rules",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), define power tile plus-three-steps rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-052",
+      "phase": "06-gameplay",
+      "title": "Define Power Tile swap rules",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), define power tile swap rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-053",
+      "phase": "06-gameplay",
+      "title": "Specify deterministic power-tile resolution order",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), specify deterministic power-tile resolution order. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-054",
+      "phase": "06-gameplay",
+      "title": "Add plus-three-steps rule unit tests",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), add plus-three-steps rule unit tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-055",
+      "phase": "06-gameplay",
+      "title": "Add swap rule unit tests",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), add swap rule unit tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-056",
+      "phase": "06-gameplay",
+      "title": "Define turn ownership and extra-turn rules",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), define turn ownership and extra-turn rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-057",
+      "phase": "06-gameplay",
+      "title": "Specify safe-tile and home-entry rules",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), specify safe-tile and home-entry rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-058",
+      "phase": "06-gameplay",
+      "title": "Add move validation and overshoot tests",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), add move validation and overshoot tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-059",
+      "phase": "06-gameplay",
+      "title": "Define capture VFX trigger events",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), define capture vfx trigger events. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-060",
+      "phase": "06-gameplay",
+      "title": "Add capture event and reward-state tests",
+      "targetArea": "gameplay",
+      "prompt": "For Jungle Ludo (Power Tiles and core gameplay), add capture event and reward-state tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-061",
+      "phase": "07-feedback",
+      "title": "Design friendly capture sparkle VFX",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), design friendly capture sparkle vfx. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-062",
+      "phase": "07-feedback",
+      "title": "Specify non-brutal pawn return animation",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), specify non-brutal pawn return animation. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-063",
+      "phase": "07-feedback",
+      "title": "Define Web Audio sound event map",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), define web audio sound event map. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-064",
+      "phase": "07-feedback",
+      "title": "Add audio event dispatch unit tests",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), add audio event dispatch unit tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-065",
+      "phase": "07-feedback",
+      "title": "Specify audio mute and volume persistence",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), specify audio mute and volume persistence. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-066",
+      "phase": "07-feedback",
+      "title": "Design portrait mobile HUD hierarchy",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), design portrait mobile hud hierarchy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-067",
+      "phase": "07-feedback",
+      "title": "Design landscape mobile HUD layout",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), design landscape mobile hud layout. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-068",
+      "phase": "07-feedback",
+      "title": "Add HUD state mapping tests",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), add hud state mapping tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-069",
+      "phase": "07-feedback",
+      "title": "Specify touch target and accessibility sizing",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), specify touch target and accessibility sizing. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-070",
+      "phase": "07-feedback",
+      "title": "Add reduced-motion and low-effects settings tests",
+      "targetArea": "feedback",
+      "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), add reduced-motion and low-effects settings tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-071",
+      "phase": "08-multiplayer",
+      "title": "Define Socket.IO room and player identity contract",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), define socket.io room and player identity contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-072",
+      "phase": "08-multiplayer",
+      "title": "Specify server-authoritative turn validation",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), specify server-authoritative turn validation. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-073",
+      "phase": "08-multiplayer",
+      "title": "Define reconnect and resume protocol",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), define reconnect and resume protocol. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-074",
+      "phase": "08-multiplayer",
+      "title": "Add multiplayer message schema tests",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), add multiplayer message schema tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-075",
+      "phase": "08-multiplayer",
+      "title": "Specify duplicate command idempotency",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), specify duplicate command idempotency. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-076",
+      "phase": "08-multiplayer",
+      "title": "Define lobby ready and start lifecycle",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), define lobby ready and start lifecycle. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-077",
+      "phase": "08-multiplayer",
+      "title": "Add room membership transition tests",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), add room membership transition tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-078",
+      "phase": "08-multiplayer",
+      "title": "Specify disconnect grace and bot takeover policy",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), specify disconnect grace and bot takeover policy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-079",
+      "phase": "08-multiplayer",
+      "title": "Define server snapshot reconciliation",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), define server snapshot reconciliation. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-080",
+      "phase": "08-multiplayer",
+      "title": "Document rate limits and abuse-resistant input validation",
+      "targetArea": "multiplayer",
+      "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), document rate limits and abuse-resistant input validation. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-081",
+      "phase": "09-quality",
+      "title": "Add board path traversal integration tests",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add board path traversal integration tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-082",
+      "phase": "09-quality",
+      "title": "Add pawn selection and movement scenario tests",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add pawn selection and movement scenario tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-083",
+      "phase": "09-quality",
+      "title": "Add power-tile interaction scenario tests",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add power-tile interaction scenario tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-084",
+      "phase": "09-quality",
+      "title": "Add capture and respawn scenario tests",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add capture and respawn scenario tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-085",
+      "phase": "09-quality",
+      "title": "Add multiplayer turn-order scenario tests",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add multiplayer turn-order scenario tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-086",
+      "phase": "09-quality",
+      "title": "Define 30 FPS low-end Android performance budget",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), define 30 fps low-end android performance budget. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-087",
+      "phase": "09-quality",
+      "title": "Add asset loading and memory budget checks",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add asset loading and memory budget checks. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-088",
+      "phase": "09-quality",
+      "title": "Specify crash-safe save and resume tests",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), specify crash-safe save and resume tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-089",
+      "phase": "09-quality",
+      "title": "Add visual regression capture checklist",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add visual regression capture checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-090",
+      "phase": "09-quality",
+      "title": "Create manual QA matrix for Android screen sizes",
+      "targetArea": "quality",
+      "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), create manual qa matrix for android screen sizes. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-091",
+      "phase": "10-android-release",
+      "title": "Define Capacitor Android build configuration checklist",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), define capacitor android build configuration checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-092",
+      "phase": "10-android-release",
+      "title": "Add Android manifest capability audit tests",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), add android manifest capability audit tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-093",
+      "phase": "10-android-release",
+      "title": "Specify debug APK artifact naming and upload",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), specify debug apk artifact naming and upload. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-094",
+      "phase": "10-android-release",
+      "title": "Define release signing secret handling policy",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), define release signing secret handling policy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-095",
+      "phase": "10-android-release",
+      "title": "Add APK artifact existence verification",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), add apk artifact existence verification. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-096",
+      "phase": "10-android-release",
+      "title": "Specify GitHub Actions Android build job boundaries",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), specify github actions android build job boundaries. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-097",
+      "phase": "10-android-release",
+      "title": "Add workflow permission and branch safety tests",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), add workflow permission and branch safety tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-098",
+      "phase": "10-android-release",
+      "title": "Define version code and version name policy",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), define version code and version name policy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-099",
+      "phase": "10-android-release",
+      "title": "Document Play internal testing release checklist",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), document play internal testing release checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jl-100",
+      "phase": "10-android-release",
+      "title": "Add end-to-end APK smoke-test checklist",
+      "targetArea": "android-release",
+      "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), add end-to-end apk smoke-test checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
+      "status": "pending"
+    }
+  ]
+}
