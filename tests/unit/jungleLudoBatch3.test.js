@@ -38,8 +38,8 @@ test("disconnect marks a seat for bot takeover", () => {
   rooms.startMatch(room.code, room.sessionToken);
   const firstRoll = rooms.rollDice(room.code, room.sessionToken);
   rooms.submitTurn(room.code, room.sessionToken, firstRoll.legalMoves[0]);
-  rooms.rollDice(room.code, room.sessionToken);
-  rooms.submitTurn(room.code, room.sessionToken);
+  const secondRoll = rooms.rollDice(room.code, room.sessionToken);
+  rooms.submitTurn(room.code, room.sessionToken, secondRoll.legalMoves[0]);
   const updated = rooms.disconnectPlayer(room.code, jade.sessionToken);
   assert.equal(updated.players.jade.connected, false);
   assert.equal(updated.players.jade.isBot, true);
