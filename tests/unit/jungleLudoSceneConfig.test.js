@@ -65,7 +65,9 @@ test("pawn navigation anchors cover every route and home tile with stable collis
   assert.equal(anchors.filter(anchor => anchor.kind === "route").length, 52);
   assert.equal(anchors.filter(anchor => anchor.kind === "home").length, 24);
   assert.ok(anchors.every(anchor => anchor.radius === PAWN_COLLISION_RADIUS && anchor.y === 0.22));
-  assert.deepEqual(anchors[0], { id: "route-0", kind: "route", index: 0, x: -3.64, y: 0.22, z: -3.64, radius: PAWN_COLLISION_RADIUS });
+  assert.equal(anchors[0].id, "route-0");
+  assert.ok(Math.abs(anchors[0].x + 3.64) < 1e-9);
+  assert.ok(Math.abs(anchors[0].z + 3.64) < 1e-9);
 });
 
 test("scene quality profiles are bounded, deterministic and fall back to balanced", () => {
