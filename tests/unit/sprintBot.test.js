@@ -379,7 +379,7 @@ test("checkpoint diagnostics redact tokens, access codes, auth headers and crede
   await f.bot.nextStep();
   const exported = await f.bot.exportCheckpoint();
   const diagnostic = exported.checkpoint.lastError.message;
-  assert.match(diagnostic, /\\[REDACTED\\]/);
+  assert.ok(diagnostic.includes("[REDACTED]"));
   for (const secret of [accessCode, token, "abc.def.ghi", "user:pass", "secretvalue"]) assert.equal(diagnostic.includes(secret), false);
 });
 
