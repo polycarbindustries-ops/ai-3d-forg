@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
 import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE } from "./sceneConfig.js";
+import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
 const GLB_ASSET_URLS = Object.freeze({
@@ -81,6 +82,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
 
   const board = new THREE.Group(); scene.add(board);
   const legalHighlights = new THREE.Group(); scene.add(legalHighlights);
+  const powerRings = [];
   const base = new THREE.Mesh(new THREE.BoxGeometry(8.45, 0.5, 8.45), new THREE.MeshStandardMaterial({ color: 0x36533a, roughness: 0.9 }));
   base.position.y = -0.28; base.receiveShadow = true; board.add(base);
   const top = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.14, 8.1), new THREE.MeshStandardMaterial({ color: 0x9a7547, roughness: 0.92 }));
@@ -100,7 +102,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const tile = new THREE.Mesh(tileGeometry, material);
     const position = boardToWorld(point, 0.13); tile.position.set(position.x, position.y, position.z);
     tile.receiveShadow = true; tile.castShadow = true; board.add(tile);
-    if (power) addRing(board, position, power.type === "boost" ? 0xffd44f : 0xb99aff, 0.22);
+    if (power) { const ring = addRing(board, position, power.type === "boost" ? 0xffd44f : 0xb99aff, 0.22); powerRings.push(ring); }
     else if (isSafeTile(globalIndex)) addRing(board, position, 0x67e5b0, 0.2);
   });
 
@@ -163,6 +165,12 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   let cameraPulseUntil = 0;
   let cameraPulseStrength = 0;
   const animations = new Map();
+  let legalPawnIds = new Set();
+  let victoryActive = false;
+  let victoryStartedAt = 0;
+  let victoryParticles = null;
+  let victoryParticlePositions = null;
+  let victoryParticleVelocities = [];
 
   function getTokenPosition(playerId, token) {
     const player = BOARD_CONFIG.players.find(item => item.id === playerId);
@@ -174,6 +182,24 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const home = BOARD_CONFIG.homeStretches[player.home];
     const point = home[Math.min(5, token.progress - 52)];
     return boardToWorld(point, 0.34);
+  }
+
+  function getTokenHeading(playerId, token) {
+    const player = BOARD_CONFIG.players.find(item => item.id === playerId);
+    if (!player || token.progress < 0) return 0;
+    const current = getTokenPosition(playerId, token);
+    let next = current;
+    if (token.progress < 51) {
+      const nextIndex = BOARD_CONFIG.getGlobalTileIndex(playerId, token.progress + 1);
+      next = getPathWorldPosition(nextIndex, 0.34);
+    } else if (token.progress === 51) {
+      next = boardToWorld(BOARD_CONFIG.homeStretches[player.home][0], 0.34);
+    } else {
+      const home = BOARD_CONFIG.homeStretches[player.home];
+      const nextIndex = Math.min(5, token.progress - 51);
+      next = boardToWorld(home[nextIndex], 0.34);
+    }
+    return getPawnHeadingAngle(current, next);
   }
 
   function ensurePawn(playerId, token) {
@@ -189,10 +215,15 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   }
 
   function updateGame(game, legalMoves = []) {
+    legalPawnIds = new Set(legalMoves);
+    if (game.status === "won" && !victoryActive) startVictoryBurst();
+    if (game.status !== "won") victoryActive = false;
     game.players.forEach(player => player.tokens.forEach(token => {
       const pawn = ensurePawn(player.id, token);
       const target = getTokenPosition(player.id, token);
       if (!animations.has(token.id)) pawn.position.set(target.x, target.y, target.z);
+      pawn.userData.baseY = target.y;
+      pawn.rotation.y = getTokenHeading(player.id, token);
       pawn.userData.finished = token.finished;
     }));
     pawnRoot.children.forEach(object => {
@@ -224,6 +255,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     if (!pawn || !target) return;
     const start = pawn.position.clone();
     const end = new THREE.Vector3(target.x, target.y ?? 0.34, target.z);
+    pawn.rotation.y = getPawnHeadingAngle(start, end);
     const middle = start.clone().lerp(end, 0.5); middle.y += 0.52;
     const curve = new THREE.CatmullRomCurve3([start, middle, end]);
     animations.set(tokenId, { curve, started: performance.now(), duration: 520 });
@@ -252,6 +284,29 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     }, 720);
   }
 
+  function startVictoryBurst() {
+    if (victoryActive) return;
+    victoryActive = true;
+    victoryStartedAt = performance.now();
+    const count = 56;
+    victoryParticlePositions = new Float32Array(count * 3);
+    victoryParticleVelocities = [];
+    for (let i = 0; i < count; i += 1) {
+      const angle = (i / count) * Math.PI * 2;
+      const speed = 0.55 + (i % 7) * 0.12;
+      victoryParticlePositions[i * 3] = Math.cos(angle) * 0.16;
+      victoryParticlePositions[i * 3 + 1] = 0.08;
+      victoryParticlePositions[i * 3 + 2] = Math.sin(angle) * 0.16;
+      victoryParticleVelocities.push({ x: Math.cos(angle) * speed, y: 0.65 + (i % 5) * 0.12, z: Math.sin(angle) * speed });
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(victoryParticlePositions, 3));
+    const material = new THREE.PointsMaterial({ color: 0xffd76a, size: 0.12, transparent: true, opacity: 0.95, depthWrite: false });
+    victoryParticles = new THREE.Points(geometry, material);
+    victoryParticles.position.set(0, 0.95, 0);
+    board.add(victoryParticles);
+  }
+
   function onPointer(event) {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -273,14 +328,21 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   function animate() {
     if (disposed) return;
     frame = requestAnimationFrame(animate);
-    const elapsed = clock.getElapsedTime();
+    const delta = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.elapsedTime;
     const pulseRemaining = Math.max(0, cameraPulseUntil - performance.now());
     const pulse = pulseRemaining > 0 ? Math.sin((1 - pulseRemaining / 520) * Math.PI) * cameraPulseStrength : 0;
     camera.fov = defaultFov - pulse * 3.2;
     camera.updateProjectionMatrix();
-    crownGroup.rotation.y = elapsed * 0.48;
+    const victoryState = getVictoryCelebrationState(victoryActive, victoryActive ? (performance.now() - victoryStartedAt) / 1000 : 0);
+    crownGroup.rotation.y = elapsed * 0.48 * victoryState.crownSpinMultiplier;
     crownGroup.position.y = 0.9 + Math.sin(elapsed * 1.8) * 0.06;
     fireflies.rotation.y = elapsed * 0.04;
+    powerRings.forEach((ring, index) => {
+      const pulse = getActiveTurnPulse(elapsed * 0.72 + index * 0.13);
+      ring.scale.setScalar(1 + pulse * 0.18);
+      ring.material.emissiveIntensity = 0.85 + pulse * 1.1;
+    });
     animations.forEach((animation, tokenId) => {
       const pawn = pawnObjects.get(tokenId); if (!pawn) { animations.delete(tokenId); return; }
       const progress = Math.min(1, (performance.now() - animation.started) / animation.duration);
@@ -289,6 +351,39 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       pawn.position.y += Math.sin(progress * Math.PI) * 0.48;
       if (progress >= 1) animations.delete(tokenId);
     });
+    pawnRoot.children.forEach(pawn => {
+      const tokenId = pawn.userData.tokenId;
+      if (animations.has(tokenId)) return;
+      if (legalPawnIds.has(tokenId)) {
+        const pulse = getActiveTurnPulse(elapsed * 0.62);
+        pawn.position.y = (pawn.userData.baseY ?? pawn.position.y) + 0.035 + pulse * 0.055;
+        if (selected !== tokenId) pawn.scale.setScalar(0.34 + pulse * 0.018);
+      } else {
+        pawn.position.y = pawn.userData.baseY ?? pawn.position.y;
+        if (selected !== tokenId) pawn.scale.setScalar(0.34);
+      }
+    });
+    if (victoryParticles && victoryParticlePositions) {
+      const age = (performance.now() - victoryStartedAt) / 1000;
+      for (let i = 0; i < victoryParticleVelocities.length; i += 1) {
+        const velocity = victoryParticleVelocities[i];
+        const offset = i * 3;
+        victoryParticlePositions[offset] += velocity.x * delta;
+        victoryParticlePositions[offset + 1] += velocity.y * delta - 0.42 * delta * delta;
+        victoryParticlePositions[offset + 2] += velocity.z * delta;
+        velocity.y -= 0.84 * delta;
+      }
+      victoryParticles.geometry.attributes.position.needsUpdate = true;
+      victoryParticles.material.opacity = Math.max(0, 1 - age / 2.4);
+      if (age >= 2.4) {
+        board.remove(victoryParticles);
+        victoryParticles.geometry.dispose();
+        victoryParticles.material.dispose();
+        victoryParticles = null;
+        victoryParticlePositions = null;
+        victoryParticleVelocities = [];
+      }
+    }
     renderer.render(scene, camera);
   }
   animate();
