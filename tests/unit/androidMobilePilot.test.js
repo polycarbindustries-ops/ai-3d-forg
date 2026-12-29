@@ -55,3 +55,10 @@ test("47 base result includes issues array",()=>assert.ok(Array.isArray(validate
 test("48 HTML result includes refs array",()=>assert.ok(Array.isArray(inspectHtmlAssetReferences(html).refs)));
 test("49 HTML result includes issues array",()=>assert.ok(Array.isArray(inspectHtmlAssetReferences(html).issues)));
 test("50 report returns deterministic result",()=>assert.deepEqual(createAndroidPilotReport({config,assetBase:"./",html,distFiles:["index.html"]}),createAndroidPilotReport({config,assetBase:"./",html,distFiles:["index.html"]})));
+
+test("missing optional nested Android configuration reports safe fallback issues", () => {
+  const result = validateMobileBuildConfig({ ...config, server: undefined, android: undefined });
+  assert.equal(result.ok, false);
+  assert.ok(result.issues.includes("ANDROID_SCHEME_MUST_BE_HTTPS"));
+  assert.ok(result.issues.includes("MIXED_CONTENT_MUST_BE_DISABLED"));
+});
