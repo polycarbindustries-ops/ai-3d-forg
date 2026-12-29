@@ -462,3 +462,5 @@ button,[role="button"]{touch-action:manipulation}
 .titan-provider-state.state-eligible{background:#dcfce7;color:#166534}
 .titan-provider-state.state-locked,.titan-provider-state.state-not-configured{background:#fef3c7;color:#92400e}
 @media(max-width:520px){.titan-asset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.titan-asset-gallery,.titan-provider-health{padding:12px}.titan-asset-actions{gap:5px}.titan-asset-actions button,.titan-asset-actions a{padding:7px 8px}}
+
+.titan-game-launch{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin:12px 0 4px;padding:11px 16px;border-radius:12px;background:linear-gradient(135deg,#356b3f,#244e32);border:1px solid #6e9b64;color:#f4f7df;text-decoration:none;font-weight:800;box-shadow:0 7px 20px rgba(20,60,30,.16)}.titan-game-launch:focus-visible{outline:3px solid #d8b65b;outline-offset:3px}
