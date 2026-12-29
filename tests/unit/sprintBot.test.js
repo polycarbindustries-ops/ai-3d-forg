@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard, sprintExtensionGuard } from "../../server/sprintBot.js";
+import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard, sprintExtensionGuard, SPRINT_TASK_COMMANDS } from "../../server/sprintBot.js";
 
 async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title: "Test one" }], now = 1_800_000_000_000, env = { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }, runner = async () => ({ summary: "ok" }), checkpointUrl = null, fetchImpl = async () => ({ ok: false, status: 404 }) } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-"));
@@ -15,6 +15,15 @@ async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title
   await bot.init();
   return { bot, statePath, advance: ms => { clock += ms; } };
 }
+
+test("allowlisted Node tasks pass script arguments directly to process.execPath", () => {
+  const nodeTasks = Object.entries(SPRINT_TASK_COMMANDS).filter(([, [kind]]) => kind === "exec");
+  assert.ok(nodeTasks.length > 0);
+  for (const [taskType, [, args]] of nodeTasks) {
+    assert.notEqual(args[0], "node", `${taskType} must not repeat the Node executable in args[0]`);
+    assert.ok(args.length > 0, `${taskType} must define script arguments`);
+  }
+});
 
 test("starts with exact state fields and runs the first deterministic task", async t => {
   let calls = 0;
