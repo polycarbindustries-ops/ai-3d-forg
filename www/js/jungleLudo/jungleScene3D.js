@@ -80,6 +80,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   const fill = new THREE.DirectionalLight(0x7dbd9a, 0.65); fill.position.set(8, 5, -7); scene.add(fill);
 
   const board = new THREE.Group(); scene.add(board);
+  const legalHighlights = new THREE.Group(); scene.add(legalHighlights);
   const base = new THREE.Mesh(new THREE.BoxGeometry(8.45, 0.5, 8.45), new THREE.MeshStandardMaterial({ color: 0x36533a, roughness: 0.9 }));
   base.position.y = -0.28; base.receiveShadow = true; board.add(base);
   const top = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.14, 8.1), new THREE.MeshStandardMaterial({ color: 0x9a7547, roughness: 0.92 }));
@@ -187,7 +188,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     return object;
   }
 
-  function updateGame(game) {
+  function updateGame(game, legalMoves = []) {
     game.players.forEach(player => player.tokens.forEach(token => {
       const pawn = ensurePawn(player.id, token);
       const target = getTokenPosition(player.id, token);
@@ -198,6 +199,23 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       const playerId = object.userData.playerId;
       const isCurrent = BOARD_CONFIG.players[game.turnIndex]?.id === playerId;
       object.scale.setScalar(isCurrent && object.userData.tokenId === selected ? 0.42 : 0.34);
+    });
+    while (legalHighlights.children.length) {
+      const marker = legalHighlights.children.pop();
+      legalHighlights.remove(marker);
+      marker.geometry?.dispose();
+      marker.material?.dispose();
+    }
+    legalMoves.forEach(tokenId => {
+      const pawn = pawnObjects.get(tokenId);
+      if (!pawn) return;
+      const marker = new THREE.Mesh(
+        new THREE.TorusGeometry(0.38, 0.045, 8, 28),
+        new THREE.MeshStandardMaterial({ color: 0xf2d16d, emissive: 0x9b6b18, emissiveIntensity: 0.9 })
+      );
+      marker.rotation.x = -Math.PI / 2;
+      marker.position.set(pawn.position.x, 0.13, pawn.position.z);
+      legalHighlights.add(marker);
     });
   }
 
