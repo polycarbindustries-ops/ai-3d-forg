@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
-import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, CROWN_CAVE_LAYOUT } from "./sceneConfig.js";
+import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, CROWN_CAVE_LAYOUT, CROWN_CAVE_LIGHTING } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
 import { createCleanupRegistry } from "./junglePerfUx.js";
 
@@ -118,14 +118,14 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   cave.castShadow = true; board.add(cave);
   const caveOpening = new THREE.Mesh(
     new THREE.TorusGeometry(CROWN_CAVE_LAYOUT.entranceRadius, CROWN_CAVE_LAYOUT.entranceTubeRadius, 12, 48),
-    new THREE.MeshStandardMaterial({ color: 0xd0a84c, emissive: 0x8a5b12, emissiveIntensity: 0.8, metalness: 0.65 })
+    new THREE.MeshStandardMaterial(CROWN_CAVE_LIGHTING.entrance)
   );
   caveOpening.position.set(CROWN_CAVE_LAYOUT.centerX, CROWN_CAVE_LAYOUT.entranceY, CROWN_CAVE_LAYOUT.centerZ);
   caveOpening.rotation.x = Math.PI / 2; board.add(caveOpening);
   const crownGroup = new THREE.Group();
   crownGroup.position.set(CROWN_CAVE_LAYOUT.centerX, CROWN_CAVE_LAYOUT.crownY, CROWN_CAVE_LAYOUT.centerZ);
   board.add(crownGroup);
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.82, roughness: 0.2, emissive: 0x6b3e08, emissiveIntensity: 0.55 });
+  const crownMat = new THREE.MeshStandardMaterial(CROWN_CAVE_LIGHTING.crown);
   const crownBand = new THREE.Mesh(new THREE.TorusGeometry(CROWN_CAVE_LAYOUT.crownBandRadius, CROWN_CAVE_LAYOUT.crownBandTubeRadius, 8, 32), crownMat);
   crownBand.rotation.x = Math.PI / 2; crownGroup.add(crownBand);
   for (let i = 0; i < CROWN_CAVE_LAYOUT.crownSpikeCount; i += 1) {
@@ -134,7 +134,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     spike.position.set(Math.cos(angle) * CROWN_CAVE_LAYOUT.crownBandRadius * 0.9, CROWN_CAVE_LAYOUT.crownSpikeHeight * 0.64, Math.sin(angle) * CROWN_CAVE_LAYOUT.crownBandRadius * 0.9);
     crownGroup.add(spike);
   }
-  const runeMat = new THREE.MeshStandardMaterial({ color: 0x6cc6a1, emissive: 0x1a9868, emissiveIntensity: 1.7 });
+  const runeMat = new THREE.MeshStandardMaterial(CROWN_CAVE_LIGHTING.runes);
   for (let i = 0; i < CROWN_CAVE_LAYOUT.runeCount; i += 1) {
     const rune = new THREE.Mesh(new THREE.OctahedronGeometry(CROWN_CAVE_LAYOUT.runeRadius, 0), runeMat);
     const angle = i / CROWN_CAVE_LAYOUT.runeCount * Math.PI * 2;
@@ -436,7 +436,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       tree.position.set(x, 0.12, z); tree.scale.setScalar(0.8); props.add(tree);
     });
     const pedestalModel = (pawnTemplates.get("pedestal") ?? makeFallback("pedestal")).clone(true);
-    pedestalModel.position.set(0, 0.12, 0); pedestalModel.scale.setScalar(0.7); props.add(pedestalModel);
+    pedestalModel.position.set(CROWN_CAVE_LAYOUT.centerX, CROWN_CAVE_LAYOUT.pedestalY, CROWN_CAVE_LAYOUT.centerZ); pedestalModel.scale.setScalar(CROWN_CAVE_LAYOUT.pedestalScale); props.add(pedestalModel);
     const diceModel = (pawnTemplates.get("wooden_dice") ?? makeFallback("dice")).clone(true);
     diceModel.position.set(0.9, 0.22, 0); diceModel.scale.setScalar(0.55); props.add(diceModel);
     ["fox", "rat"].forEach((kind, index) => {
