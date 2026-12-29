@@ -137,7 +137,7 @@ export function createJungleOnlineClient({ WebSocketCtor = globalThis.WebSocket,
       clearConnectTimer();
       if (state.phase !== "left" && !disposed) {
         sessionToken = null;
-        publish({ phase: "error", connected: false, awaitingServer: false, error: "Connection lost. The server will hand your seat to a jungle bot. Retry or switch to a local mode." });
+        publish({ phase: "error", connected: false, roomCode: null, playerId: null, room: null, awaitingServer: false, error: "Connection lost. The server will hand your seat to a jungle bot. Retry or switch to a local mode." });
       }
       rejectConnect?.(new Error("Connection closed before the room server responded."));
       resolveConnect = null; rejectConnect = null; connectPromise = null;
