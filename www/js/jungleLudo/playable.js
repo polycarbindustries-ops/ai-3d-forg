@@ -115,7 +115,8 @@ function renderHud(message) {
   const isMyTurn = mode !== "online" || current?.id === onlineState?.playerId;
   const playerLabels = { amber: "You · Lion", jade: "Jade Bot · Serpent", azure: "Azure Bot · Monkey", crimson: "Crimson Bot · Turtle" };
   turnPlayer.textContent = mode === "online" ? (seat?.displayName || current?.label || "Waiting") : mode === "bots" ? (playerLabels[current?.id] ?? hud.currentPlayerLabel) : hud.currentPlayerLabel;
-  turnPlayer.style.color = colors[hud.currentPlayerId] ?? "#e7bd5b";
+  turnPlayer.style.color = "#ffe08a";
+  turnPlayer.dataset.player = hud.currentPlayerId || "unknown";
   turnHint.textContent = hud.status === "won" ? "Crown claimed!" : pending ? "Choose a highlighted pawn" : mode === "online" && !isMyTurn ? (isBot ? "Jungle bot is taking this turn…" : "Waiting for the other explorer…") : isBot ? "Jungle bot is thinking…" : "Roll the dice to move";
   rollButton.disabled = mode === "online" ? (!onlineClient?.canRoll() || Boolean(onlineState?.awaitingServer)) : !hud.canRoll || isBot;
   resetButton.classList.toggle("hidden", mode === "online");
