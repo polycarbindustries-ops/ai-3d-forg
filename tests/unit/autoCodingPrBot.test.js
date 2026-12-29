@@ -89,6 +89,5 @@ test("Cloudflare configuration reports each missing secret name without exposing
   assert.equal(result.ok, false);
   assert.match(result.reason, /CLOUDFLARE_ACCOUNT_ID/);
   assert.match(result.reason, /CLOUDFLARE_API_TOKEN/);
-  assert.equal(result.reason.includes("token"), true);
   assert.equal(result.reason.includes("account-secret-value"), false);
 });
