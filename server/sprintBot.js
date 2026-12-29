@@ -231,7 +231,7 @@ export function createSprintBot({
       const attempts = task.attempts + 1;
       const retryable = attempts < task.maxAttempts;
       const delay = sprintRetryDelayMs(attempts);
-      state.lastError = { taskId: task.id, code: String(error?.code || "TASK_FAILED").slice(0, 80), message: redactDiagnosticMessage([error?.message, error?.stderr].filter(Boolean).join("\\n"), [env.TITAN_ACCESS_CODE, env.HF_TOKEN, ...Object.entries(env).filter(([key]) => /(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(key)).map(([, value]) => value)]), at: iso(now()) };
+      state.lastError = { taskId: task.id, code: String(error?.code || "TASK_FAILED").slice(0, 80), message: redactDiagnosticMessage([error?.message, error?.stderr].filter(Boolean).join(String.fromCharCode(10)), [env.TITAN_ACCESS_CODE, env.HF_TOKEN, ...Object.entries(env).filter(([key]) => /(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET|PASSWORD)$/i.test(key)).map(([, value]) => value)]), at: iso(now()) };
       state.activeTask = null;
       if (retryable) queue.push({ ...task, attempts, nextAttemptAt: now() + delay });
       else { state.completedTasks.push({ id: task.id, type: task.type, title: task.title, completedAt: iso(now()), outcome: "blocked-after-retries", attempts }); state.completedTasks = state.completedTasks.slice(-500); }
