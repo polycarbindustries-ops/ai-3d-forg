@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-29T10:02:06.626Z",
+    "updatedAt": "2026-12-29T10:02:39.282Z",
     "status": "running",
     "startedAt": "2026-12-29T09:06:04.838Z",
     "completedTasks": [
@@ -227,14 +227,14 @@
         "id": "local-glb-assets",
         "type": "glb-assets",
         "title": "Generate and validate nine local Jungle Ludo GLBs",
-        "completedAt": "2026-12-29T10:02:05.625Z"
+        "completedAt": "2026-12-29T10:02:38.210Z"
       }
     ],
     "activeTask": {
       "id": "production-build-regression",
       "type": "production-build",
       "title": "Run production build regression check",
-      "startedAt": "2026-12-29T10:02:06.626Z",
+      "startedAt": "2026-12-29T10:02:39.282Z",
       "attempt": 1
     },
     "nextTask": {
@@ -324,7 +324,7 @@
         "title": "Generate and validate nine local Jungle Ludo GLBs",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798538825625
+        "nextAttemptAt": 1798538858210
       }
     ],
     "pausedAt": null,
