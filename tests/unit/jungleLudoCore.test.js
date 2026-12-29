@@ -65,7 +65,7 @@ test("three consecutive sixes forfeit the turn and clear the streak", () => {
 test("landing on an unsafe opponent tile sends the captured token to base", () => {
   const game = createGame();
   game.players[0].tokens[0].progress = 4;
-  game.players[1].tokens[0].progress = 43; // jade start 13 + 43 = amber global tile 17
+  game.players[1].tokens[0].progress = 44; // jade start 13 + 44 = amber global tile 5
   const result = moveToken(game, "amber-1", 1);
   assert.equal(result.state.players[1].tokens[0].progress, -1);
   assert.ok(result.events.some(event => event.type === "capture" && event.vfx === "soft-leaf-burst"));
@@ -82,11 +82,14 @@ test("safe tile landing does not capture an opponent", () => {
 
 test("exact finish is required and all four tokens must finish to win", () => {
   const game = createGame();
+  game.players[0].tokens[0].progress = FINISH_PROGRESS - 1;
+  assert.equal(getLegalMoves(game, 2).includes("amber-1"), false);
   game.players[0].tokens[0].progress = FINISH_PROGRESS - 2;
-  assert.equal(getLegalMoves(game, 1).includes("amber-1"), false);
   const exact = moveToken(game, "amber-1", 2);
   assert.equal(exact.state.players[0].tokens[0].finished, true);
   assert.equal(exact.state.status, "playing");
+  exact.state.players[0].tokens[0].finished = false;
+  exact.state.players[0].tokens[0].progress = FINISH_PROGRESS - 1;
   for (const token of exact.state.players[0].tokens.slice(1)) {
     token.progress = FINISH_PROGRESS;
     token.finished = true;
