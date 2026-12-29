@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "TITAN V50 zero-spend deterministic sprint queue. Task types are allowlisted in server/sprintBot.js.",
+  "description": "TITAN V50 zero-spend deterministic sprint queue. Task types are allowlisted in server/sprintBot.js. Continuous post-recovery validation chain; only fixed server-side allowlisted local commands are executable.",
   "tasks": [
     {
       "id": "test-suite",
@@ -36,6 +36,36 @@
       "id": "blueprint-validation-tests",
       "type": "blueprint-validation-tests",
       "title": "Verify local 3D blueprint validation",
+      "maxAttempts": 3
+    },
+    {
+      "id": "glb-integrity-regression",
+      "type": "glb-integrity-tests",
+      "title": "Validate GLB binary structure, bounds and game-ready normalization",
+      "maxAttempts": 3
+    },
+    {
+      "id": "pbr-material-safety",
+      "type": "pbr-material-safety-tests",
+      "title": "Run PBR material safety regression tests",
+      "maxAttempts": 3
+    },
+    {
+      "id": "offline-queue-regression",
+      "type": "offline-queue-tests",
+      "title": "Run offline queue persistence and resume regression tests",
+      "maxAttempts": 3
+    },
+    {
+      "id": "blueprint-regression",
+      "type": "blueprint-validation-tests",
+      "title": "Run local blueprint validation regression tests",
+      "maxAttempts": 3
+    },
+    {
+      "id": "production-build-regression",
+      "type": "production-build",
+      "title": "Run production build regression check",
       "maxAttempts": 3
     }
   ]
