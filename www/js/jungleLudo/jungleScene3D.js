@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
-import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE } from "./sceneConfig.js";
+import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
 import { createCleanupRegistry } from "./junglePerfUx.js";
 
@@ -165,7 +165,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   let frameCount = 0;
   const transientTimers = new Set();
   const transientDust = new Set();
-  const defaultFov = camera.fov;
+  let defaultFov = camera.fov;
   let cameraPulseUntil = 0;
   let cameraPulseStrength = 0;
   const animations = new Map();
@@ -340,7 +340,13 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
 
   function resize() {
     const width = Math.max(1, container.clientWidth); const height = Math.max(1, container.clientHeight);
-    camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    const framing = getCameraFraming(camera.aspect);
+    defaultFov = framing.fov;
+    camera.fov = defaultFov;
+    camera.position.set(9.5 * framing.distanceScale, 12.5 * framing.distanceScale, 10.5 * framing.distanceScale);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(width, height, false);
   }
   resize();
   resizeObserver = new ResizeObserver(resize); resizeObserver.observe(container);
@@ -431,7 +437,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     ready,
     updateGame,
     pulseCamera(kind = "dice") { cameraPulseStrength = kind === "capture" ? 1.25 : kind === "power" ? 1.5 : kind === "six" ? 1.8 : 0.55; cameraPulseUntil = performance.now() + 520; },
-    resetView() { camera.position.set(9.5, 12.5, 10.5); camera.lookAt(0, 0, 0); camera.fov = defaultFov; camera.updateProjectionMatrix(); cameraPulseUntil = 0; },
+    resetView() { resize(); cameraPulseUntil = 0; },
     animatePawn,
     animateCapture,
     getFallbackAssets: () => [...fallbackKinds],
