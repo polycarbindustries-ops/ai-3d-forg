@@ -79,11 +79,11 @@ export class JungleLudoRooms {
     const face = this.dice();
     if (!Number.isInteger(face) || face < 1 || face > 6) throw new Error("Server dice source returned an invalid face");
     const rolled = rollDice(room.game, face);
-    room.game = rolled.state;
-    if (room.game.lastMove?.type === "three-sixes-forfeit") {
+    if (rolled.state.lastMove?.type === "three-sixes-forfeit") {
+      room.game = rolled.state;
       room.pendingRoll = null;
     } else {
-      room.pendingRoll = { playerId, face, legalMoves: rolled.legalMoves };
+      room.pendingRoll = { playerId, face, legalMoves: rolled.legalMoves, baseGame: room.game, rolledState: rolled.state };
     }
     room.updatedAt = this.now();
     return { room: this.snapshot(room), face, legalMoves: [...rolled.legalMoves] };
@@ -97,8 +97,9 @@ export class JungleLudoRooms {
     if (!pending || pending.playerId !== playerId) throw new Error("Roll the server dice before moving");
     if (pending.legalMoves.length && !pending.legalMoves.includes(tokenId)) throw new Error("Illegal pawn move");
     if (pending.legalMoves.length) {
-      room.game = moveToken(room.game, tokenId, pending.face).state;
-    } else if (room.game.lastMove?.type !== "three-sixes-forfeit") {
+      room.game = moveToken(pending.baseGame, tokenId, pending.face).state;
+    } else {
+      room.game = pending.rolledState;
       room.game.turnIndex = (room.game.turnIndex + 1) % PLAYER_IDS.length;
       room.game.turnNumber += 1;
       room.game.consecutiveSixes = 0;
@@ -134,9 +135,9 @@ export class JungleLudoRooms {
     if (rolled.state.lastMove?.type === "three-sixes-forfeit") {
       room.game = rolled.state;
     } else {
-      const tokenId = chooseBotMove(rolled.state, rolled.face);
+      const tokenId = chooseBotMove(room.game, rolled.face);
       if (tokenId) {
-        const result = moveToken(rolled.state, tokenId, rolled.face);
+        const result = moveToken(room.game, tokenId, rolled.face);
         result.state.rngState = rolled.state.rngState;
         room.game = result.state;
       } else {
@@ -184,7 +185,7 @@ export class JungleLudoRooms {
   }
   snapshot(room) {
     const { sessionHashes, pendingRoll, ...publicRoom } = room;
-    return clone({ ...publicRoom, pendingRoll: pendingRoll ? { ...pendingRoll, legalMoves: [...pendingRoll.legalMoves] } : null });
+    return clone({ ...publicRoom, pendingRoll: pendingRoll ? { playerId: pendingRoll.playerId, face: pendingRoll.face, legalMoves: [...pendingRoll.legalMoves] } : null });
   }
 }
 
