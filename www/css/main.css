@@ -442,3 +442,23 @@ button,[role="button"]{touch-action:manipulation}
 
 
 .game-asset-stats{margin:14px 0;padding:12px 14px;border:1px solid var(--border-color,#d7dfdc);border-radius:12px;background:var(--card-bg,#fff);color:var(--text-color,#24332d)}.game-asset-stats h3{margin:0 0 8px;font-size:1rem}.game-asset-stats p{margin:5px 0;font-size:.86rem;overflow-wrap:anywhere}.game-asset-stats strong{font-weight:650}
+
+
+/* Light-theme 3D asset gallery and zero-spend provider readiness panel. */
+.titan-asset-gallery,.titan-provider-health{margin:16px 0;padding:16px;border:1px solid var(--border-color,#d7dfdc);border-radius:16px;background:var(--card-bg,#fff);color:var(--text-color,#24332d)}
+.titan-gallery-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.titan-gallery-heading h2{margin:5px 0;font-size:1.12rem;color:inherit}
+.titan-gallery-heading p,.titan-gallery-status{margin:5px 0;color:var(--text-muted,#64748b);font-size:.82rem;line-height:1.5}
+.titan-asset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px}
+.titan-asset-card{min-width:0;padding:12px;border:1px solid var(--border-color,#d7dfdc);border-radius:12px;background:var(--card-bg,#fff)}
+.titan-asset-card h3{margin:0 0 5px;font-size:.95rem}
+.titan-asset-card p{margin:0 0 10px;color:var(--text-muted,#64748b);font-size:.75rem;overflow-wrap:anywhere}
+.titan-asset-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.titan-asset-actions button,.titan-asset-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 10px;border:1px solid var(--accent,#008cff);border-radius:8px;background:var(--card-bg,#fff);color:var(--accent,#0077cc);font:inherit;font-size:.76rem;font-weight:700;text-decoration:none;cursor:pointer}
+.titan-asset-actions button:hover,.titan-asset-actions a:hover{background:rgba(0,140,255,.08)}
+.titan-provider-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.titan-provider-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid var(--border-color,#d7dfdc);border-radius:10px;background:var(--card-bg,#fff);text-transform:capitalize;font-size:.85rem}
+.titan-provider-state{padding:4px 7px;border-radius:999px;background:#eef2f7;color:#475569;font-size:.68rem;font-weight:800;white-space:nowrap}
+.titan-provider-state.state-eligible{background:#dcfce7;color:#166534}
+.titan-provider-state.state-locked,.titan-provider-state.state-not-configured{background:#fef3c7;color:#92400e}
+@media(max-width:520px){.titan-asset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.titan-asset-gallery,.titan-provider-health{padding:12px}.titan-asset-actions{gap:5px}.titan-asset-actions button,.titan-asset-actions a{padding:7px 8px}}
