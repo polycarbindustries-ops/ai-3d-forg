@@ -130,9 +130,10 @@ function updateOnlineLobby(state) {
   if (!onlineLobby) return;
   onlineLobby.classList.toggle("hidden", mode !== "online");
   if (mode !== "online") return;
-  const labels = { idle: "Ready", connecting: "Connecting…", waiting_host: "Waiting · Host", waiting_players: "Waiting for host", in_match: "Live match", left: "Left", error: "Offline" };
-  byId("onlineStatus").textContent = labels[state.phase] || "Online";
-  byId("onlineStatus").classList.toggle("is-connecting", state.phase === "connecting");
+  const connection = getConnectionStatus(state.phase, Boolean(state.socket?.connected || state.connected));
+  byId("onlineStatus").dataset.connection = connection.state;
+  byId("onlineStatusLabel").textContent = connection.label;
+  byId("onlineStatus").classList.toggle("is-connecting", connection.state === "waking");
   onlineFeedback.textContent = state.error || state.notice || "Create a room or enter a code to join.";
   retryOnlineButton.classList.toggle("hidden", state.phase !== "error");
   const hasRoom = Boolean(state.room && state.roomCode);
@@ -321,6 +322,7 @@ byId("resetViewButton").addEventListener("click", () => scene?.resetView());
 byId("gameMode").addEventListener("change", event => {
   const nextMode = event.currentTarget.value;
   if (mode === "online" && nextMode !== "online") closeOnlineMode();
+  scene?.resetTransient?.();
   mode = nextMode; clearTimeout(botTimer);
   if (mode === "online") { openOnlineMode(); return; }
   game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] });
@@ -330,11 +332,9 @@ byId("gameMode").addEventListener("change", event => {
   renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "Four-player local pass-and-play is ready."); playDrum();
 });
 byId("resetButton").addEventListener("click", () => {
-  if (mode === "online") return;
-  clearTimeout(botTimer);
-  game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] }); pending = null; diceFace.textContent = "—"; scene?.resetView();
-  playDrum(); renderHud("A fresh jungle match is ready.");
+  if (mode !== "online") resetLocalMatch(mode);
 });
+byId("rematchButton").addEventListener("click", handleRematch);
 
 
 byId("createOnlineRoom").addEventListener("click", () => {
