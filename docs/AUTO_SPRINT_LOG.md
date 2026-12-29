@@ -9,7 +9,7 @@
   "extensionCycles": 0,
   "lastProgressAt": "2026-12-29T15:31:06.127Z",
   "lastCommitSha": "6bc8a6820da1703ccd92287d3f96c67c7435e970",
-  "lastApkCommitSha": "d5e50188fc9833f7a172bc90a05b03239a3c8e17",
+  "lastApkCommitSha": "6bc8a6820da1703ccd92287d3f96c67c7435e970",
   "history": [
     {
       "cycle": 1,
@@ -373,3 +373,8 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - Source commit: d5e50188fc9833f7a172bc90a05b03239a3c8e17
 
 | 23 | 2026-12-29T15:31:07.530Z | 23s | ACTIVE | 19 pass | 5 partial | 1 fail | Phase 1.2 Video-to-3D: Video frame extraction or Image-to-3D handoff missing. |
+
+
+### APK build result — 2026-12-29T15:31:57.242Z
+- Outcome: **success**
+- Source commit: 6bc8a6820da1703ccd92287d3f96c67c7435e970
