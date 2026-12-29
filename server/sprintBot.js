@@ -282,6 +282,33 @@ export function createSprintBot({
     return view();
   }
   async function resume() { return start(); }
+  async function requeueBlockedTasks(taskIds) {
+    if (!initialized) await init();
+    if (!canStart()) throw Object.assign(new Error("Emergency Stop is enabled; task recovery is blocked."), { status: 503, code: "EMERGENCY_STOP" });
+    if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true") throw Object.assign(new Error("Zero-spend confirmation is not enabled; task recovery is blocked."), { status: 423, code: "ZERO_SPEND_NOT_CONFIRMED" });
+    if (state.status === "running") throw Object.assign(new Error("Pause the sprint before recovering blocked tasks."), { status: 409, code: "SPRINT_MUST_BE_PAUSED" });
+    if (!Array.isArray(taskIds) || taskIds.length < 1 || taskIds.length > 6) throw Object.assign(new Error("Provide between one and six blocked task IDs."), { status: 400, code: "INVALID_RECOVERY_TASKS" });
+    const uniqueIds = [...new Set(taskIds)];
+    if (uniqueIds.length !== taskIds.length) throw Object.assign(new Error("Duplicate recovery task IDs are not allowed."), { status: 400, code: "DUPLICATE_RECOVERY_TASK" });
+    const blocked = new Map(state.completedTasks.filter(item => item.outcome === "blocked-after-retries").map(item => [item.id, item]));
+    const alreadyQueued = new Set(queue.map(item => item.id));
+    const recovered = [];
+    for (const id of uniqueIds) {
+      const prior = blocked.get(id);
+      if (!prior || !Object.hasOwn(TASK_COMMANDS, prior.type) || alreadyQueued.has(id)) {
+        throw Object.assign(new Error("Recovery task is not blocked, is not allowlisted, or is already queued: " + String(id).slice(0, 64)), { status: 409, code: "RECOVERY_TASK_NOT_ELIGIBLE" });
+      }
+      recovered.push({ id: prior.id, type: prior.type, title: prior.title, attempts: 0, maxAttempts: 3, nextAttemptAt: 0 });
+      alreadyQueued.add(id);
+    }
+    queue.push(...recovered);
+    state.status = "paused";
+    state.pausedAt = iso(now());
+    state.lastError = null;
+    refreshNext();
+    await persist();
+    return { ...view(), recoveredTaskIds: recovered.map(task => task.id), recoveryQueued: true };
+  }
   async function exportCheckpoint() {
     if (!initialized) await init();
     await persistChain;
@@ -296,7 +323,7 @@ export function createSprintBot({
     safe.lastError = safe.lastError ? { taskId: safe.lastError.taskId, code: safe.lastError.code, at: safe.lastError.at } : null;
     return { schemaVersion: 1, checkpoint: safe };
   }
-  return { init, start, pause, resume, nextStep, exportCheckpoint, status: async () => { if (!initialized) await init(); return view(); } };
+  return { init, start, pause, resume, nextStep, requeueBlockedTasks, exportCheckpoint, status: async () => { if (!initialized) await init(); return view(); } };
 }
 
 export async function defaultTaskRunner(task, { cwd = process.cwd(), env = process.env } = {}) {

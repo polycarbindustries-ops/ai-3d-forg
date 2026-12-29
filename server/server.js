@@ -550,8 +550,9 @@ const server = http.createServer(async (req, res) => {
     if (action === "start" || action === "resume") botStatus = await sprintBot.start();
     else if (action === "pause") botStatus = await sprintBot.pause();
     else if (action === "next-step") botStatus = await sprintBot.nextStep();
+    else if (action === "requeue-blocked") botStatus = await sprintBot.requeueBlockedTasks(body?.taskIds);
     else if (action === "status") botStatus = await sprintBot.status();
-    else return send(res, 400, { success: false, code: "INVALID_SPRINT_ACTION", error: "Use start, pause, resume, status or next-step." });
+    else return send(res, 400, { success: false, code: "INVALID_SPRINT_ACTION", error: "Use start, pause, resume, status, next-step or requeue-blocked." });
     return send(res, 200, { ...botStatus, cloudHandoff: getSprintRelayStatus().cloudHandoff });
   }
 
