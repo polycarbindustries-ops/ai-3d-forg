@@ -129,9 +129,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   scene.add(fireflies);
 
   const props = new THREE.Group(); board.add(props);
-  const propPositions = [[-3.6, -3.4], [3.5, 3.3], [-3.5, 3.4]];
-  propPositions.forEach(([x, z]) => { const tree = makeFallback("tree"); tree.position.set(x, 0.1, z); tree.scale.setScalar(0.8); props.add(tree); });
-  const pedestal = makeFallback("pedestal"); pedestal.position.set(0, 0.12, 0); pedestal.scale.setScalar(0.7); props.add(pedestal);
+  const decorativePawns = new THREE.Group(); board.add(decorativePawns);
 
   const pawnRoot = new THREE.Group(); scene.add(pawnRoot);
   const pawnObjects = new Map();
@@ -190,10 +188,13 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     });
   }
 
-  function animatePawn(tokenId, points) {
+  function animatePawn(tokenId, target) {
     const pawn = pawnObjects.get(tokenId);
-    if (!pawn || points.length < 2) return;
-    const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(point.x, point.y, point.z)));
+    if (!pawn || !target) return;
+    const start = pawn.position.clone();
+    const end = new THREE.Vector3(target.x, target.y ?? 0.34, target.z);
+    const middle = start.clone().lerp(end, 0.5); middle.y += 0.52;
+    const curve = new THREE.CatmullRomCurve3([start, middle, end]);
     animations.set(tokenId, { curve, started: performance.now(), duration: 520 });
   }
 
@@ -234,8 +235,26 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   }
   animate();
 
+  const ready = Promise.all(assetPromises).then(() => {
+    const propPositions = [[-3.6, -3.4], [3.5, 3.3], [-3.5, 3.4]];
+    propPositions.forEach(([x, z]) => {
+      const tree = (pawnTemplates.get("jungle_tree") ?? makeFallback("tree")).clone(true);
+      tree.position.set(x, 0.12, z); tree.scale.setScalar(0.8); props.add(tree);
+    });
+    const pedestalModel = (pawnTemplates.get("pedestal") ?? makeFallback("pedestal")).clone(true);
+    pedestalModel.position.set(0, 0.12, 0); pedestalModel.scale.setScalar(0.7); props.add(pedestalModel);
+    const diceModel = (pawnTemplates.get("wooden_dice") ?? makeFallback("dice")).clone(true);
+    diceModel.position.set(0.9, 0.22, 0); diceModel.scale.setScalar(0.55); props.add(diceModel);
+    ["fox", "rat"].forEach((kind, index) => {
+      const mascot = (pawnTemplates.get(kind) ?? makeFallback(kind)).clone(true);
+      mascot.position.set(index ? 3.25 : -3.25, 0.18, index ? -2.7 : 2.7);
+      mascot.scale.setScalar(0.32); decorativePawns.add(mascot);
+    });
+    return true;
+  });
+
   return {
-    ready: Promise.all(assetPromises).then(() => true),
+    ready,
     updateGame,
     animatePawn,
     getFallbackAssets: () => [...fallbackKinds],
