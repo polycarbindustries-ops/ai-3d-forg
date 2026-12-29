@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { queueRetryDelayMs, create3DResumeCoordinator } from "../../www/js/offline3DResume.js";
+import { queueRetryDelayMs, create3DResumeCoordinator, nextQueueRetryDelayMs } from "../../www/js/offline3DResume.js";
 
 function target() {
   const listeners = new Map();
@@ -78,4 +78,16 @@ test("Capacitor appStateChange resumes queued work and listener is removed on di
   assert.deepEqual(calls, ["capacitor-resume"]);
   coordinator.dispose();
   assert.equal(removed, true);
+});
+
+test("next offline retry delay selects the earliest persisted image job", () => {
+  const now = 1000;
+  const jobs = [
+    { file: {}, nextAttemptAt: 5000 },
+    { file: {}, nextAttemptAt: 3000 },
+    { file: null, nextAttemptAt: 1500 },
+    { file: {}, nextAttemptAt: 0 }
+  ];
+  assert.equal(nextQueueRetryDelayMs(jobs, now), 2000);
+  assert.equal(nextQueueRetryDelayMs([], now), null);
 });
