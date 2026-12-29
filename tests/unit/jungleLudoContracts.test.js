@@ -12,7 +12,7 @@ test("board coordinate contract maps player-relative progress to shared global c
     for (let progress = 0; progress < 52; progress += 1) {
       const globalIndex = BOARD_CONFIG.getGlobalTileIndex(player.id, progress);
       const point = BOARD_CONFIG.getTileCoordinate(globalIndex);
-      assert.deepEqual(point, BOARD_CONFIG.path[globalIndex]);
+      assert.deepEqual(point, { x: BOARD_CONFIG.path[globalIndex].x, y: BOARD_CONFIG.path[globalIndex].y });
       const world = boardToWorld(point);
       assert.equal(world.x, (point.x - 6.5) * 0.56);
       assert.equal(world.z, (point.y - 6.5) * 0.56);
@@ -48,7 +48,7 @@ test("game-state codec rejects malformed, unsupported, and inconsistent snapshot
   const invalidWinner = createGame();
   invalidWinner.status = "won";
   invalidWinner.winner = "amber";
-  assert.throws(() => serializeGameState(invalidWinner), /winner/);
+  assert.throws(() => serializeGameState(invalidWinner), /Won game state/);
   assert.throws(() => deserializeGameState(JSON.stringify({ schemaVersion: 1, game: null })), /object/);
 });
 
