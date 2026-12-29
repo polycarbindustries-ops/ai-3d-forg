@@ -221,7 +221,7 @@
       "title": "Design Crown Cave entrance silhouette and materials",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), design crown cave entrance silhouette and materials. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-022",
@@ -229,7 +229,7 @@
       "title": "Specify central crown pedestal geometry",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), specify central crown pedestal geometry. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-023",
@@ -237,7 +237,7 @@
       "title": "Define cave interior navigation and camera clearance",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), define cave interior navigation and camera clearance. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-024",
@@ -245,7 +245,7 @@
       "title": "Specify emissive crown landmark lighting",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), specify emissive crown landmark lighting. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-025",
@@ -253,7 +253,7 @@
       "title": "Add Crown Cave scene manifest validation tests",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), add crown cave scene manifest validation tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-026",

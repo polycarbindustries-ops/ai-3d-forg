@@ -17,6 +17,46 @@ export const BOARD_READABILITY_RULES = Object.freeze({
   swap: Object.freeze({ color: 0x9c7de5, roughness: 0.5, emissive: 0x39246d, emissiveIntensity: 0.9 })
 });
 
+export const CROWN_CAVE_LAYOUT = Object.freeze({
+  centerX: 0,
+  centerZ: 0,
+  baseTopRadius: 1.55,
+  baseBottomRadius: 1.75,
+  baseHeight: 0.62,
+  baseCenterY: 0.28,
+  entranceRadius: 0.92,
+  entranceTubeRadius: 0.12,
+  entranceY: 0.62,
+  pedestalY: 0.12,
+  pedestalScale: 0.7,
+  crownY: 0.9,
+  crownBandRadius: 0.38,
+  crownBandTubeRadius: 0.075,
+  crownSpikeCount: 5,
+  crownSpikeRadius: 0.09,
+  crownSpikeHeight: 0.28,
+  runeCount: 8,
+  runeOrbitRadius: 1.35,
+  runeY: 0.65,
+  runeRadius: 0.12,
+  navigationClearanceRadius: 1.9,
+  cameraMinimumDistance: 8
+});
+
+export const CROWN_CAVE_LIGHTING = Object.freeze({
+  entrance: Object.freeze({ color: 0xd0a84c, emissive: 0x8a5b12, emissiveIntensity: 0.8, metalness: 0.65 }),
+  crown: Object.freeze({ color: 0xf2c94c, emissive: 0x6b3e08, emissiveIntensity: 0.55, metalness: 0.82, roughness: 0.2 }),
+  runes: Object.freeze({ color: 0x6cc6a1, emissive: 0x1a9868, emissiveIntensity: 1.7 })
+});
+
+export const CROWN_CAVE_SCENE_MANIFEST = Object.freeze([
+  Object.freeze({ id: "cave-base", type: "procedural", assetKey: null, fallback: "rock-base", required: true }),
+  Object.freeze({ id: "entrance-rim", type: "procedural", assetKey: null, fallback: "stone-rim", required: true }),
+  Object.freeze({ id: "central-pedestal", type: "asset", assetKey: "pedestal", fallback: "pedestal", required: true }),
+  Object.freeze({ id: "crown-landmark", type: "procedural", assetKey: null, fallback: "crown", required: true }),
+  Object.freeze({ id: "cave-runes", type: "procedural", assetKey: null, fallback: "glowing-rune", required: true })
+]);
+
 export function getSceneQualityProfile(tier = "balanced") {
   return SCENE_QUALITY_PROFILES[tier] ?? SCENE_QUALITY_PROFILES.balanced;
 }
