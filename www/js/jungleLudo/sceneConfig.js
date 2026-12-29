@@ -45,6 +45,15 @@ export function getPawnHomeWorldPosition(playerId, tokenIndex) {
   return { x: center.x + offsets[tokenIndex][0], y: center.y, z: center.z + offsets[tokenIndex][1] };
 }
 
+export function getCameraFraming(aspectRatio) {
+  const aspect = Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 1;
+  const portrait = aspect < 0.8;
+  return Object.freeze({
+    fov: portrait ? 47 : 42,
+    distanceScale: portrait ? 1.18 : 1
+  });
+}
+
 export function getHudState(game, pendingMoves = []) {
   const current = BOARD_CONFIG.players[game.turnIndex] ?? null;
   return Object.freeze({
