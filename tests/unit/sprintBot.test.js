@@ -98,7 +98,7 @@ test("restores the pending queue from persisted sprint state after restart", asy
   t.after(() => rm(dir, { recursive: true, force: true }));
   const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
   await writeFile(queuePath, JSON.stringify({ tasks: [{ id: "persist-me", type: "test-suite" }] }));
-  const common = { env: { TITAN_ACCESS_CODE: "a".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" }, queuePath, statePath, runner: async () => ({ summary: "ok" }), schedule: () => 1, cancelSchedule: () => {} };
+  const common = { env: { TITAN_ACCESS_CODE: "a".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" }, queuePath, statePath, checkpointUrl: null, runner: async () => ({ summary: "ok" }), schedule: () => 1, cancelSchedule: () => {} };
   const first = createSprintBot(common); await first.init(); await first.nextStep();
   const second = createSprintBot({ ...common, env: { TITAN_ACCESS_CODE: "a".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "false" } });
   const restored = await second.init();
