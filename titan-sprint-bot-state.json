@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-29T18:22:57.709Z",
+    "updatedAt": "2026-12-29T19:31:42.345Z",
     "status": "running",
     "startedAt": "2026-12-29T09:06:04.838Z",
     "completedTasks": [
@@ -914,24 +914,22 @@
         "completedAt": "2026-12-29T18:22:56.616Z"
       }
     ],
-    "activeTask": null,
-    "nextTask": {
+    "activeTask": {
       "id": "test-suite",
       "type": "test-suite",
       "title": "Run complete unit test suite",
+      "startedAt": "2026-12-29T19:31:42.345Z",
+      "attempt": 1
+    },
+    "nextTask": {
+      "id": "production-build",
+      "type": "production-build",
+      "title": "Verify production frontend build",
       "attempts": 0,
       "maxAttempts": 3,
-      "nextAttemptAt": 1798568795819
+      "nextAttemptAt": 1798568826114
     },
     "pendingTasks": [
-      {
-        "id": "test-suite",
-        "type": "test-suite",
-        "title": "Run complete unit test suite",
-        "attempts": 0,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798568795819
-      },
       {
         "id": "production-build",
         "type": "production-build",
