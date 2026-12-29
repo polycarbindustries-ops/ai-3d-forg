@@ -23,6 +23,24 @@ export function createGalleryManifest(assets = JUNGLE_LUDO_ASSETS) {
   }));
 }
 
+export async function checkGalleryAssetAvailability({ assets = JUNGLE_LUDO_ASSETS, fetchImpl = globalThis.fetch } = {}) {
+  if (typeof fetchImpl !== "function") throw new Error("Asset fetch is unavailable.");
+  const results = await Promise.all(assets.map(async asset => {
+    const url = `./assets/jungle-ludo/${encodeURIComponent(asset.file)}`;
+    try {
+      const response = await fetchImpl(url, { method: "HEAD", cache: "no-store" });
+      return { id: asset.id, file: asset.file, ok: response.ok, status: response.status };
+    } catch (error) {
+      return { id: asset.id, file: asset.file, ok: false, status: 0, error: String(error?.message || "Network error") };
+    }
+  }));
+  return {
+    checked: results.length,
+    available: results.filter(item => item.ok).length,
+    missing: results.filter(item => !item.ok)
+  };
+}
+
 export function mountStudioAssetGallery(doc = globalThis.document) {
   if (!doc?.querySelector || doc.getElementById("titanAssetGallery")) return null;
   const main = doc.querySelector(".main-content");
@@ -35,13 +53,21 @@ export function mountStudioAssetGallery(doc = globalThis.document) {
   section.innerHTML = `
     <div class="titan-gallery-heading">
       <div><span class="titan-dashboard-kicker">VERIFIED LOCAL ASSETS</span><h2 id="titanAssetGalleryTitle">3D Studio Asset Gallery</h2><p>Preview or download the nine checked Jungle Ludo GLB files. No provider call is used.</p></div>
-      <span class="titan-live-pill">9 GLB assets</span>
+      <button type="button" class="pill-btn" id="titanGalleryRetry">Check / retry assets</button>
     </div>
     <div class="titan-asset-grid" id="titanAssetGrid"></div>
-    <p class="titan-gallery-status" id="titanGalleryStatus" aria-live="polite">Ready · local repository assets</p>`;
+    <p class="titan-gallery-status" id="titanGalleryStatus" aria-live="polite">Asset availability has not been checked.</p>`;
   const grid = section.querySelector("#titanAssetGrid");
+  const status = section.querySelector("#titanGalleryStatus");
+  const retry = section.querySelector("#titanGalleryRetry");
+  const manifest = createGalleryManifest();
 
-  for (const asset of createGalleryManifest()) {
+  if (!manifest.length) {
+    grid.textContent = "No 3D assets are listed yet. Use Check / retry assets after adding verified GLB files.";
+    status.textContent = "Empty gallery — no assets in the manifest.";
+  }
+
+  for (const asset of manifest) {
     const card = doc.createElement("article");
     card.className = "titan-asset-card";
     const title = doc.createElement("h3");
@@ -54,7 +80,6 @@ export function mountStudioAssetGallery(doc = globalThis.document) {
     preview.type = "button";
     preview.textContent = "Preview";
     preview.addEventListener("click", async () => {
-      const status = section.querySelector("#titanGalleryStatus");
       const viewerSection = doc.querySelector(".viewer-section");
       try {
         if (typeof globalThis.__titanInitViewer === "function") globalThis.__titanInitViewer();
@@ -66,7 +91,7 @@ export function mountStudioAssetGallery(doc = globalThis.document) {
         status.textContent = `${asset.name} preview loaded.`;
         viewerSection?.scrollIntoView?.({ behavior: "smooth", block: "start" });
       } catch (error) {
-        status.textContent = `Preview unavailable: ${error?.message || "model could not be loaded"}`;
+        status.textContent = `Preview unavailable: ${error?.message || "model could not be loaded"}. Use Download GLB or retry the asset check.`;
       }
     });
     const download = doc.createElement("a");
@@ -79,9 +104,32 @@ export function mountStudioAssetGallery(doc = globalThis.document) {
     grid.append(card);
   }
 
+  const refresh = async () => {
+    retry.disabled = true;
+    retry.textContent = "Checking…";
+    status.textContent = "Checking local GLB availability…";
+    try {
+      const result = await checkGalleryAssetAvailability();
+      if (!result.checked) {
+        status.textContent = "Empty gallery — no GLB files are configured. Add verified assets, then retry.";
+      } else if (result.missing.length) {
+        status.textContent = `Asset check incomplete: ${result.available}/${result.checked} available. Missing/unreachable: ${result.missing.map(item => item.file).join(", ")}. Tap retry after restoring the files.`;
+      } else {
+        status.textContent = `All ${result.available}/${result.checked} local GLB assets are reachable and ready for preview/download.`;
+      }
+    } catch (error) {
+      status.textContent = `Asset check failed: ${error?.message || "unknown error"}. Tap retry to check again; direct download links remain visible.`;
+    } finally {
+      retry.disabled = false;
+      retry.textContent = "Retry asset check";
+    }
+  };
+  retry.addEventListener("click", () => { void refresh(); });
+
   const anchor = doc.querySelector(".viewer-section");
   if (anchor?.parentNode === main) main.insertBefore(section, anchor);
   else main.append(section);
+  void refresh();
   return section;
 }
 
