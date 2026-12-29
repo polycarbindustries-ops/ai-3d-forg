@@ -18,6 +18,8 @@ const TASK_COMMANDS = Object.freeze({
   "test-suite": ["run", ["test:ci"]],
   "production-build": ["run", ["build"]],
   "glb-assets": ["exec", ["node", "scripts/generate-jungle-ludo-glbs.mjs"]],
+  "glb-integrity-tests": ["exec", ["node", "--test", "tests/unit/imageReliefGlb.test.js"]],
+  "pbr-material-safety-tests": ["exec", ["node", "--test", "tests/unit/materialSafety.test.js"]],
   "security-policy-tests": ["exec", ["node", "--test", "tests/unit/httpPolicy.test.js", "tests/unit/gate.test.js"]],
   "offline-queue-tests": ["exec", ["node", "--test", "tests/unit/offline3DResume.test.js", "tests/unit/offline3DQueuePersistence.test.js"]],
   "blueprint-validation-tests": ["exec", ["node", "--test", "tests/unit/blueprintValidation.test.js"]]
@@ -260,7 +262,7 @@ export function createSprintBot({
     state.extensionActivated = Boolean(state.extensionActivated);
     state.cycleCount = Math.max(0, Number(state.cycleCount) || 0);
     if (state.status === "running" && !state.activeStartedAt) state.activeStartedAt = state.startedAt || iso(current);
-    if (Array.isArray(saved?.pendingTasks)) queue = sanitizeQueue({ tasks: saved.pendingTasks });
+    if (Array.isArray(saved?.pendingTasks)) queue = sanitizeQueue({ tasks: [...saved.pendingTasks, ...queue] });
     if (state.activeTask?.id) {
       const interrupted = sanitizeQueue({ tasks: [{ ...state.activeTask, attempts: Math.max(0, Number(state.activeTask.attempt || 1) - 1) }] })[0];
       if (interrupted && !state.completedTasks.some(item => item.id === interrupted.id)) queue.unshift(interrupted);
@@ -287,12 +289,21 @@ export function createSprintBot({
     return view();
   }
 
-  async function start() {
+  async function start({ restart = false } = {}) {
     if (!initialized) await init();
     if (!canStart()) throw Object.assign(new Error("Emergency Stop is enabled; sprint cannot start."), { status: 503, code: "EMERGENCY_STOP" });
     if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true") throw Object.assign(new Error("Zero-spend confirmation is not enabled; sprint cannot start."), { status: 423, code: "ZERO_SPEND_NOT_CONFIRMED" });
     if (typeof env.TITAN_ACCESS_CODE !== "string" || env.TITAN_ACCESS_CODE.trim().length < 16) throw Object.assign(new Error("TITAN_ACCESS_CODE is not configured with the required minimum length."), { status: 503, code: "ACCESS_CODE_NOT_CONFIGURED" });
-    if (state.status === "running") return view();
+    if (restart) {
+      if (queue.length === 0) throw Object.assign(new Error("Cannot restart a fresh sprint window without pending allowlisted tasks."), { status: 409, code: "SPRINT_QUEUE_EMPTY" });
+      state.accumulatedActiveMs = 0;
+      state.activeStartedAt = null;
+      state.extensionActivated = false;
+      state.startedAt = iso(now());
+      state.endedAt = null;
+      state.pausedAt = null;
+      state.lastError = null;
+    } else if (state.status === "running") return view();
     if (state.status === "completed" && queue.length === 0) throw Object.assign(new Error("The 12-hour sprint has already reached its time cap and has no pending recovery tasks."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
     // A guarded recovery after the old 12-hour window starts a fresh clock;
     // completed-task history is retained and pending tasks are not discarded.
@@ -336,15 +347,16 @@ export function createSprintBot({
     const uniqueIds = [...new Set(taskIds)];
     if (uniqueIds.length !== taskIds.length) throw Object.assign(new Error("Duplicate recovery task IDs are not allowed."), { status: 400, code: "DUPLICATE_RECOVERY_TASK" });
     const blocked = new Map(state.completedTasks.filter(item => item.outcome === "blocked-after-retries").map(item => [item.id, item]));
-    const alreadyQueued = new Set(queue.map(item => item.id));
     const recovered = [];
     for (const id of uniqueIds) {
       const prior = blocked.get(id);
-      if (!prior || !Object.hasOwn(TASK_COMMANDS, prior.type) || alreadyQueued.has(id)) {
-        throw Object.assign(new Error("Recovery task is not blocked, is not allowlisted, or is already queued: " + String(id).slice(0, 64)), { status: 409, code: "RECOVERY_TASK_NOT_ELIGIBLE" });
+      if (!prior || !Object.hasOwn(TASK_COMMANDS, prior.type)) {
+        throw Object.assign(new Error("Recovery task is not blocked or is not allowlisted: " + String(id).slice(0, 64)), { status: 409, code: "RECOVERY_TASK_NOT_ELIGIBLE" });
       }
+      // Replace any stale configured/persisted copy so recovery always resets retries.
+      const queuedIndex = queue.findIndex(item => item.id === id);
+      if (queuedIndex >= 0) queue.splice(queuedIndex, 1);
       recovered.push({ id: prior.id, type: prior.type, title: prior.title, attempts: 0, maxAttempts: 3, nextAttemptAt: 0 });
-      alreadyQueued.add(id);
     }
     queue.push(...recovered);
     state.status = "paused";

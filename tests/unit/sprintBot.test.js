@@ -269,3 +269,92 @@ test("recovered pending tasks retain history and enter guarded extension after t
   assert.equal(started.durationMinutes, 960);
   assert.equal(started.nextTask.id, "test-one");
 });
+
+test("continuous sprint queue accepts GLB integrity and PBR safety checks", async t => {
+  const f = await fixture(t, {
+    tasks: [
+      { id: "glb-integrity-regression", type: "glb-integrity-tests", title: "GLB integrity" },
+      { id: "pbr-material-safety", type: "pbr-material-safety-tests", title: "PBR safety" }
+    ]
+  });
+  const initial = await f.bot.status();
+  assert.equal(initial.queueRemaining, 2);
+  assert.equal(initial.nextTask.id, "glb-integrity-regression");
+  await f.bot.start();
+  await f.bot.nextStep();
+  const next = await f.bot.status();
+  assert.equal(next.queueRemaining, 2);
+  assert.equal(next.nextTask.id, "pbr-material-safety");
+});
+
+test("restart starts a fresh guarded 12-hour window without deleting task history", async t => {
+  const f = await fixture(t);
+  await f.bot.start();
+  await f.bot.nextStep();
+  const before = await f.bot.status();
+  f.advance(12 * 60 * 60 * 1000);
+  await f.bot.pause();
+  const restarted = await f.bot.start({ restart: true });
+  assert.equal(restarted.status, "running");
+  assert.equal(restarted.elapsedMinutes, 0);
+  assert.equal(restarted.durationMinutes, 720);
+  assert.equal(restarted.extensionActivated, false);
+  assert.equal(restarted.completedTasks.length, before.completedTasks.length);
+});
+
+test("fresh sprint restart still refuses Emergency Stop and zero-spend violations", async t => {
+  const f = await fixture(t, { tasks: [{ id: "safe", type: "test-suite" }] });
+  const stoppedBot = createSprintBot({
+    env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    queuePath: path.dirname(f.statePath) + "/queue.json",
+    statePath: f.statePath,
+    checkpointUrl: null,
+    canStart: () => false,
+    schedule: () => 1,
+    cancelSchedule: () => {}
+  });
+  await stoppedBot.init();
+  await assert.rejects(() => stoppedBot.start({ restart: true }), error => error.code === "EMERGENCY_STOP");
+  const noSpendBot = createSprintBot({
+    env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "false" },
+    queuePath: path.dirname(f.statePath) + "/queue.json",
+    statePath: path.join(path.dirname(f.statePath), "no-spend.json"),
+    checkpointUrl: null,
+    schedule: () => 1,
+    cancelSchedule: () => {}
+  });
+  await noSpendBot.init();
+  await assert.rejects(() => noSpendBot.start({ restart: true }), error => error.code === "ZERO_SPEND_NOT_CONFIRMED");
+});
+
+test("configured sprint queue is merged with saved pending state and recovery resets stale retry counters", async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-merge-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks: [
+    { id: "test-one", type: "test-suite", title: "Configured blocked task", attempts: 2 },
+    { id: "pbr-check", type: "pbr-material-safety-tests", title: "New PBR task" }
+  ] }));
+  await writeFile(statePath, JSON.stringify({
+    version: 1, status: "paused", startedAt: new Date(1_800_000_000_000).toISOString(),
+    accumulatedActiveMs: 0, activeStartedAt: null, extensionActivated: false, cycleCount: 0,
+    completedTasks: [{ id: "test-one", type: "test-suite", title: "Blocked task", outcome: "blocked-after-retries", attempts: 3 }],
+    activeTask: null, nextTask: null, pendingTasks: [], pausedAt: new Date(1_800_000_010_000).toISOString(),
+    endedAt: null, lastError: null
+  }));
+  const bot = createSprintBot({
+    env: { TITAN_ACCESS_CODE: "q".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    queuePath, statePath, checkpointUrl: null,
+    runner: async () => ({ summary: "ok" }),
+    schedule: () => 1, cancelSchedule: () => {}
+  });
+  const restored = await bot.init();
+  assert.equal(restored.queueRemaining, 2);
+  const recovered = await bot.requeueBlockedTasks(["test-one"]);
+  assert.equal(recovered.queueRemaining, 2);
+  const persisted = JSON.parse(await readFile(statePath, "utf8"));
+  const task = persisted.pendingTasks.find(item => item.id === "test-one");
+  assert.equal(task.attempts, 0);
+  assert.equal(task.nextAttemptAt, 0);
+  assert.ok(persisted.pendingTasks.some(item => item.id === "pbr-check"));
+});

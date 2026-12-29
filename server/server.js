@@ -560,7 +560,7 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req, 4096);
     const action = String(body?.action || "");
     let botStatus;
-    if (action === "start" || action === "resume") botStatus = await sprintBot.start();
+    if (action === "start" || action === "resume") botStatus = await sprintBot.start({ restart: action === "start" && body?.restart === true });
     else if (action === "pause") botStatus = await sprintBot.pause();
     else if (action === "next-step") botStatus = await sprintBot.nextStep();
     else if (action === "status") botStatus = await sprintBot.status();
