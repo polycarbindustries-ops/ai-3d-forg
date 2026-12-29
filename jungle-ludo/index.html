@@ -26,7 +26,7 @@
           <label class="online-label" for="onlinePlayerName">Player name <span>(optional)</span></label>
           <input id="onlinePlayerName" class="online-input" maxlength="32" autocomplete="nickname" placeholder="Jungle Explorer">
           <div class="online-action-grid"><button id="createOnlineRoom" class="online-primary" type="button">Create Room</button></div>
-          <div class="online-code-wrap hidden" id="onlineCodeWrap"><span class="online-label">ROOM CODE</span><div class="online-code-row"><strong id="onlineRoomCode">AB12</strong><button id="copyOnlineCode" type="button">Copy Code</button></div></div>
+          <div class="online-code-wrap hidden" id="onlineCodeWrap"><span class="online-label">ROOM CODE</span><div class="online-code-row"><strong id="onlineRoomCode">AB12</strong><button id="copyOnlineCode" type="button">Copy Code</button><button id="copyOnlineInvite" type="button">Copy Invite Link</button></div></div>
           <div class="online-join"><label class="online-label" for="onlineJoinCode">Join with room code</label><div class="online-code-row"><input id="onlineJoinCode" class="online-input" maxlength="6" autocomplete="off" placeholder="4–6 characters"><button id="joinOnlineRoom" class="online-primary" type="button">Join</button></div></div>
           <p class="online-feedback" id="onlineFeedback" role="status" aria-live="polite">Create a room or enter a code to join.</p>
           <button id="retryOnline" class="online-secondary hidden" type="button">Retry Connection</button>
@@ -48,12 +48,12 @@
           <strong>Choose a pawn</strong>
           <div id="pawnChoices" class="pawn-choices"></div>
         </div>
-        <div class="game-actions">
+        <div class="quick-bar" role="group" aria-label="In-match quick controls">
           <button id="muteButton" type="button" aria-pressed="false">SFX: On</button>
           <button id="ambienceButton" type="button" aria-pressed="false">Ambience: Off</button>
           <button id="resetViewButton" type="button">Reset View</button>
-          <button id="resetButton" type="button">New Match</button>
         </div>
+        <div class="game-actions"><button id="resetButton" type="button">New Match</button></div>
         <div class="legend">
           <span><i class="safe-dot"></i> Safe zone</span>
           <span><i class="boost-dot"></i> +3 steps</span>
