@@ -203,3 +203,28 @@ test("falls back to local queue when remote checkpoint status is invalid", async
   assert.equal(status.status, "stopped");
   assert.equal(status.nextTask.id, "test-one");
 });
+
+test("restored running sprint pauses when owner access code is unavailable", async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-owner-resume-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks: [] }));
+  await writeFile(statePath, JSON.stringify({
+    version: 1, updatedAt: new Date(1_800_000_100_000).toISOString(),
+    status: "running", startedAt: new Date(1_800_000_000_000).toISOString(),
+    completedTasks: [], activeTask: null,
+    pendingTasks: [{ id: "secure-resume", type: "test-suite", title: "Secure resume" }],
+    pausedAt: null, endedAt: null, lastError: null
+  }));
+  const bot = createSprintBot({
+    env: { TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    queuePath, statePath, checkpointUrl: null,
+    schedule: () => 1, cancelSchedule: () => {},
+    runner: async () => { throw new Error("must not run without owner code"); }
+  });
+  const state = await bot.init();
+  assert.equal(state.status, "paused");
+  assert.equal(state.lastError.code, "ACCESS_CODE_NOT_CONFIGURED");
+  assert.equal(state.nextTask.id, "secure-resume");
+  await assert.rejects(() => bot.resume(), error => error.code === "ACCESS_CODE_NOT_CONFIGURED");
+});
