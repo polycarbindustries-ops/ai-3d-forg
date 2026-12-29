@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-29T16:45:27.888Z",
+    "updatedAt": "2026-12-29T17:40:16.213Z",
     "status": "running",
     "startedAt": "2026-12-29T09:06:04.838Z",
     "completedTasks": [
@@ -741,29 +741,21 @@
       }
     ],
     "activeTask": {
-      "id": "production-build-regression",
-      "type": "production-build",
-      "title": "Run production build regression check",
-      "startedAt": "2026-12-29T16:45:27.888Z",
-      "attempt": 1
-    },
-    "nextTask": {
       "id": "test-suite",
       "type": "test-suite",
       "title": "Run complete unit test suite",
+      "startedAt": "2026-12-29T17:40:16.213Z",
+      "attempt": 1
+    },
+    "nextTask": {
+      "id": "production-build",
+      "type": "production-build",
+      "title": "Verify production frontend build",
       "attempts": 0,
       "maxAttempts": 3,
-      "nextAttemptAt": 1798562751129
+      "nextAttemptAt": 1798562906526
     },
     "pendingTasks": [
-      {
-        "id": "test-suite",
-        "type": "test-suite",
-        "title": "Run complete unit test suite",
-        "attempts": 0,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798562751129
-      },
       {
         "id": "production-build",
         "type": "production-build",
@@ -835,6 +827,14 @@
         "attempts": 0,
         "maxAttempts": 3,
         "nextAttemptAt": 1798563026800
+      },
+      {
+        "id": "production-build-regression",
+        "type": "production-build",
+        "title": "Run production build regression check",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 0
       }
     ],
     "pausedAt": null,
