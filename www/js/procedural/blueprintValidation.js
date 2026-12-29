@@ -23,7 +23,13 @@ export function parseProviderTextBlueprint(value, provider) {
   }
   let candidate = value;
   if (typeof candidate === "string") {
-    const trimmed = candidate.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+    let trimmed = candidate.trim();
+    const fence = String.fromCharCode(96).repeat(3);
+    if (trimmed.startsWith(fence)) {
+      trimmed = trimmed.slice(fence.length).trim();
+      if (/^json\\b/i.test(trimmed)) trimmed = trimmed.replace(/^json\\b/i, "").trim();
+      if (trimmed.endsWith(fence)) trimmed = trimmed.slice(0, -fence.length).trim();
+    }
     try { candidate = JSON.parse(trimmed); }
     catch { throw new Error("Provider blueprint JSON is malformed."); }
   }
