@@ -6,8 +6,14 @@ import { createGame } from "../../www/js/jungleLudo/gameEngine.js";
 
 test("board coordinates map to centered Three.js X/Z positions", () => {
   assert.deepEqual(boardToWorld({ x: 6.5, y: 6.5 }), { x: 0, y: 0, z: 0 });
-  assert.deepEqual(boardToWorld({ x: 0, y: 13 }, 0.25), { x: -3.64, y: 0.25, z: 3.64 });
-  assert.deepEqual(getPathWorldPosition(0), { x: -3.64, y: 0.22, z: -3.64 });
+  const corner = boardToWorld({ x: 0, y: 13 }, 0.25);
+  assert.ok(Math.abs(corner.x + 3.64) < 1e-9);
+  assert.equal(corner.y, 0.25);
+  assert.ok(Math.abs(corner.z - 3.64) < 1e-9);
+  const firstTile = getPathWorldPosition(0);
+  assert.ok(Math.abs(firstTile.x + 3.64) < 1e-9);
+  assert.equal(firstTile.y, 0.22);
+  assert.ok(Math.abs(firstTile.z + 3.64) < 1e-9);
   assert.throws(() => getPathWorldPosition(52), RangeError);
 });
 
