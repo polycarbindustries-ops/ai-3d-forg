@@ -34,7 +34,7 @@
       "title": "Add mobile pilot optional configuration fallback tests",
       "targetFile": "tests/unit/androidMobilePilot.test.js",
       "instructions": "Add deterministic tests using existing validateMobileBuildConfig exports to verify missing optional nested server and android configuration is handled without throwing and returns the expected ANDROID_SCHEME_MUST_BE_HTTPS and MIXED_CONTENT_MUST_BE_DISABLED issues. Do not invent a HUD/orientation API that does not exist, and do not modify production modules.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jungle-ludo-mobile-asset-budget-tests",
