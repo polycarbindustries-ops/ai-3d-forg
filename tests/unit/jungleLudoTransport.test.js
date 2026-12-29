@@ -58,6 +58,8 @@ test("leave_room transfers the active seat to a bot and automatically plays bot 
   host.client({ action: "start_match" });
   host.client({ action: "roll_dice" });
   host.client({ action: "move_token", tokenId: "amber-1" });
+  host.client({ action: "roll_dice" });
+  host.client({ action: "move_token", tokenId: "amber-1" });
   assert.equal(rooms.getRoom(created.code).game.turnIndex, 1);
   guest.client({ action: "leave_room" });
   const room = rooms.getRoom(created.code);
@@ -72,6 +74,8 @@ test("leave_room transfers the active seat to a bot and automatically plays bot 
 test("socket disconnect triggers bot takeover and malformed or oversized messages are rejected", () => {
   const { host, guest, rooms, created } = setup();
   host.client({ action: "start_match" });
+  host.client({ action: "roll_dice" });
+  host.client({ action: "move_token", tokenId: "amber-1" });
   host.client({ action: "roll_dice" });
   host.client({ action: "move_token", tokenId: "amber-1" });
   guest.emit("close");
