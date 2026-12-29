@@ -22,7 +22,7 @@
       <aside class="game-panel">
         <label class="mode-control" for="gameMode">Game mode<select id="gameMode"><option value="local">Local Pass &amp; Play (4P)</option><option value="bots">Play vs Jungle Bots (1P + 3 Bots)</option><option value="online">Play Online (Room Code)</option></select></label>
         <section class="online-lobby hidden" id="onlineLobby" aria-label="Online multiplayer lobby">
-          <div class="online-heading"><div><span class="eyebrow">LIVE MULTIPLAYER</span><h3>Jungle Online Lobby</h3></div><span class="online-status" id="onlineStatus">Offline</span></div>
+          <div class="online-heading"><div><span class="eyebrow">LIVE MULTIPLAYER</span><h3>Jungle Online Lobby</h3></div><span class="online-status" id="onlineStatus" data-connection="offline"><i class="connection-dot" aria-hidden="true"></i><span id="onlineStatusLabel">Offline</span></span></div>
           <label class="online-label" for="onlinePlayerName">Player name <span>(optional)</span></label>
           <input id="onlinePlayerName" class="online-input" maxlength="32" autocomplete="nickname" placeholder="Jungle Explorer">
           <div class="online-action-grid"><button id="createOnlineRoom" class="online-primary" type="button">Create Room</button></div>
@@ -33,6 +33,7 @@
           <div class="online-seats hidden" id="onlineSeats"><h4>Players &amp; Seats</h4><ul id="onlineSeatList"></ul></div>
           <div class="online-action-grid"><button id="startOnlineMatch" class="online-primary hidden" type="button" disabled>Host: Start Match</button><button id="leaveOnlineRoom" class="online-secondary hidden" type="button">Leave Room</button></div>
         </section>
+        <div class="last-action-pill" id="lastAction" aria-live="polite">Match ready</div>
         <div class="turn-card" id="turnCard">
           <span class="eyebrow">CURRENT TURN</span>
           <strong id="turnPlayer">Amber</strong>
@@ -44,6 +45,7 @@
           <button id="rollDice" class="primary-button" type="button">Roll Dice</button>
           <p id="gameMessage" role="status" aria-live="polite">Tap Roll Dice to start your match.</p>
         </div>
+        <section class="victory-overlay hidden" id="victoryOverlay" role="status" aria-live="polite"><span class="eyebrow">CROWN CAVE</span><h2 id="victoryTitle">Victory!</h2><p id="victoryMessage">The jungle crown has been claimed.</p><button id="rematchButton" class="primary-button" type="button">Rematch</button></section>
         <div class="selection-card hidden" id="selectionCard">
           <strong>Choose a pawn</strong>
           <div id="pawnChoices" class="pawn-choices"></div>

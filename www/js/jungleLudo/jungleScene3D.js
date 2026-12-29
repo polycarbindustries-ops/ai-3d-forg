@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
 import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
+import { createCleanupRegistry } from "./junglePerfUx.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
 const GLB_ASSET_URLS = Object.freeze({
@@ -160,7 +161,10 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     }
   });
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
-  let selected = null; let disposed = false; let frame = 0; let resizeObserver = null;
+  let selected = null; let disposed = false; let contextLost = false; let frame = 0; let resizeObserver = null;
+  let frameCount = 0;
+  const transientTimers = new Set();
+  const transientDust = new Set();
   const defaultFov = camera.fov;
   let cameraPulseUntil = 0;
   let cameraPulseStrength = 0;
@@ -317,6 +321,22 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     if (pawn) { selected = pawn.userData.tokenId; onPawnSelect(selected, pawn.userData.playerId); }
   }
   renderer.domElement.addEventListener("pointerdown", onPointer);
+  cleanupRegistry.add(() => renderer.domElement.removeEventListener("pointerdown", onPointer));
+  function onContextLost(event) {
+    event.preventDefault();
+    if (disposed) return;
+    contextLost = true;
+    cancelAnimationFrame(frame);
+  }
+  function onContextRestored() {
+    if (disposed) return;
+    contextLost = false;
+    renderer.resetState();
+    resize();
+    frame = requestAnimationFrame(animate);
+  }
+  renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
+  renderer.domElement.addEventListener("webglcontextrestored", onContextRestored, false);
 
   function resize() {
     const width = Math.max(1, container.clientWidth); const height = Math.max(1, container.clientHeight);
@@ -324,6 +344,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   }
   resize();
   resizeObserver = new ResizeObserver(resize); resizeObserver.observe(container);
+  cleanupRegistry.add(() => resizeObserver?.disconnect());
   const clock = new THREE.Clock();
   function animate() {
     if (disposed) return;
@@ -363,7 +384,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
         if (selected !== tokenId) pawn.scale.setScalar(0.34);
       }
     });
-    if (victoryParticles && victoryParticlePositions) {
+    if (victoryParticles && victoryParticlePositions && rawDelta <= 0.04 && frameCount % 2 === 0) {
       const age = (performance.now() - victoryStartedAt) / 1000;
       for (let i = 0; i < victoryParticleVelocities.length; i += 1) {
         const velocity = victoryParticleVelocities[i];
@@ -384,7 +405,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
         victoryParticleVelocities = [];
       }
     }
-    renderer.render(scene, camera);
+    if (!contextLost && !disposed) renderer.render(scene, camera);
   }
   animate();
 
@@ -415,9 +436,29 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     animateCapture,
     getFallbackAssets: () => [...fallbackKinds],
     selectPawn(tokenId) { selected = tokenId; },
+    resetTransient() {
+      animations.clear(); legalPawnIds.clear(); victoryActive = false; victoryStartedAt = 0;
+      for (const timer of transientTimers) clearTimeout(timer);
+      transientTimers.clear();
+      for (const dust of transientDust) {
+        scene.remove(dust); dust.geometry.dispose(); dust.material.dispose();
+      }
+      transientDust.clear();
+      if (victoryParticles) {
+        board.remove(victoryParticles); victoryParticles.geometry.dispose(); victoryParticles.material.dispose();
+        victoryParticles = null; victoryParticlePositions = null; victoryParticleVelocities = [];
+      }
+      while (legalHighlights.children.length) {
+        const marker = legalHighlights.children[0]; legalHighlights.remove(marker);
+        marker.geometry?.dispose(); marker.material?.dispose();
+      }
+    },
     dispose() {
       if (disposed) return; disposed = true; cancelAnimationFrame(frame); resizeObserver?.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onPointer);
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored, false);
+      for (const timer of transientTimers) clearTimeout(timer); transientTimers.clear();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
         if (object.material) for (const material of (Array.isArray(object.material) ? object.material : [object.material])) material.dispose();

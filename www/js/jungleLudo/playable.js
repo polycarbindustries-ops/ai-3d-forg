@@ -4,6 +4,7 @@ import { getHudState } from "./sceneConfig.js";
 import { createJungleScene } from "./jungleScene3D.js";
 import { createJungleOnlineClient, sanitizeRoomCode } from "./jungleOnlineClient.js";
 import { createJungleInviteLink, parseJungleInviteRoomCode } from "./junglePolish.js";
+import { formatLastAction, getRematchTransition, getConnectionStatus } from "./junglePerfUx.js";
 
 const byId = id => document.getElementById(id);
 const sceneContainer = byId("jungleScene");
@@ -38,6 +39,9 @@ const leaveOnlineButton = byId("leaveOnlineRoom");
 const resetButton = byId("resetButton");
 const modePill = byId("modePill");
 let sceneReady = false;
+const victoryOverlay = byId("victoryOverlay");
+const lastAction = byId("lastAction");
+function setLastAction(action) { if (lastAction) lastAction.textContent = typeof action === "string" ? action : formatLastAction(action); }
 
 function playTone(frequency, duration, type = "sine", volume = 0.05, offset = 0) {
   if (muted) return;
@@ -104,8 +108,15 @@ function renderHud(message) {
     button.disabled = mode === "online" && (onlineState?.awaitingServer || !onlineClient?.canMove(tokenId));
     button.addEventListener("click", () => choosePawn(tokenId)); pawnChoices.append(button);
   });
-  if (game.status === "won") gameMessage.textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} has claimed the Crown Cave!`;
-  else if (message) gameMessage.textContent = message;
+  if (game.status === "won") {
+    gameMessage.textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} has claimed the Crown Cave!`;
+    victoryOverlay?.classList.remove("hidden");
+    byId("victoryTitle").textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} wins!`;
+    byId("victoryMessage").textContent = "The Crown Cave belongs to the jungle champion.";
+  } else {
+    victoryOverlay?.classList.add("hidden");
+    if (message) gameMessage.textContent = message;
+  }
   if (sceneReady) scene?.updateGame(game, pending?.legalMoves ?? []);
   scheduleBotTurn();
 }
@@ -119,9 +130,10 @@ function updateOnlineLobby(state) {
   if (!onlineLobby) return;
   onlineLobby.classList.toggle("hidden", mode !== "online");
   if (mode !== "online") return;
-  const labels = { idle: "Ready", connecting: "Connecting…", waiting_host: "Waiting · Host", waiting_players: "Waiting for host", in_match: "Live match", left: "Left", error: "Offline" };
-  byId("onlineStatus").textContent = labels[state.phase] || "Online";
-  byId("onlineStatus").classList.toggle("is-connecting", state.phase === "connecting");
+  const connection = getConnectionStatus(state.phase, Boolean(state.socket?.connected || state.connected));
+  byId("onlineStatus").dataset.connection = connection.state;
+  byId("onlineStatusLabel").textContent = connection.label;
+  byId("onlineStatus").classList.toggle("is-connecting", connection.state === "waking");
   onlineFeedback.textContent = state.error || state.notice || "Create a room or enter a code to join.";
   retryOnlineButton.classList.toggle("hidden", state.phase !== "error");
   const hasRoom = Boolean(state.room && state.roomCode);
@@ -179,7 +191,10 @@ function applyOnlineState(state) {
     pending = state.room.pendingRoll ? { face: state.room.pendingRoll.face, legalMoves: [...state.room.pendingRoll.legalMoves] } : null;
     if (state.room.pendingRoll?.face) diceFace.textContent = String(state.room.pendingRoll.face);
     else if (state.diceFace) diceFace.textContent = String(state.diceFace);
-    renderHud(notice || state.notice || state.error || "Live room synchronized with the Jungle server.");
+    const actionText = notice || state.notice || state.error || "Live room synchronized with the Jungle server.";
+    if (actionText.toLowerCase().includes("bot")) setLastAction({ type: "bot-takeover", bot: "Jungle Bot" });
+    else if (notice) setLastAction(notice);
+    renderHud(actionText);
   } else if (state.phase === "error") renderHud(state.error || "Jungle server unavailable. Local modes remain available.");
 }
 function openOnlineMode() {
@@ -222,12 +237,18 @@ function moveCurrentPawn(tokenId) {
   if (result.events.some(item => item.type === "capture")) scene?.pulseCamera("capture");
   if (result.events.some(item => item.type === "win")) playDrum();
   const event = result.events.find(item => item.type.startsWith("power-") || item.type === "capture" || item.type === "finish");
+  const actorId = moveEvent?.playerId || event?.playerId;
+  const actor = BOARD_CONFIG.players.find(item => item.id === actorId)?.label || "Player";
   const notice = event?.type === "power-boost" ? "Power Tile: +3 steps!" :
     event?.type === "power-swap" ? "Swap Power Tile activated!" :
     event?.type === "capture" ? "A gentle leaf-burst sent an opponent pawn back to base." :
     event?.type === "finish" ? "Pawn reached the Crown path!" :
     result.state.status === "won" ? "Victory!" : "Pawn moved.";
   renderHud(notice);
+  if (event?.type === "power-boost") setLastAction({ type: "power-boost", actor, face });
+  else if (event?.type === "power-swap") setLastAction({ type: "power-swap", actor });
+  else if (event?.type === "capture") setLastAction({ type: "capture", actor, target: "opponent pawn" });
+  else setLastAction(result.state.status === "won" ? `${actor} claimed the Crown Cave!` : `${actor} moved a pawn`);
 }
 
 function choosePawn(tokenId) {
@@ -243,6 +264,7 @@ function rollForCurrentPlayer(isBot = false) {
   const rolled = rollSeededDice(game);
   const face = rolled.face;
   diceFace.textContent = String(face);
+  setLastAction({ type: "roll", actor: BOARD_CONFIG.players[game.turnIndex]?.label, face });
   scene?.pulseCamera(face === 6 ? "six" : "dice");
   if (rolled.lastMove?.type === "three-sixes-forfeit" || rolled.state.lastMove?.type === "three-sixes-forfeit") {
     game = rolled.state; renderHud("Three sixes in a row — turn forfeited."); return;
@@ -257,6 +279,29 @@ function rollForCurrentPlayer(isBot = false) {
   if (isBot) { const tokenId = chooseBotMove(game, face); if (tokenId) moveCurrentPawn(tokenId); else { game = rolled.state; pending = null; renderHud("Bot passed: no legal pawn."); } }
   else if (rolled.legalMoves.length === 1) moveCurrentPawn(rolled.legalMoves[0]);
   else renderHud("Choose one of the available pawns.");
+}
+function resetLocalMatch(nextMode = mode) {
+  clearTimeout(botTimer);
+  mode = nextMode;
+  game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] });
+  pending = null; diceFace.textContent = "—"; scene?.resetTransient?.(); scene?.resetView();
+  if (modePill) modePill.textContent = mode === "bots" ? "JUNGLE BOTS" : "LOCAL MATCH";
+  renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "A fresh four-player jungle match is ready.");
+  setLastAction("Fresh match started");
+  playDrum();
+}
+function returnOnlineToLobby() {
+  onlineClient?.teardown(); onlineClient = null; onlineState = null; pending = null;
+  game = createGame({ seed: (Date.now() >>> 0) || 1 }); diceFace.textContent = "—";
+  scene?.resetTransient?.(); scene?.resetView();
+  mode = "online"; byId("gameMode").value = "online";
+  openOnlineMode();
+  setLastAction("Online room closed • ready for a fresh room");
+}
+function handleRematch() {
+  const transition = getRematchTransition(mode);
+  if (transition.action === "return-to-lobby") { returnOnlineToLobby(); return; }
+  resetLocalMatch(transition.mode);
 }
 function scheduleBotTurn() {
   clearTimeout(botTimer);
@@ -277,6 +322,7 @@ byId("resetViewButton").addEventListener("click", () => scene?.resetView());
 byId("gameMode").addEventListener("change", event => {
   const nextMode = event.currentTarget.value;
   if (mode === "online" && nextMode !== "online") closeOnlineMode();
+  scene?.resetTransient?.();
   mode = nextMode; clearTimeout(botTimer);
   if (mode === "online") { openOnlineMode(); return; }
   game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] });
@@ -286,11 +332,9 @@ byId("gameMode").addEventListener("change", event => {
   renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "Four-player local pass-and-play is ready."); playDrum();
 });
 byId("resetButton").addEventListener("click", () => {
-  if (mode === "online") return;
-  clearTimeout(botTimer);
-  game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] }); pending = null; diceFace.textContent = "—"; scene?.resetView();
-  playDrum(); renderHud("A fresh jungle match is ready.");
+  if (mode !== "online") resetLocalMatch(mode);
 });
+byId("rematchButton").addEventListener("click", handleRematch);
 
 
 byId("createOnlineRoom").addEventListener("click", () => {
@@ -365,5 +409,5 @@ try {
   gameMessage.textContent = error.message;
 }
 renderHud();
-window.addEventListener("beforeunload", () => { onlineClient?.teardown(); }, { once: true });
+window.addEventListener("beforeunload", () => { onlineClient?.teardown(); clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });
 window.addEventListener("pagehide", () => { onlineClient?.teardown(); clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });
