@@ -33,6 +33,7 @@ test("disconnect marks a seat for bot takeover", () => {
   rooms.joinRoom(room.code, { playerId: "jade" });
   rooms.joinRoom(room.code, { playerId: "azure" });
   rooms.joinRoom(room.code, { playerId: "crimson" });
+  rooms.submitTurn(room.code, "amber", "amber-1", 6);
   const updated = rooms.disconnectPlayer(room.code, "jade");
   assert.equal(updated.players.jade.connected, false);
   assert.equal(updated.players.jade.isBot, true);
