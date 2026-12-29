@@ -40,3 +40,10 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 .quick-bar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .quick-bar button{font-size:.7rem}
 @media(max-width:380px){.quick-bar{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-bar button{font-size:.74rem}}
+
+
+/* Android WebView and mobile browser overscroll/safe-area readiness */
+html{min-height:100%;overscroll-behavior-y:none}
+body{overscroll-behavior-y:none;padding:0}
+.ludo-shell{padding-top:max(clamp(12px,3vw,28px),env(safe-area-inset-top));padding-right:max(clamp(12px,3vw,28px),env(safe-area-inset-right));padding-bottom:max(clamp(12px,3vw,28px),env(safe-area-inset-bottom));padding-left:max(clamp(12px,3vw,28px),env(safe-area-inset-left))}
+button,summary,select,input{touch-action:manipulation}
