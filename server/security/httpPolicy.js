@@ -7,7 +7,8 @@ export const PROTECTED_AI_ROUTES = Object.freeze([
   "/api/research/live",
   "/api/generate",
   "/api/advisories",
-  "/api/sprint/bot"
+  "/api/sprint/bot",
+  "/api/sprint/bot/recovery"
 ]);
 
 const protectedPostRoutes = new Set(PROTECTED_AI_ROUTES);
