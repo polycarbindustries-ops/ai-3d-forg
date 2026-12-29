@@ -93,3 +93,13 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 - One guarded +4h extension may activate only at the 12h cap when tasks remain pending, zero-spend is confirmed, Emergency Stop is clear and the owner access code is configured. The extended cap is 16h total; no provider/GPU work is enabled.
 - Video-to-3D remains a single-best-frame bridge, not multi-view reconstruction. Local fallback remains a PBR-hardened 2.5D relief, not full 3D reconstruction.
 - Tier 2 provider calls remain disabled unless free quota and credentials are independently verified. Tier 3 neural generation is not claimed as validated in this Phase 1 change.
+
+
+## Sprint recovery and continuous local validation — 2026-12-29
+
+- Root cause of the earlier no-progress stop: the preceding run was a `push` event, not the requested `workflow_dispatch`; dispatch-only recovery/start inputs were therefore false. The cloud runner correctly treated `STOPPED_NO_ACTIVE_PROGRESS` as terminal and skipped a cycle. A manual dispatch with `restart=true` resets the GitHub cloud-runner ledger; it does not bypass the in-app owner/zero-spend/Emergency Stop gates.
+- Recovery and start now log exact Render HTTP status and response body (never request headers/secrets), verify all six allowlisted blocked IDs were requeued, then verify the authenticated start POST and a follow-up GET report API `status=running` (the UI maps this to `ACTIVE`).
+- Recovery endpoint is included in the same POST owner-auth allowlist as `/api/sprint/bot`. Retry counters reset to zero in the existing server recovery handler.
+- The in-app queue now chains explicit GLB binary/normalization regression and PBR material safety tests, plus offline queue, blueprint validation and production build checks. Existing fixed task types remain local-only; no provider/GPU tasks were added.
+- Gallery availability checks have an explicit empty/missing/error message and retry action. Provider status control is labelled `Refresh status`; provider checks remain read-only.
+- CI results are recorded only after the PR's actual checks complete.
