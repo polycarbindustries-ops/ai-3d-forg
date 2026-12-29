@@ -19,6 +19,7 @@ let pending = null;
 let muted = false;
 let audioContext = null;
 let scene = null;
+let sceneReady = false;
 
 function playTone(frequency, duration, type = "sine", volume = 0.05) {
   if (muted) return;
@@ -58,7 +59,7 @@ function renderHud(message) {
   if (game.status === "won") {
     gameMessage.textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} has claimed the Crown Cave!`;
   } else if (message) gameMessage.textContent = message;
-  scene?.updateGame(game);
+  if (sceneReady) scene?.updateGame(game);
 }
 
 function moveCurrentPawn(tokenId) {
@@ -76,8 +77,9 @@ function moveCurrentPawn(tokenId) {
     const end = token.progress <= 51
       ? BOARD_CONFIG.getTileCoordinate(BOARD_CONFIG.getGlobalTileIndex(player.id, token.progress))
       : BOARD_CONFIG.homeStretches[player.home][Math.min(5, token.progress - 52)];
-    if (end) scene?.animatePawn(tokenId, [{ x: 0, y: 0.4, z: 0 }, { x: (end.x - 6.5) * 0.56, y: 0.9, z: (end.y - 6.5) * 0.56 }]);
+    if (end) scene?.animatePawn(tokenId, { x: (end.x - 6.5) * 0.56, y: 0.34, z: (end.y - 6.5) * 0.56 });
   }
+  result.events.filter(item => item.type === "capture").forEach(item => scene?.animateCapture(item.capturedTokenId));
   const event = result.events.find(item => item.type.startsWith("power-") || item.type === "capture" || item.type === "finish");
   const notice = event?.type === "power-boost" ? "Power Tile: +3 steps!" :
     event?.type === "power-swap" ? "Swap Power Tile activated!" :
@@ -130,6 +132,7 @@ try {
     onPawnSelect: tokenId => { if (pending?.legalMoves.includes(tokenId)) choosePawn(tokenId); }
   });
   scene.ready.then(() => {
+    sceneReady = true;
     sceneLoading.classList.add("hidden");
     scene.updateGame(game);
     renderHud("Board ready. Roll the dice to begin.");
