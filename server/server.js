@@ -530,6 +530,18 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { success: true, stopped: gate.isStopped() });
   }
 
+  // Public, narrowly scoped recovery endpoint: it can only requeue allowlisted blocked tasks.
+  // It never starts the bot; zero-spend and Emergency Stop checks remain enforced by sprintBot.
+  if (req.method === "POST" && url.pathname === "/api/sprint/bot/recovery") {
+    try {
+      const body = await readBody(req, 4096);
+      const botStatus = await sprintBot.requeueBlockedTasks(body?.taskIds);
+      return send(res, 200, { ...botStatus, cloudHandoff: getSprintRelayStatus().cloudHandoff });
+    } catch (error) {
+      return send(res, error.status || 400, { success: false, code: error.code || "SPRINT_RECOVERY_FAILED", error: error.message || "Sprint recovery failed." });
+    }
+  }
+
   // Fail closed: all AI/compute POST routes require the owner access code.
   if (isProtectedRoute(req.method, url.pathname)) {
     const access = req.method === "POST" ? gate.authorize(req) : gate.authenticate(req);
@@ -550,9 +562,8 @@ const server = http.createServer(async (req, res) => {
     if (action === "start" || action === "resume") botStatus = await sprintBot.start();
     else if (action === "pause") botStatus = await sprintBot.pause();
     else if (action === "next-step") botStatus = await sprintBot.nextStep();
-    else if (action === "requeue-blocked") botStatus = await sprintBot.requeueBlockedTasks(body?.taskIds);
     else if (action === "status") botStatus = await sprintBot.status();
-    else return send(res, 400, { success: false, code: "INVALID_SPRINT_ACTION", error: "Use start, pause, resume, status, next-step or requeue-blocked." });
+    else return send(res, 400, { success: false, code: "INVALID_SPRINT_ACTION", error: "Use start, pause, resume, status or next-step." });
     return send(res, 200, { ...botStatus, cloudHandoff: getSprintRelayStatus().cloudHandoff });
   }
 
