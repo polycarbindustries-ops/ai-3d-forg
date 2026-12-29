@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-29T16:37:31.026Z",
+    "updatedAt": "2026-12-29T16:43:30.318Z",
     "status": "running",
     "startedAt": "2026-12-29T09:06:04.838Z",
     "completedTasks": [
@@ -618,47 +618,109 @@
         "type": "blueprint-validation-tests",
         "title": "Run local blueprint validation regression tests",
         "completedAt": "2026-12-29T15:41:22.711Z"
-      }
-    ],
-    "activeTask": {
-      "id": "production-build",
-      "type": "production-build",
-      "title": "Verify production frontend build",
-      "startedAt": "2026-12-29T16:37:31.026Z",
-      "attempt": 1
-    },
-    "nextTask": {
-      "id": "local-glb-assets",
-      "type": "glb-assets",
-      "title": "Generate and validate nine local Jungle Ludo GLBs",
-      "attempts": 0,
-      "maxAttempts": 3,
-      "nextAttemptAt": 1798558564597
-    },
-    "pendingTasks": [
+      },
+      {
+        "id": "production-build",
+        "type": "production-build",
+        "title": "Verify production frontend build",
+        "completedAt": "2026-12-29T16:37:58.824Z"
+      },
       {
         "id": "local-glb-assets",
         "type": "glb-assets",
         "title": "Generate and validate nine local Jungle Ludo GLBs",
-        "attempts": 0,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798558564597
+        "completedAt": "2026-12-29T16:38:01.627Z"
       },
       {
         "id": "production-build-regression",
         "type": "production-build",
         "title": "Run production build regression check",
-        "attempts": 0,
-        "maxAttempts": 3,
-        "nextAttemptAt": 0
+        "completedAt": "2026-12-29T16:38:29.926Z"
       },
+      {
+        "id": "security-policy-tests",
+        "type": "security-policy-tests",
+        "title": "Verify owner gate and route policy",
+        "completedAt": "2026-12-29T16:38:32.226Z"
+      },
+      {
+        "id": "offline-queue-tests",
+        "type": "offline-queue-tests",
+        "title": "Verify offline queue and resume tests",
+        "completedAt": "2026-12-29T16:38:34.623Z"
+      },
+      {
+        "id": "blueprint-validation-tests",
+        "type": "blueprint-validation-tests",
+        "title": "Verify local 3D blueprint validation",
+        "completedAt": "2026-12-29T16:38:36.624Z"
+      },
+      {
+        "id": "glb-integrity-regression",
+        "type": "glb-integrity-tests",
+        "title": "Validate GLB binary structure, bounds and game-ready normalization",
+        "completedAt": "2026-12-29T16:38:38.939Z"
+      },
+      {
+        "id": "pbr-material-safety",
+        "type": "pbr-material-safety-tests",
+        "title": "Run PBR material safety regression tests",
+        "completedAt": "2026-12-29T16:38:41.227Z"
+      },
+      {
+        "id": "offline-queue-regression",
+        "type": "offline-queue-tests",
+        "title": "Run offline queue persistence and resume regression tests",
+        "completedAt": "2026-12-29T16:38:43.731Z"
+      },
+      {
+        "id": "blueprint-regression",
+        "type": "blueprint-validation-tests",
+        "title": "Run local blueprint validation regression tests",
+        "completedAt": "2026-12-29T16:38:45.727Z"
+      },
+      {
+        "id": "test-suite",
+        "type": "test-suite",
+        "title": "Run complete unit test suite",
+        "completedAt": "2026-12-29T16:40:51.129Z"
+      },
+      {
+        "id": "production-build",
+        "type": "production-build",
+        "title": "Verify production frontend build",
+        "completedAt": "2026-12-29T16:43:26.526Z"
+      },
+      {
+        "id": "local-glb-assets",
+        "type": "glb-assets",
+        "title": "Generate and validate nine local Jungle Ludo GLBs",
+        "completedAt": "2026-12-29T16:43:29.227Z"
+      }
+    ],
+    "activeTask": {
+      "id": "production-build-regression",
+      "type": "production-build",
+      "title": "Run production build regression check",
+      "startedAt": "2026-12-29T16:43:30.318Z",
+      "attempt": 1
+    },
+    "nextTask": {
+      "id": "security-policy-tests",
+      "type": "security-policy-tests",
+      "title": "Verify owner gate and route policy",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "nextAttemptAt": 1798562612226
+    },
+    "pendingTasks": [
       {
         "id": "security-policy-tests",
         "type": "security-policy-tests",
         "title": "Verify owner gate and route policy",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798559169115
+        "nextAttemptAt": 1798562612226
       },
       {
         "id": "offline-queue-tests",
@@ -666,7 +728,7 @@
         "title": "Verify offline queue and resume tests",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798559171512
+        "nextAttemptAt": 1798562614623
       },
       {
         "id": "blueprint-validation-tests",
@@ -674,7 +736,7 @@
         "title": "Verify local 3D blueprint validation",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798559173514
+        "nextAttemptAt": 1798562616624
       },
       {
         "id": "glb-integrity-regression",
@@ -682,7 +744,7 @@
         "title": "Validate GLB binary structure, bounds and game-ready normalization",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798559175914
+        "nextAttemptAt": 1798562618939
       },
       {
         "id": "pbr-material-safety",
@@ -690,7 +752,7 @@
         "title": "Run PBR material safety regression tests",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798559178504
+        "nextAttemptAt": 1798562621227
       },
       {
         "id": "offline-queue-regression",
@@ -698,7 +760,7 @@
         "title": "Run offline queue persistence and resume regression tests",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798559180907
+        "nextAttemptAt": 1798562623731
       },
       {
         "id": "blueprint-regression",
@@ -706,7 +768,7 @@
         "title": "Run local blueprint validation regression tests",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 1798559182711
+        "nextAttemptAt": 1798562625727
       },
       {
         "id": "test-suite",
@@ -714,7 +776,23 @@
         "title": "Run complete unit test suite",
         "attempts": 0,
         "maxAttempts": 3,
-        "nextAttemptAt": 0
+        "nextAttemptAt": 1798562751129
+      },
+      {
+        "id": "production-build",
+        "type": "production-build",
+        "title": "Verify production frontend build",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798562906526
+      },
+      {
+        "id": "local-glb-assets",
+        "type": "glb-assets",
+        "title": "Generate and validate nine local Jungle Ludo GLBs",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798562909227
       }
     ],
     "pausedAt": null,
