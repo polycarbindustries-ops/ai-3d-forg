@@ -5,6 +5,7 @@ import { createJungleScene } from "./jungleScene3D.js";
 import { createJungleOnlineClient, sanitizeRoomCode } from "./jungleOnlineClient.js";
 import { createJungleInviteLink, parseJungleInviteRoomCode } from "./junglePolish.js";
 import { formatLastAction, getRematchTransition, getConnectionStatus } from "./junglePerfUx.js";
+import { readAudioPreferences, writeAudioPreferences } from "./audioPreferences.js";
 
 const byId = id => document.getElementById(id);
 const sceneContainer = byId("jungleScene");
@@ -20,7 +21,9 @@ const colors = { amber: "#e5a52f", jade: "#2fbd78", azure: "#398be8", crimson: "
 let mode = "local";
 let game = createGame({ seed: 20261229 });
 let pending = null;
-let muted = false;
+let audioPreferences = readAudioPreferences();
+let muted = audioPreferences.sfxMuted;
+let muteAll = audioPreferences.muteAll;
 let ambienceOn = false;
 let botTimer = null;
 let ambienceNodes = [];
@@ -42,9 +45,27 @@ let sceneReady = false;
 const victoryOverlay = byId("victoryOverlay");
 const lastAction = byId("lastAction");
 function setLastAction(action) { if (lastAction) lastAction.textContent = typeof action === "string" ? action : formatLastAction(action); }
+function persistAudioPreferences() { writeAudioPreferences(audioPreferences); }
+function syncAudioControls() {
+  const sfxButton = byId("muteButton");
+  const ambienceButton = byId("ambienceButton");
+  const muteAllButton = byId("muteAllButton");
+  if (muteAllButton) {
+    muteAllButton.textContent = muteAll ? "Mute All: On" : "Mute All: Off";
+    muteAllButton.setAttribute("aria-pressed", String(muteAll));
+  }
+  if (sfxButton) {
+    sfxButton.textContent = muted ? "SFX: Off" : "SFX: On";
+    sfxButton.setAttribute("aria-pressed", String(muted));
+  }
+  if (ambienceButton) {
+    ambienceButton.textContent = audioPreferences.ambienceEnabled ? "Ambience: On" : "Ambience: Off";
+    ambienceButton.setAttribute("aria-pressed", String(audioPreferences.ambienceEnabled));
+  }
+}
 
 function playTone(frequency, duration, type = "sine", volume = 0.05, offset = 0) {
-  if (muted) return;
+  if (muted || muteAll) return;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -65,7 +86,9 @@ function playDrum() { playTone(82, 0.22, "triangle", 0.11); playTone(46, 0.16, "
 function playDiceRattle() { [0, 0.055, 0.11, 0.17].forEach((offset, i) => playTone(340 + i * 95, 0.07, "square", 0.018, offset)); }
 function playChime() { [660, 880, 1100].forEach((f, i) => playTone(f, 0.34, "sine", 0.045, i * 0.07)); }
 function setAmbience(enabled) {
-  ambienceOn = Boolean(enabled);
+  audioPreferences = { ...audioPreferences, ambienceEnabled: Boolean(enabled) };
+  persistAudioPreferences();
+  ambienceOn = audioPreferences.ambienceEnabled && !muteAll;
   ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); ambienceNodes = [];
   if (ambienceOn) {
     try {
@@ -80,8 +103,7 @@ function setAmbience(enabled) {
       }
     } catch (error) { console.warn("Jungle ambience unavailable:", error.message); }
   }
-  byId("ambienceButton").textContent = ambienceOn ? "Ambience: On" : "Ambience: Off";
-  byId("ambienceButton").setAttribute("aria-pressed", String(ambienceOn));
+  syncAudioControls();
 }
 function playClick() { playTone(620, 0.055, "square", 0.025); }
 
@@ -105,6 +127,8 @@ function renderHud(message) {
   if (showChoices) pending.legalMoves.forEach(tokenId => {
     const button = document.createElement("button");
     button.type = "button"; button.textContent = tokenId.replace("-", " · Pawn ");
+    button.setAttribute("aria-label", `Select ${tokenId.replace("-", " pawn ")} `);
+    button.setAttribute("aria-keyshortcuts", "Enter Space");
     button.disabled = mode === "online" && (onlineState?.awaitingServer || !onlineClient?.canMove(tokenId));
     button.addEventListener("click", () => choosePawn(tokenId)); pawnChoices.append(button);
   });
@@ -309,15 +333,24 @@ function scheduleBotTurn() {
   const current = BOARD_CONFIG.players[game.turnIndex];
   if (game.botPlayers.includes(current?.id)) botTimer = window.setTimeout(() => rollForCurrentPlayer(true), 700);
 }
+rollButton.setAttribute("aria-label", "Roll dice");
+rollButton.setAttribute("aria-keyshortcuts", "Enter Space");
 rollButton.addEventListener("click", () => rollForCurrentPlayer(false));
 
-byId("muteButton").addEventListener("click", event => {
-  muted = !muted;
-  event.currentTarget.textContent = muted ? "SFX: Off" : "SFX: On";
-  event.currentTarget.setAttribute("aria-pressed", String(muted));
-  if (!muted) playClick();
+byId("muteAllButton").addEventListener("click", () => {
+  muteAll = !muteAll;
+  audioPreferences = { ...audioPreferences, muteAll };
+  persistAudioPreferences();
+  setAmbience(audioPreferences.ambienceEnabled);
 });
-byId("ambienceButton").addEventListener("click", () => setAmbience(!ambienceOn));
+byId("muteButton").addEventListener("click", () => {
+  muted = !muted;
+  audioPreferences = { ...audioPreferences, sfxMuted: muted };
+  persistAudioPreferences();
+  syncAudioControls();
+  if (!muted && !muteAll) playClick();
+});
+byId("ambienceButton").addEventListener("click", () => setAmbience(!audioPreferences.ambienceEnabled));
 byId("resetViewButton").addEventListener("click", () => scene?.resetView());
 byId("gameMode").addEventListener("change", event => {
   const nextMode = event.currentTarget.value;
@@ -408,6 +441,8 @@ try {
   sceneLoading.textContent = "3D preview unavailable on this device. Try a browser with WebGL enabled.";
   gameMessage.textContent = error.message;
 }
+syncAudioControls();
+setAmbience(audioPreferences.ambienceEnabled);
 renderHud();
 window.addEventListener("beforeunload", () => { onlineClient?.teardown(); clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });
 window.addEventListener("pagehide", () => { onlineClient?.teardown(); clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });
