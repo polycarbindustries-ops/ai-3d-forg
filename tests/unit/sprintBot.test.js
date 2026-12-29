@@ -326,3 +326,35 @@ test("fresh sprint restart still refuses Emergency Stop and zero-spend violation
   await noSpendBot.init();
   await assert.rejects(() => noSpendBot.start({ restart: true }), error => error.code === "ZERO_SPEND_NOT_CONFIRMED");
 });
+
+test("configured sprint queue is merged with saved pending state and recovery resets stale retry counters", async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-merge-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const queuePath = path.join(dir, "queue.json"), statePath = path.join(dir, "state.json");
+  await writeFile(queuePath, JSON.stringify({ tasks: [
+    { id: "test-one", type: "test-suite", title: "Configured blocked task", attempts: 2 },
+    { id: "pbr-check", type: "pbr-material-safety-tests", title: "New PBR task" }
+  ] }));
+  await writeFile(statePath, JSON.stringify({
+    version: 1, status: "paused", startedAt: new Date(1_800_000_000_000).toISOString(),
+    accumulatedActiveMs: 0, activeStartedAt: null, extensionActivated: false, cycleCount: 0,
+    completedTasks: [{ id: "test-one", type: "test-suite", title: "Blocked task", outcome: "blocked-after-retries", attempts: 3 }],
+    activeTask: null, nextTask: null, pendingTasks: [], pausedAt: new Date(1_800_000_010_000).toISOString(),
+    endedAt: null, lastError: null
+  }));
+  const bot = createSprintBot({
+    env: { TITAN_ACCESS_CODE: "q".repeat(24), TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    queuePath, statePath, checkpointUrl: null,
+    runner: async () => ({ summary: "ok" }),
+    schedule: () => 1, cancelSchedule: () => {}
+  });
+  const restored = await bot.init();
+  assert.equal(restored.queueRemaining, 2);
+  const recovered = await bot.requeueBlockedTasks(["test-one"]);
+  assert.equal(recovered.queueRemaining, 2);
+  const persisted = JSON.parse(await readFile(statePath, "utf8"));
+  const task = persisted.pendingTasks.find(item => item.id === "test-one");
+  assert.equal(task.attempts, 0);
+  assert.equal(task.nextAttemptAt, 0);
+  assert.ok(persisted.pendingTasks.some(item => item.id === "pbr-check"));
+});
