@@ -183,7 +183,10 @@ function applyOnlineState(state) {
     pending = state.room.pendingRoll ? { face: state.room.pendingRoll.face, legalMoves: [...state.room.pendingRoll.legalMoves] } : null;
     if (state.room.pendingRoll?.face) diceFace.textContent = String(state.room.pendingRoll.face);
     else if (state.diceFace) diceFace.textContent = String(state.diceFace);
-    const actionText = notice || state.notice || state.error || "Live room synchronized with the Jungle server.";\n    if (actionText.toLowerCase().includes("bot")) setLastAction({ type: "bot-takeover", bot: "Jungle Bot" });\n    else if (notice) setLastAction(notice);\n    renderHud(actionText);
+    const actionText = notice || state.notice || state.error || "Live room synchronized with the Jungle server.";
+    if (actionText.toLowerCase().includes("bot")) setLastAction({ type: "bot-takeover", bot: "Jungle Bot" });
+    else if (notice) setLastAction(notice);
+    renderHud(actionText);
   } else if (state.phase === "error") renderHud(state.error || "Jungle server unavailable. Local modes remain available.");
 }
 function openOnlineMode() {
@@ -262,7 +265,30 @@ function rollForCurrentPlayer(isBot = false) {
   else if (rolled.legalMoves.length === 1) moveCurrentPawn(rolled.legalMoves[0]);
   else renderHud("Choose one of the available pawns.");
 }
-function resetLocalMatch(nextMode = mode) {\n  clearTimeout(botTimer);\n  mode = nextMode;\n  game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] });\n  pending = null; diceFace.textContent = "—"; scene?.resetTransient?.(); scene?.resetView();\n  if (modePill) modePill.textContent = mode === "bots" ? "JUNGLE BOTS" : "LOCAL MATCH";\n  renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "A fresh four-player jungle match is ready.");\n  setLastAction("Fresh match started");\n  playDrum();\n}\nfunction returnOnlineToLobby() {\n  onlineClient?.teardown(); onlineClient = null; onlineState = null; pending = null;\n  game = createGame({ seed: (Date.now() >>> 0) || 1 }); diceFace.textContent = "—";\n  scene?.resetTransient?.(); scene?.resetView();\n  mode = "online"; byId("gameMode").value = "online";\n  openOnlineMode();\n  setLastAction("Online room closed • ready for a fresh room");\n}\nfunction handleRematch() {\n  const transition = getRematchTransition(mode);\n  if (transition.action === "return-to-lobby") { returnOnlineToLobby(); return; }\n  resetLocalMatch(transition.mode);\n}\nfunction scheduleBotTurn() {
+function resetLocalMatch(nextMode = mode) {
+  clearTimeout(botTimer);
+  mode = nextMode;
+  game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] });
+  pending = null; diceFace.textContent = "—"; scene?.resetTransient?.(); scene?.resetView();
+  if (modePill) modePill.textContent = mode === "bots" ? "JUNGLE BOTS" : "LOCAL MATCH";
+  renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "A fresh four-player jungle match is ready.");
+  setLastAction("Fresh match started");
+  playDrum();
+}
+function returnOnlineToLobby() {
+  onlineClient?.teardown(); onlineClient = null; onlineState = null; pending = null;
+  game = createGame({ seed: (Date.now() >>> 0) || 1 }); diceFace.textContent = "—";
+  scene?.resetTransient?.(); scene?.resetView();
+  mode = "online"; byId("gameMode").value = "online";
+  openOnlineMode();
+  setLastAction("Online room closed • ready for a fresh room");
+}
+function handleRematch() {
+  const transition = getRematchTransition(mode);
+  if (transition.action === "return-to-lobby") { returnOnlineToLobby(); return; }
+  resetLocalMatch(transition.mode);
+}
+function scheduleBotTurn() {
   clearTimeout(botTimer);
   if (mode !== "bots" || game.status !== "playing" || pending) return;
   const current = BOARD_CONFIG.players[game.turnIndex];
