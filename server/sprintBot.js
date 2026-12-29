@@ -15,15 +15,14 @@ function redactDiagnosticMessage(value, secrets = []) {
     if (typeof secret === "string" && secret.length >= 4) message = message.split(secret).join("[REDACTED]");
   }
   return message
-    .replace(/(authorization\\s*[:=]\\s*)(?:bearer\\s+)?[^\\s,;]+/gi, "$1[REDACTED]")
-    .replace(/\\bBearer\\s+[A-Za-z0-9._~+\\/-]+=*/gi, "Bearer [REDACTED]")
-    .replace(/\\b(TITAN_ACCESS_CODE|HF_TOKEN|(?:[A-Z0-9_]*(?:API|ACCESS|AUTH|SECRET|TOKEN|KEY)[A-Z0-9_]*))\\b(\\s*[:=]\\s*)(?:"[^"]*"|'[^']*'|[^\\s,;]+)/gi, "$1$2[REDACTED]")
-    .replace(/(https?:\\/\\/)[^/@\\s]+:[^/@\\s]+@/gi, "$1[REDACTED]@")
-    .replace(/([?&](?:token|access_token|api_key|key|password|secret)=)[^&#\\s]+/gi, "$1[REDACTED]")
-    .replace(/\\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,})\\b/g, "[REDACTED]")
+    .replace(/(authorization\s*[:=]\s*)(?:bearer\s+)?[^\s,;]+/gi, "$1[REDACTED]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi, "Bearer [REDACTED]")
+    .replace(/\b(TITAN_ACCESS_CODE|HF_TOKEN|(?:[A-Z0-9_]*(?:API|ACCESS|AUTH|SECRET|TOKEN|KEY)[A-Z0-9_]*))\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1$2[REDACTED]")
+    .replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[REDACTED]@")
+    .replace(/([?&](?:token|access_token|api_key|key|password|secret)=)[^&#\s]+/gi, "$1[REDACTED]")
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,})\b/g, "[REDACTED]")
     .slice(0, MAX_DIAGNOSTIC_CHARS);
 }
-
 
 export function sprintExtensionGuard({ pendingTasks = 0, zeroSpendConfirmed = false, emergencyStop = false, ownerCodeReady = false } = {}) {
   return Number(pendingTasks) > 0 && zeroSpendConfirmed === true && emergencyStop === false && ownerCodeReady === true;
