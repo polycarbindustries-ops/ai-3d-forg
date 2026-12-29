@@ -14,6 +14,27 @@
       "targetFile": "tests/unit/advisory.test.js",
       "instructions": "Append focused unit tests for normalizeExternalAdvisory rejecting non-object input, blank or missing message text, and message or suggestion text longer than 500 characters. Assert the existing { ok: false } validation contract. Do not add tests claiming severity or source are rejected; those fields are normalized. Preserve existing tests and imports, and do not change production modules, authentication, provider settings, or unrelated assertions.",
       "status": "pending"
+    },
+    {
+      "id": "jungle-ludo-pawn-manifest-tests",
+      "title": "Add focused tests for Jungle Ludo pawn manifest integrity",
+      "targetFile": "tests/unit/jungleLudoPawns.test.js",
+      "instructions": "Add deterministic unit tests for existing pawn manifest entries: all six expected pawn IDs (lion, snake, monkey, turtle, fox, rat), uniqueness, and required GLB path fields. Follow the current test style and existing exported APIs. Do not modify production modules or assets.",
+      "status": "pending"
+    },
+    {
+      "id": "jungle-ludo-material-safety-tests",
+      "title": "Add focused tests for Jungle Ludo material safety defaults",
+      "targetFile": "tests/unit/materialSafety.test.js",
+      "instructions": "Add deterministic tests for existing material safety helpers covering safe defaults for missing or malformed material metadata. Inspect the current exports and assert only behavior already implemented. Do not alter production modules, provider settings, or asset files.",
+      "status": "pending"
+    },
+    {
+      "id": "jungle-ludo-android-hud-state-tests",
+      "title": "Add focused tests for mobile HUD state fallbacks",
+      "targetFile": "tests/unit/androidMobilePilot.test.js",
+      "instructions": "Add deterministic unit tests for existing mobile HUD or mobile pilot state normalization covering absent optional fields and supported portrait/landscape mode values. Use existing exports and test conventions; do not invent new APIs or change production behavior.",
+      "status": "pending"
     }
   ]
 }
