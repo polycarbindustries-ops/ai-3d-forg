@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createGame, rollDice } from "../../www/js/jungleLudo/gameEngine.js";
 import assert from "node:assert/strict";
 import {
   sanitizeRoomCode, isValidRoomCode, resolveJungleWebSocketUrl,
@@ -95,4 +96,17 @@ test("lobby transitions idle → connecting → waiting_host → in_match → le
   client.leaveRoom();
   assert.equal(client.getState().phase, "left");
   assert.equal(client.getState().roomCode, null);
+});
+
+test("missing WebSocket reports offline fallback while local gameplay remains independent", async () => {
+  const client = createJungleOnlineClient({ WebSocketCtor: null });
+  await assert.rejects(client.connect(), /WebSocket is not available/);
+  assert.equal(client.getState().phase, "error");
+  assert.equal(client.getState().connected, false);
+  assert.match(client.getState().error, /Choose a local mode/);
+  const localGame = createGame({ seed: 17 });
+  const localRoll = rollDice(localGame, 6);
+  assert.equal(localGame.players.length, 4);
+  assert.ok(localRoll.legalMoves.length > 0);
+  client.teardown();
 });
