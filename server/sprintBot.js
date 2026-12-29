@@ -299,7 +299,6 @@ export function createSprintBot({
     if (elapsed() >= (state.extensionActivated ? MAX_SPRINT_MS : SPRINT_MS)) {
       if (queue.length === 0 || !sprintExtensionGuard({ pendingTasks: queue.length, zeroSpendConfirmed: env.TITAN_ZERO_SPEND_CONFIRMED === "true", emergencyStop: !canStart(), ownerCodeReady: ownerCodeReady() })) throw Object.assign(new Error("The guarded sprint time cap has been reached."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
       state.extensionActivated = true;
-      state.accumulatedActiveMs = 0;
     }
     if (!state.startedAt) state.startedAt = iso(now());
     state.activeStartedAt = iso(now());
