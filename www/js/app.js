@@ -7,7 +7,7 @@ import { createProceduralGlb } from "./procedural/textTo3d.js";
 import { createJunglePawnGlb } from "./procedural/jungleLudoPawns.js";
 import { createImageReliefGlb } from "./procedural/imageReliefGlb.js";
 import {putAsset,listAssets,getAsset,enqueue3DJob,listQueued3DJobs,updateQueued3DJob,removeQueued3DJob} from "./localFirstStore.js";
-import {create3DResumeCoordinator,queueRetryDelayMs as scheduledRetryDelayMs} from "./offline3DResume.js";
+import {create3DResumeCoordinator,queueRetryDelayMs as scheduledRetryDelayMs,nextQueueRetryDelayMs} from "./offline3DResume.js";
 
 // Live Render Backend
 const API_BASE_URL = "https://ai-3d-forg.onrender.com";
@@ -537,7 +537,7 @@ function imageToDataURL(file) {
 }
 
 
-let active3DQueueId=null,queueResumeRunning=false;
+let active3DQueueId=null,queueResumeRunning=false,queueRetryTimer=null;
 async function resumeQueued3DJobs(source="resume"){
   if(queueResumeRunning)return;
   queueResumeRunning=true;
@@ -558,6 +558,15 @@ async function resumeQueued3DJobs(source="resume"){
         await updateQueued3DJob(job.id,{attempts,nextAttemptAt:Date.now()+scheduledRetryDelayMs(attempts,{jitter:0.15})});
         console.warn("Queued local 3D job will retry:",error.message);
       }
+    }
+    const pending=await listQueued3DJobs();
+    const retryDelay=nextQueueRetryDelayMs(pending,Date.now());
+    if(queueRetryTimer!==null){window.clearTimeout(queueRetryTimer);queueRetryTimer=null;}
+    if(retryDelay!==null){
+      queueRetryTimer=window.setTimeout(()=>{
+        queueRetryTimer=null;
+        void queueResumeCoordinator.trigger("backoff-retry");
+      },Math.max(1000,retryDelay));
     }
   }catch(error){console.warn("Offline 3D queue scan skipped:",error.message);}
   finally{queueResumeRunning=false;}
