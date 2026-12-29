@@ -30,14 +30,16 @@ test("starts with exact state fields and runs the first deterministic task", asy
   assert.equal(after.completedTasks[0].result, "passed");
 });
 
-test("enforces the strict 12-hour wall-clock cap", async t => {
+test("activates the guarded four-hour extension when work remains at the 12-hour cap", async t => {
   const f = await fixture(t);
   await f.bot.start();
   f.advance(12 * 60 * 60 * 1000);
   const state = await f.bot.nextStep();
-  assert.equal(state.status, "completed");
+  assert.equal(state.status, "running");
+  assert.equal(state.extensionActivated, true);
+  assert.equal(state.durationMinutes, 960);
   assert.equal(state.elapsedMinutes, 720);
-  assert.ok(state.endedAt);
+  assert.equal(state.activeMinutesLabel, "720 / 960 min");
 });
 
 test("pause and resume preserve the original start timestamp", async t => {
@@ -250,7 +252,7 @@ test("automatically extends once by four hours only when guarded pending work re
   assert.equal(extended.statusBadge, "EXTENDED");
 });
 
-test("recovered pending tasks start a fresh 12-hour window after the old cap expires", async t => {
+test("recovered pending tasks retain history and enter guarded extension after the old cap", async t => {
   const f = await fixture(t, {
     tasks: [{ id: "test-one", type: "test-suite" }],
     env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }
@@ -262,6 +264,8 @@ test("recovered pending tasks start a fresh 12-hour window after the old cap exp
   assert.equal(before.status, "paused");
   const started = await f.bot.resume();
   assert.equal(started.status, "running");
-  assert.equal(started.startedAt, new Date(1_800_000_000_000 + 12 * 60 * 60 * 1000 + 1000).toISOString());
+  assert.equal(started.startedAt, new Date(1_800_000_000_000).toISOString());
+  assert.equal(started.extensionActivated, true);
+  assert.equal(started.durationMinutes, 960);
   assert.equal(started.nextTask.id, "test-one");
 });
