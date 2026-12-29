@@ -3,6 +3,7 @@ import { BOARD_CONFIG } from "./boardConfig.js";
 import { getHudState } from "./sceneConfig.js";
 import { createJungleScene } from "./jungleScene3D.js";
 import { createJungleOnlineClient, sanitizeRoomCode } from "./jungleOnlineClient.js";
+import { createJungleInviteLink, parseJungleInviteRoomCode } from "./junglePolish.js";
 
 const byId = id => document.getElementById(id);
 const sceneContainer = byId("jungleScene");
@@ -303,6 +304,25 @@ byId("joinOnlineRoom").addEventListener("click", () => {
   onlineClient.joinRoom(input.value, getOnlineName()).catch(error => { showOnlineError(error); updateOnlineLobby(onlineClient.getState()); });
 });
 byId("onlineJoinCode").addEventListener("input", event => { event.currentTarget.value = sanitizeRoomCode(event.currentTarget.value); });
+byId("copyOnlineInvite").addEventListener("click", async () => {
+  const code = onlineState?.roomCode;
+  if (!code) return;
+  try {
+    const inviteUrl = createJungleInviteLink(code);
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(inviteUrl);
+    else {
+      const field = document.createElement("textarea"); field.value = inviteUrl;
+      field.setAttribute("readonly", ""); field.style.position = "absolute"; field.style.left = "-9999px";
+      document.body.append(field); field.select();
+      if (!document.execCommand("copy")) throw new Error("Copy unavailable");
+      field.remove();
+    }
+    byId("copyOnlineInvite").textContent = "Link Copied!";
+    window.setTimeout(() => { byId("copyOnlineInvite").textContent = "Copy Invite Link"; }, 1800);
+  } catch (error) {
+    onlineFeedback.textContent = error?.message || "Invite link could not be copied on this device.";
+  }
+});
 byId("copyOnlineCode").addEventListener("click", async () => {
   const code = onlineState?.roomCode; if (!code) return;
   try {
@@ -318,6 +338,16 @@ retryOnlineButton.addEventListener("click", () => {
   if (!onlineClient) openOnlineMode();
   onlineClient.retry().then(() => { onlineFeedback.textContent = "Connected. Create or join a room."; }).catch(showOnlineError);
 });
+
+const inviteRoomCode = parseJungleInviteRoomCode(window.location.search);
+if (inviteRoomCode) {
+  mode = "online";
+  byId("gameMode").value = "online";
+  byId("onlineJoinCode").value = inviteRoomCode;
+  openOnlineMode();
+  byId("joinOnlineRoom").classList.add("invite-highlight");
+  onlineFeedback.textContent = "Invite detected. Confirm Join to enter room " + inviteRoomCode + ".";
+}
 
 try {
   scene = createJungleScene(sceneContainer, {
