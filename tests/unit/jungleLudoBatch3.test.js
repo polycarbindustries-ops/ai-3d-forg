@@ -13,7 +13,7 @@ test("smart bot chooses a legal move", () => {
 });
 test("room lifecycle, four seats and turn validation", () => {
   let sequence = 0;
-  const rooms = new JungleLudoRooms({ codeFactory: () => `JUNGLE${++sequence}`, now: () => 100 });
+  const rooms = new JungleLudoRooms({ codeFactory: () => `JUNGLE${++sequence}`, now: () => 100, dice: () => 6 });
   const created = rooms.createRoom({ displayName: "Host", seed: 7 });
   const jade = rooms.joinRoom(created.code, { displayName: "Jade" });
   rooms.joinRoom(created.code, { displayName: "Azure" });
@@ -29,7 +29,7 @@ test("room lifecycle, four seats and turn validation", () => {
   assert.throws(() => rooms.getRoom(created.code), /Room not found/);
 });
 test("disconnect marks a seat for bot takeover", () => {
-  const rooms = new JungleLudoRooms({ codeFactory: () => "BOT42", now: () => 10 });
+  const rooms = new JungleLudoRooms({ codeFactory: () => "BOT42", now: () => 10, dice: () => 6 });
   const room = rooms.createRoom({ seed: 3 });
   const jade = rooms.joinRoom(room.code, { displayName: "Jade" });
   rooms.joinRoom(room.code, { displayName: "Azure" });
