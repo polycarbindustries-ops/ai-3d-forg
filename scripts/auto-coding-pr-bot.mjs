@@ -53,8 +53,11 @@ export function getCloudflareConfig(env = process.env) {
   if (env.CLOUDFLARE_WORKERS_AI_FREE_TIER_CONFIRMED !== "true") {
     return { ok: false, reason: "CLOUDFLARE_WORKERS_AI_FREE_TIER_CONFIRMED is not explicitly true." };
   }
-  if (!env.CLOUDFLARE_ACCOUNT_ID || !env.CLOUDFLARE_API_TOKEN) {
-    return { ok: false, reason: "Cloudflare account ID or API token is not configured." };
+  const missing = [];
+  if (!env.CLOUDFLARE_ACCOUNT_ID) missing.push("CLOUDFLARE_ACCOUNT_ID");
+  if (!env.CLOUDFLARE_API_TOKEN) missing.push("CLOUDFLARE_API_TOKEN");
+  if (missing.length) {
+    return { ok: false, reason: `missing required GitHub secrets: ${missing.join(", ")}` };
   }
   return {
     ok: true,
