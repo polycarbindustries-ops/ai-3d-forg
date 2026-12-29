@@ -6,7 +6,7 @@ const owner='polycarbindustries-ops',repo='ai-3d-forg',logBranchName='automation
 const required=['lion','snake','monkey','turtle','fox','rat','jungle_tree','wooden_dice','pedestal'];
 const relevant=[/^www\/js\/app\.js$/,/^www\/js\/procedural\//,/^server\/server\.js$/,/^index\.html$/,/^package(?:-lock)?\.json$/,/^tests\/.*(?:3d|glb|jungle|imageRelief)/i,/^(?:assets|public|www|models)\/.*\.glb$/i];
 const iso=()=>new Date().toISOString(),short=(v,n=220)=>String(v||'').replace(/[\r\n\t]+/g,' ').slice(0,n),wait=ms=>new Promise(r=>setTimeout(r,ms));
-const check=(name,status,detail='',fatal=false)=>({name,status,detail:short(detail),fatal,at:iso()});
+const check=(name,status,detail='',fatal=false)=>({name,status,detail:short(detail,1400),fatal,at:iso()});
 async function readOpt(p){try{return await readFile(resolve(process.cwd(),p),'utf8')}catch{return''}}
 function command(args){const t=Date.now(),r=spawnSync('npm',args,{cwd:process.cwd(),encoding:'utf8',timeout:240000,maxBuffer:12e6});return{ok:r.status===0&&!r.error,ms:Date.now()-t,code:r.status,tail:short(((r.stdout||'')+'\n'+(r.stderr||'')).slice(-1400),1400),error:r.error?.message||''}}
 function phaseChecks(s){
