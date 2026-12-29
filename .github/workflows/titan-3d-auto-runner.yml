@@ -130,6 +130,7 @@ jobs:
           TITAN_ACCESS_CODE: ${{ secrets.TITAN_ACCESS_CODE }}
           REQUEUE_BLOCKED: ${{ inputs.requeueBlocked }}
           START_SPRINT: ${{ inputs.startSprint }}
+          RESTART_SPRINT: ${{ inputs.restart }}
         run: |
           node --input-type=module <<'NODE'
           const rawBase = process.env.RENDER_BASE_URL || "";
@@ -180,7 +181,7 @@ jobs:
             if (!before.ok || before.body.success === false || Number(before.body.queueRemaining) < 1) {
               throw new Error("Pre-start status/queue verification failed; inspect the exact GET response above.");
             }
-            const started = await request("POST", "/api/sprint/bot", { action: "start" });
+            const started = await request("POST", "/api/sprint/bot", { action: "start", restart: process.env.RESTART_SPRINT === "true" });
             if (!started.ok || started.body.success === false || started.body.status !== "running") {
               throw new Error("Sprint Bot start was not accepted as running; inspect exact POST response above.");
             }
