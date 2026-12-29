@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-29T14:22:41.469Z",
+    "updatedAt": "2026-12-29T14:44:25.540Z",
     "status": "running",
     "startedAt": "2026-12-29T09:06:04.838Z",
     "completedTasks": [
@@ -522,40 +522,30 @@
         "type": "blueprint-validation-tests",
         "title": "Run local blueprint validation regression tests",
         "completedAt": "2026-12-29T13:55:32.860Z"
-      }
-    ],
-    "activeTask": {
-      "id": "production-build",
-      "type": "production-build",
-      "title": "Verify production frontend build",
-      "startedAt": "2026-12-29T14:22:41.469Z",
-      "attempt": 1
-    },
-    "nextTask": {
-      "id": "local-glb-assets",
-      "type": "glb-assets",
-      "title": "Generate and validate nine local Jungle Ludo GLBs",
-      "attempts": 0,
-      "maxAttempts": 3,
-      "nextAttemptAt": 1798548818048
-    },
-    "pendingTasks": [
+      },
       {
         "id": "local-glb-assets",
         "type": "glb-assets",
         "title": "Generate and validate nine local Jungle Ludo GLBs",
-        "attempts": 0,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798548818048
-      },
-      {
-        "id": "production-build-regression",
-        "type": "production-build",
-        "title": "Run production build regression check",
-        "attempts": 0,
-        "maxAttempts": 3,
-        "nextAttemptAt": 0
-      },
+        "completedAt": "2026-12-29T14:44:24.538Z"
+      }
+    ],
+    "activeTask": {
+      "id": "production-build-regression",
+      "type": "production-build",
+      "title": "Run production build regression check",
+      "startedAt": "2026-12-29T14:44:25.540Z",
+      "attempt": 1
+    },
+    "nextTask": {
+      "id": "security-policy-tests",
+      "type": "security-policy-tests",
+      "title": "Verify owner gate and route policy",
+      "attempts": 0,
+      "maxAttempts": 3,
+      "nextAttemptAt": 1798552817555
+    },
+    "pendingTasks": [
       {
         "id": "security-policy-tests",
         "type": "security-policy-tests",
@@ -619,6 +609,22 @@
         "attempts": 0,
         "maxAttempts": 3,
         "nextAttemptAt": 0
+      },
+      {
+        "id": "production-build",
+        "type": "production-build",
+        "title": "Verify production frontend build",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 0
+      },
+      {
+        "id": "local-glb-assets",
+        "type": "glb-assets",
+        "title": "Generate and validate nine local Jungle Ludo GLBs",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798555764538
       }
     ],
     "pausedAt": null,
