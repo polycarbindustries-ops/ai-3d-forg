@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard } from "../../server/sprintBot.js";
+import { createSprintBot, sprintRetryDelayMs, sprintAccessGuard, sprintExtensionGuard } from "../../server/sprintBot.js";
 
 async function fixture(t, { tasks = [{ id: "test-one", type: "test-suite", title: "Test one" }], now = 1_800_000_000_000, env = { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }, runner = async () => ({ summary: "ok" }), checkpointUrl = null, fetchImpl = async () => ({ ok: false, status: 404 }) } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "titan-sprint-"));
@@ -67,6 +67,14 @@ test("refuses auto-start when zero spend or owner access code is missing", async
   const f = await fixture(t, { env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "false" } });
   await assert.rejects(() => f.bot.start(), /Zero-spend/);
   assert.equal((await f.bot.status()).status, "stopped");
+});
+
+test("four-hour extension requires pending work, zero-spend, owner access and no Emergency Stop", () => {
+  assert.equal(sprintExtensionGuard({ pendingTasks: 1, zeroSpendConfirmed: true, emergencyStop: false, ownerCodeReady: true }), true);
+  assert.equal(sprintExtensionGuard({ pendingTasks: 0, zeroSpendConfirmed: true, emergencyStop: false, ownerCodeReady: true }), false);
+  assert.equal(sprintExtensionGuard({ pendingTasks: 2, zeroSpendConfirmed: false, emergencyStop: false, ownerCodeReady: true }), false);
+  assert.equal(sprintExtensionGuard({ pendingTasks: 2, zeroSpendConfirmed: true, emergencyStop: true, ownerCodeReady: true }), false);
+  assert.equal(sprintExtensionGuard({ pendingTasks: 2, zeroSpendConfirmed: true, emergencyStop: false, ownerCodeReady: false }), false);
 });
 
 test("owner access guard fails closed when code or gate is absent", () => {
