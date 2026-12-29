@@ -228,3 +228,19 @@ test("restored running sprint pauses when owner access code is unavailable", asy
   assert.equal(state.nextTask.id, "secure-resume");
   await assert.rejects(() => bot.resume(), error => error.code === "ACCESS_CODE_NOT_CONFIGURED");
 });
+
+test("recovered pending tasks start a fresh 12-hour window after the old cap expires", async t => {
+  const f = await fixture(t, {
+    tasks: [{ id: "test-one", type: "test-suite" }],
+    env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" }
+  });
+  await f.bot.start();
+  await f.bot.pause();
+  f.advance(12 * 60 * 60 * 1000 + 1000);
+  const before = await f.bot.status();
+  assert.equal(before.status, "paused");
+  const started = await f.bot.resume();
+  assert.equal(started.status, "running");
+  assert.equal(started.startedAt, new Date(1_800_000_000_000 + 12 * 60 * 60 * 1000 + 1000).toISOString());
+  assert.equal(started.nextTask.id, "test-one");
+});
