@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14281c">
+  <meta name="description" content="Play Jungle Ludo in a 3D jungle arena.">
+  <title>Jungle Ludo — TITAN BRAIN V50</title>
+  <link rel="stylesheet" href="../www/css/jungle-ludo.css">
+</head>
+<body>
+  <main class="ludo-shell">
+    <header class="ludo-header">
+      <a class="back-link" href="../">← TITAN BRAIN</a>
+      <div><p class="eyebrow">TITAN GAME STUDIO</p><h1>Jungle Ludo</h1></div>
+      <span class="mode-pill">LOCAL MATCH</span>
+    </header>
+    <section class="game-layout">
+      <div class="scene-frame" id="jungleScene" aria-label="Interactive 3D Jungle Ludo board">
+        <div class="scene-loading" id="sceneLoading">Awakening the jungle board…</div>
+      </div>
+      <aside class="game-panel">
+        <div class="turn-card" id="turnCard">
+          <span class="eyebrow">CURRENT TURN</span>
+          <strong id="turnPlayer">Amber</strong>
+          <span id="turnHint">Roll the dice to begin</span>
+        </div>
+        <div class="dice-card">
+          <div class="dice-face" id="diceFace">—</div>
+          <button id="rollDice" class="primary-button" type="button">Roll Dice</button>
+          <p id="gameMessage" role="status" aria-live="polite">Tap Roll Dice to start your match.</p>
+        </div>
+        <div class="selection-card hidden" id="selectionCard">
+          <strong>Choose a pawn</strong>
+          <div id="pawnChoices" class="pawn-choices"></div>
+        </div>
+        <div class="game-actions">
+          <button id="muteButton" type="button" aria-pressed="false">Sound: On</button>
+          <button id="resetButton" type="button">New Match</button>
+        </div>
+        <div class="legend">
+          <span><i class="safe-dot"></i> Safe zone</span>
+          <span><i class="boost-dot"></i> +3 steps</span>
+          <span><i class="swap-dot"></i> Swap</span>
+        </div>
+        <p class="game-note">Pass-and-play · Four local players · No account or paid service needed.</p>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="../www/js/jungleLudo/playable.js"></script>
+</body>
+</html>
