@@ -41,7 +41,7 @@
       "title": "Add mobile-safe size and integrity budgets for local Jungle Ludo GLBs",
       "targetFile": "tests/unit/jungleLudoPawns.test.js",
       "instructions": "Add deterministic read-only tests for all nine local Jungle Ludo GLB files. Verify each file exists, has a valid GLB 2.0 header and declared length, each is below 1 MiB, and the combined asset payload is below 1 MiB. Preserve existing tests. Do not edit production modules or binary assets.",
-      "status": "pending",
+      "status": "done",
       "roadmapTaskId": "jl-008"
     },
     {
@@ -49,7 +49,7 @@
       "title": "Add budget checks for Jungle Ludo environment prop GLBs",
       "targetFile": "tests/unit/jungleLudoPawns.test.js",
       "instructions": "Add deterministic read-only tests for jungle_tree.glb, wooden_dice.glb, and pedestal.glb. Verify each local file exists, has GLB 2.0 magic/version/length metadata, and remains below 256 KiB. Preserve existing tests and do not edit production modules or binary assets.",
-      "status": "pending",
+      "status": "done",
       "roadmapTaskId": "jl-014"
     }
   ]
