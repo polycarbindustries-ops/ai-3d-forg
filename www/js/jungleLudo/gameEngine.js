@@ -78,16 +78,13 @@ function advanceTurn(state) {
   state.consecutiveSixes = 0;
 }
 
-function chooseSwapTarget(state, movingPlayerId, movingTokenId, landingIndex) {
-  for (const player of state.players) {
-    if (player.id === movingPlayerId) continue;
-    for (const token of player.tokens) {
-      if (!token.finished && token.progress >= 0 && tokenGlobalIndex(player.id, token) === landingIndex) {
-        return { playerId: player.id, tokenId: token.id, token };
-      }
-    }
-  }
-  return null;
+function chooseSwapTarget(state, movingPlayerId) {
+  const opponents = state.players
+    .filter(player => player.id !== movingPlayerId)
+    .flatMap(player => player.tokens
+      .filter(token => !token.finished && token.progress >= 0 && token.progress <= 51)
+      .map(token => ({ playerId: player.id, tokenId: token.id, token })));
+  return opponents.sort((a, b) => b.token.progress - a.token.progress || a.tokenId.localeCompare(b.tokenId))[0] ?? null;
 }
 
 export function moveToken(state, tokenId, face) {
@@ -131,8 +128,8 @@ export function moveToken(state, tokenId, face) {
         token.progress += power.steps;
         events.push({ type: "power-boost", playerId: player.id, tokenId, steps: power.steps });
       } else if (power?.type === "swap") {
-        const target = chooseSwapTarget(next, player.id, tokenId, landingIndex);
-        if (target && !isSafeTile(landingIndex)) {
+        const target = chooseSwapTarget(next, player.id);
+        if (target) {
           const oldProgress = token.progress;
           token.progress = target.token.progress;
           target.token.progress = oldProgress;
@@ -178,8 +175,11 @@ export function takeBotTurn(state, face) {
   if (!tokenId) {
     const rolled = rollDice(state, face);
     const next = rolled.state;
-    advanceTurn(next);
-    next.lastMove = { type: "no-legal-move", playerId: BOARD_CONFIG.players[state.turnIndex].id, face };
+    if (next.lastMove?.type !== "three-sixes-forfeit") {
+      const playerId = BOARD_CONFIG.players[state.turnIndex].id;
+      advanceTurn(next);
+      next.lastMove = { type: "no-legal-move", playerId, face };
+    }
     return { state: next, events: [], moved: false };
   }
   return moveToken(state, tokenId, face);
