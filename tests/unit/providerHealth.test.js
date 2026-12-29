@@ -38,3 +38,8 @@ test("provider health uses only a read-only GET request and handles HTTP failure
   assert.deepEqual(result.map(item => item.status), ["ELIGIBLE", "LOCKED", "NOT CONFIGURED"]);
   await assert.rejects(fetchProviderHealth({ fetchImpl: async () => ({ ok: false, status: 503 }) }), /HTTP 503/);
 });
+
+test("provider refresh safely reports network and malformed JSON failures for retry", async () => {
+  await assert.rejects(fetchProviderHealth({ fetchImpl: async () => { throw new Error("offline"); } }), /offline/);
+  await assert.rejects(fetchProviderHealth({ fetchImpl: async () => ({ ok: true, json: async () => { throw new Error("invalid JSON"); } }) }), /invalid JSON/);
+});
