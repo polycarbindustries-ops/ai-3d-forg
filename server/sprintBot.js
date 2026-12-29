@@ -266,7 +266,13 @@ export function createSprintBot({
     if (env.TITAN_ZERO_SPEND_CONFIRMED !== "true") throw Object.assign(new Error("Zero-spend confirmation is not enabled; sprint cannot start."), { status: 423, code: "ZERO_SPEND_NOT_CONFIRMED" });
     if (typeof env.TITAN_ACCESS_CODE !== "string" || env.TITAN_ACCESS_CODE.trim().length < 16) throw Object.assign(new Error("TITAN_ACCESS_CODE is not configured with the required minimum length."), { status: 503, code: "ACCESS_CODE_NOT_CONFIGURED" });
     if (state.status === "running") return view();
-    if (state.status === "completed") throw Object.assign(new Error("The 12-hour sprint has already reached its time cap."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
+    if (state.status === "completed" && queue.length === 0) throw Object.assign(new Error("The 12-hour sprint has already reached its time cap and has no pending recovery tasks."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
+    // A guarded recovery after the old 12-hour window starts a fresh clock;
+    // completed-task history is retained and pending tasks are not discarded.
+    if (state.startedAt && elapsed() >= SPRINT_MS) {
+      if (queue.length === 0) throw Object.assign(new Error("The 12-hour sprint time cap was reached and the queue is empty."), { status: 409, code: "SPRINT_TIME_CAP_REACHED" });
+      state.startedAt = iso(now());
+    }
     if (!state.startedAt) state.startedAt = iso(now());
     state.status = "running"; state.pausedAt = null; state.endedAt = null; refreshNext();
     await persist();
