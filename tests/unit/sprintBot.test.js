@@ -286,3 +286,43 @@ test("continuous sprint queue accepts GLB integrity and PBR safety checks", asyn
   assert.equal(next.queueRemaining, 2);
   assert.equal(next.nextTask.id, "pbr-material-safety");
 });
+
+test("restart starts a fresh guarded 12-hour window without deleting task history", async t => {
+  const f = await fixture(t);
+  await f.bot.start();
+  await f.bot.nextStep();
+  const before = await f.bot.status();
+  f.advance(12 * 60 * 60 * 1000);
+  await f.bot.pause();
+  const restarted = await f.bot.start({ restart: true });
+  assert.equal(restarted.status, "running");
+  assert.equal(restarted.elapsedMinutes, 0);
+  assert.equal(restarted.durationMinutes, 720);
+  assert.equal(restarted.extensionActivated, false);
+  assert.equal(restarted.completedTasks.length, before.completedTasks.length);
+});
+
+test("fresh sprint restart still refuses Emergency Stop and zero-spend violations", async t => {
+  const f = await fixture(t, { tasks: [{ id: "safe", type: "test-suite" }] });
+  const stoppedBot = createSprintBot({
+    env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "true" },
+    queuePath: path.dirname(f.statePath) + "/queue.json",
+    statePath: f.statePath,
+    checkpointUrl: null,
+    canStart: () => false,
+    schedule: () => 1,
+    cancelSchedule: () => {}
+  });
+  await stoppedBot.init();
+  await assert.rejects(() => stoppedBot.start({ restart: true }), error => error.code === "EMERGENCY_STOP");
+  const noSpendBot = createSprintBot({
+    env: { TITAN_ACCESS_CODE: "x".repeat(20), TITAN_ZERO_SPEND_CONFIRMED: "false" },
+    queuePath: path.dirname(f.statePath) + "/queue.json",
+    statePath: path.join(path.dirname(f.statePath), "no-spend.json"),
+    checkpointUrl: null,
+    schedule: () => 1,
+    cancelSchedule: () => {}
+  });
+  await noSpendBot.init();
+  await assert.rejects(() => noSpendBot.start({ restart: true }), error => error.code === "ZERO_SPEND_NOT_CONFIRMED");
+});
