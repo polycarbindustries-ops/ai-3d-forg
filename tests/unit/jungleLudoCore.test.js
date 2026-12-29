@@ -88,6 +88,7 @@ test("exact finish is required and all four tokens must finish to win", () => {
   const exact = moveToken(game, "amber-1", 2);
   assert.equal(exact.state.players[0].tokens[0].finished, true);
   assert.equal(exact.state.status, "playing");
+  exact.state.turnIndex = 0;
   exact.state.players[0].tokens[0].finished = false;
   exact.state.players[0].tokens[0].progress = FINISH_PROGRESS - 1;
   for (const token of exact.state.players[0].tokens.slice(1)) {
