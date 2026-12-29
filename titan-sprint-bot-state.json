@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "checkpoint": {
     "version": 1,
-    "updatedAt": "2026-12-29T09:17:42.209Z",
+    "updatedAt": "2026-12-29T09:23:42.332Z",
     "status": "running",
     "startedAt": "2026-12-29T09:06:04.838Z",
     "completedTasks": [
@@ -54,98 +54,84 @@
         "completedAt": "2026-12-28T21:00:43.828Z",
         "outcome": "blocked-after-retries",
         "attempts": 3
-      }
-    ],
-    "activeTask": null,
-    "nextTask": {
-      "id": "offline-queue-tests",
-      "type": "offline-queue-tests",
-      "title": "Verify offline queue and resume tests",
-      "attempts": 1,
-      "maxAttempts": 3,
-      "nextAttemptAt": 1798535906805
-    },
-    "pendingTasks": [
+      },
       {
         "id": "offline-queue-tests",
         "type": "offline-queue-tests",
         "title": "Verify offline queue and resume tests",
-        "attempts": 1,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535906805
+        "completedAt": "2026-12-29T09:23:24.534Z"
       },
       {
         "id": "blueprint-validation-tests",
         "type": "blueprint-validation-tests",
         "title": "Verify local 3D blueprint validation",
-        "attempts": 1,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535908006
+        "completedAt": "2026-12-29T09:23:26.533Z"
       },
       {
         "id": "glb-integrity-regression",
         "type": "glb-integrity-tests",
         "title": "Validate GLB binary structure, bounds and game-ready normalization",
-        "attempts": 2,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535969299
+        "completedAt": "2026-12-29T09:23:28.737Z"
       },
       {
         "id": "pbr-material-safety",
         "type": "pbr-material-safety-tests",
         "title": "Run PBR material safety regression tests",
-        "attempts": 2,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535970506
+        "completedAt": "2026-12-29T09:23:30.843Z"
       },
       {
         "id": "offline-queue-regression",
         "type": "offline-queue-tests",
         "title": "Run offline queue persistence and resume regression tests",
-        "attempts": 2,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535971802
+        "completedAt": "2026-12-29T09:23:33.433Z"
       },
       {
         "id": "blueprint-regression",
         "type": "blueprint-validation-tests",
         "title": "Run local blueprint validation regression tests",
-        "attempts": 2,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535973003
+        "completedAt": "2026-12-29T09:23:35.336Z"
       },
       {
         "id": "production-build-regression",
         "type": "production-build",
         "title": "Run production build regression check",
-        "attempts": 2,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535975006
+        "completedAt": "2026-12-29T09:23:37.429Z",
+        "outcome": "blocked-after-retries",
+        "attempts": 3
       },
       {
         "id": "test-suite",
         "type": "test-suite",
         "title": "Run complete unit test suite",
-        "attempts": 2,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535976808
+        "completedAt": "2026-12-29T09:23:39.434Z",
+        "outcome": "blocked-after-retries",
+        "attempts": 3
       },
       {
         "id": "production-build",
         "type": "production-build",
         "title": "Verify production frontend build",
-        "attempts": 2,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535978611
-      },
-      {
-        "id": "local-glb-assets",
-        "type": "glb-assets",
-        "title": "Generate and validate nine local Jungle Ludo GLBs",
-        "attempts": 2,
-        "maxAttempts": 3,
-        "nextAttemptAt": 1798535979904
-      },
+        "completedAt": "2026-12-29T09:23:41.330Z",
+        "outcome": "blocked-after-retries",
+        "attempts": 3
+      }
+    ],
+    "activeTask": {
+      "id": "local-glb-assets",
+      "type": "glb-assets",
+      "title": "Generate and validate nine local Jungle Ludo GLBs",
+      "startedAt": "2026-12-29T09:23:42.332Z",
+      "attempt": 3
+    },
+    "nextTask": {
+      "id": "security-policy-tests",
+      "type": "security-policy-tests",
+      "title": "Verify owner gate and route policy",
+      "attempts": 1,
+      "maxAttempts": 3,
+      "nextAttemptAt": 1798535921206
+    },
+    "pendingTasks": [
       {
         "id": "security-policy-tests",
         "type": "security-policy-tests",
@@ -153,15 +139,63 @@
         "attempts": 1,
         "maxAttempts": 3,
         "nextAttemptAt": 1798535921206
+      },
+      {
+        "id": "offline-queue-tests",
+        "type": "offline-queue-tests",
+        "title": "Verify offline queue and resume tests",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798536504534
+      },
+      {
+        "id": "blueprint-validation-tests",
+        "type": "blueprint-validation-tests",
+        "title": "Verify local 3D blueprint validation",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798536506533
+      },
+      {
+        "id": "glb-integrity-regression",
+        "type": "glb-integrity-tests",
+        "title": "Validate GLB binary structure, bounds and game-ready normalization",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798536508738
+      },
+      {
+        "id": "pbr-material-safety",
+        "type": "pbr-material-safety-tests",
+        "title": "Run PBR material safety regression tests",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798536510843
+      },
+      {
+        "id": "offline-queue-regression",
+        "type": "offline-queue-tests",
+        "title": "Run offline queue persistence and resume regression tests",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798536513433
+      },
+      {
+        "id": "blueprint-regression",
+        "type": "blueprint-validation-tests",
+        "title": "Run local blueprint validation regression tests",
+        "attempts": 0,
+        "maxAttempts": 3,
+        "nextAttemptAt": 1798536515336
       }
     ],
     "pausedAt": null,
     "endedAt": null,
     "lastError": {
-      "taskId": "security-policy-tests",
+      "taskId": "production-build",
       "code": "1",
-      "message": "Command failed: /usr/bin/node node --test tests/unit/httpPolicy.test.js tests/unit/gate.test.js\nnode:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module '/opt/render/project/src/node'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:in",
-      "at": "2026-12-29T09:17:41.206Z"
+      "message": "Command failed: npm build\n",
+      "at": "2026-12-29T09:23:41.330Z"
     }
   }
 }
