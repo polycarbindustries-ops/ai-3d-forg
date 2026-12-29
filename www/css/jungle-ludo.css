@@ -15,3 +15,13 @@
 .quick-bar button{min-width:0;min-height:48px;border:1px solid #668b50;border-radius:11px;background:#203a29;color:var(--text);font:inherit;font-size:.76rem;font-weight:850;padding:9px 6px;touch-action:manipulation}
 .quick-bar button:focus-visible,.online-action-grid button:focus-visible{outline:3px solid #f1d37c;outline-offset:2px}
 @media(max-width:380px){.quick-bar{gap:5px}.quick-bar button{font-size:.69rem;padding:8px 3px}}
+
+.last-action-pill{display:inline-flex;align-items:center;max-width:100%;min-height:34px;margin:8px 0;padding:7px 12px;border:1px solid #7c9a58;border-radius:999px;background:#203a29;color:#f3d98e;font-size:.78rem;font-weight:800;letter-spacing:.01em;box-shadow:0 5px 16px #0002}
+.victory-overlay{margin:12px 0;padding:18px;border:1px solid #d9b85d;border-radius:18px;background:linear-gradient(145deg,#253c2b,#18291f);text-align:center;box-shadow:0 12px 34px #0005}
+.victory-overlay h2{margin:6px 0;color:#f4d47a;font-size:1.55rem}.victory-overlay p{margin:6px 0 14px;color:#e8e0c9}
+.victory-overlay .primary-button{min-height:48px;min-width:150px}
+.online-status{display:inline-flex;align-items:center;gap:7px}
+.connection-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#d45a54;box-shadow:0 0 0 3px #d45a5422}
+.online-status[data-connection="live"] .connection-dot{background:#55d58a;box-shadow:0 0 0 3px #55d58a22}
+.online-status[data-connection="waking"] .connection-dot{background:#e7bd5b;animation:connection-pulse 1s ease-in-out infinite;box-shadow:0 0 0 3px #e7bd5b22}
+@keyframes connection-pulse{50%{opacity:.45;transform:scale(.82)}}
