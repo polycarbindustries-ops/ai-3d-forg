@@ -1,0 +1,83 @@
+name: Guarded Auto-Merge Safe Auto-Coding PRs
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: guarded-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  safety-guard:
+    if: startsWith(github.event.pull_request.head.ref, 'auto-code/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      eligible: ${{ steps.guard.outputs.eligible }}
+    steps:
+      - name: Checkout trusted base-branch guard
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Inspect changed paths and enforce protected-path denylist
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          files="$(gh api --paginate "repos/${GH_REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
+          PR_CHANGED_FILES="${files}" node scripts/auto-merge-safe-prs.mjs
+
+  test-and-build:
+    needs: safety-guard
+    if: needs.safety-guard.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout proposed PR commit (read-only)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run full unit and regression suite
+        run: npm run test:ci
+      - name: Run production build
+        run: npm run build
+
+  request-github-native-auto-merge:
+    needs: [safety-guard, test-and-build]
+    if: needs.safety-guard.outputs.eligible == 'true' && needs.test-and-build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Request native squash auto-merge (GitHub waits for all required checks)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+          if ! gh pr merge "${PR_URL}" --auto --squash; then
+            echo "::error::Could not enable native auto-merge. Check that repository Settings → General → Pull Requests → Allow auto-merge is enabled and that required checks are configured."
+            exit 1
+          fi
