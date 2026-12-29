@@ -21,7 +21,7 @@ test("room lifecycle, four seats and turn validation", () => {
   const full = rooms.joinRoom(created.code, { playerId: "crimson" });
   assert.equal(full.status, "playing");
   assert.throws(() => rooms.submitTurn(created.code, "jade", "jade-1", 6), /not this player's turn/);
-  assert.throws(() => rooms.submitTurn(created.code, "amber", "amber-1", 2), /Illegal pawn move/);
+  assert.throws(() => rooms.submitTurn(created.code, "amber", "amber-2", 6), /Illegal pawn move/);
   const moved = rooms.submitTurn(created.code, "amber", "amber-1", 6);
   assert.equal(moved.game.players[0].tokens[0].progress, 0);
   assert.equal(rooms.removeRoom(created.code), true);
@@ -34,6 +34,7 @@ test("disconnect marks a seat for bot takeover", () => {
   rooms.joinRoom(room.code, { playerId: "azure" });
   rooms.joinRoom(room.code, { playerId: "crimson" });
   rooms.submitTurn(room.code, "amber", "amber-1", 6);
+  rooms.submitTurn(room.code, "amber", "amber-1", 1);
   const updated = rooms.disconnectPlayer(room.code, "jade");
   assert.equal(updated.players.jade.connected, false);
   assert.equal(updated.players.jade.isBot, true);
