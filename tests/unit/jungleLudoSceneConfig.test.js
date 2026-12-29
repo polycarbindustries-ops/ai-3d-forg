@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BOARD_CONFIG } from "../../www/js/jungleLudo/boardConfig.js";
-import { boardToWorld, getPathWorldPosition, getPawnAsset, getHudState, PAWN_ASSET_MAP } from "../../www/js/jungleLudo/sceneConfig.js";
+import { boardToWorld, getPathWorldPosition, getPawnAsset, getHudState, PAWN_ASSET_MAP, getCameraFraming } from "../../www/js/jungleLudo/sceneConfig.js";
 import { createGame } from "../../www/js/jungleLudo/gameEngine.js";
 
 test("board coordinates map to centered Three.js X/Z positions", () => {
@@ -48,4 +48,11 @@ test("world path positions follow boardConfig path coordinates", () => {
     assert.equal(position.x, (tile.x - 6.5) * 0.56);
     assert.equal(position.z, (tile.y - 6.5) * 0.56);
   }
+});
+
+test("camera framing keeps landscape baseline and modestly widens portrait view", () => {
+  assert.deepEqual(getCameraFraming(1.6), { fov: 42, distanceScale: 1 });
+  assert.deepEqual(getCameraFraming(0.6), { fov: 47, distanceScale: 1.18 });
+  assert.deepEqual(getCameraFraming(0), { fov: 42, distanceScale: 1 });
+  assert.deepEqual(getCameraFraming(Number.NaN), { fov: 42, distanceScale: 1 });
 });
