@@ -31,3 +31,16 @@ test("PBR hardening rejects empty or invalid scenes", () => {
   assert.throws(() => hardenPbrScene(null), /scene or group/);
   assert.throws(() => hardenPbrScene(new THREE.Group()), /without visible meshes/);
 });
+
+test("PBR hardening restores safe defaults for non-finite roughness and metalness", () => {
+  const root = new THREE.Group();
+  const material = new THREE.MeshStandardMaterial();
+  material.roughness = Number.NaN;
+  material.metalness = Number.POSITIVE_INFINITY;
+  root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material));
+  const result = hardenPbrScene(root);
+  assert.equal(result.meshes, 1);
+  assert.equal(material.roughness, 0.8);
+  assert.equal(material.metalness, 0);
+  assert.equal(material.side, THREE.DoubleSide);
+});
