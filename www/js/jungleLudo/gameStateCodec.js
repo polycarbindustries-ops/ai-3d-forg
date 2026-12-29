@@ -2,11 +2,18 @@ import { BOARD_CONFIG } from "./boardConfig.js";
 
 export const GAME_STATE_SCHEMA_VERSION = 1;
 
-function assertOnlyKeys(value, allowed, label) {\n  if (Object.keys(value).some(key => !allowed.includes(key))) throw new TypeError(`${label} contains unsupported fields`);\n}\n\nfunction assertGameState(state) {
+function assertOnlyKeys(value, allowed, label) {
+  if (Object.keys(value).some(key => !allowed.includes(key))) {
+    throw new TypeError(`${label} contains unsupported fields`);
+  }
+}
+
+function assertGameState(state) {
   if (!state || typeof state !== "object" || Array.isArray(state)) {
     throw new TypeError("Game state must be an object");
   }
-  assertOnlyKeys(state, ["status", "turnIndex", "consecutiveSixes", "turnNumber", "rngState", "botPlayers", "players", "winner", "lastMove"], "Game state");\n  if (!["playing", "won"].includes(state.status)) throw new TypeError("Game state status is invalid");
+  assertOnlyKeys(state, ["status", "turnIndex", "consecutiveSixes", "turnNumber", "rngState", "botPlayers", "players", "winner", "lastMove"], "Game state");
+  if (!["playing", "won"].includes(state.status)) throw new TypeError("Game state status is invalid");
   if (!Number.isInteger(state.turnIndex) || state.turnIndex < 0 || state.turnIndex >= BOARD_CONFIG.players.length) {
     throw new TypeError("Game state turnIndex is invalid");
   }
@@ -29,12 +36,14 @@ function assertOnlyKeys(value, allowed, label) {\n  if (Object.keys(value).some(
     if (!player || player.id !== expected.id || !Array.isArray(player.tokens) || player.tokens.length !== 4) {
       throw new TypeError("Game state player/token layout is invalid");
     }
+    assertOnlyKeys(player, ["id", "tokens"], "Game state player");
     player.tokens.forEach((token, tokenIndex) => {
       if (!token || token.id !== `${expected.id}-${tokenIndex + 1}` ||
           !Number.isInteger(token.progress) || token.progress < -1 || token.progress > 57 ||
           typeof token.finished !== "boolean" || token.finished !== (token.progress === 57)) {
         throw new TypeError("Game state token is invalid");
       }
+      assertOnlyKeys(token, ["id", "progress", "finished"], "Game state token");
     });
   });
   if (state.status === "won") {
@@ -47,6 +56,9 @@ function assertOnlyKeys(value, allowed, label) {\n  if (Object.keys(value).some(
   }
   if (state.lastMove !== null && (typeof state.lastMove !== "object" || Array.isArray(state.lastMove))) {
     throw new TypeError("Game state lastMove is invalid");
+  }
+  if (state.lastMove) {
+    assertOnlyKeys(state.lastMove, ["type", "playerId", "tokenId", "face", "progress", "targetPlayerId", "targetTokenId", "capturedPlayerId", "capturedTokenId", "vfx"], "Game state lastMove");
   }
 }
 
