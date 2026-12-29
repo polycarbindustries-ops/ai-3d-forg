@@ -77,7 +77,7 @@
       "title": "Add deterministic board-layout fixture coverage",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), add deterministic board-layout fixture coverage. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-004",
@@ -85,7 +85,7 @@
       "title": "Add pawn identity and asset manifest schema tests",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), add pawn identity and asset manifest schema tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-005",
@@ -101,7 +101,7 @@
       "title": "Add deterministic dice-roll adapter tests",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), add deterministic dice-roll adapter tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-007",
@@ -181,7 +181,7 @@
       "title": "Add board layout boundary tests",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), add board layout boundary tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-017",
