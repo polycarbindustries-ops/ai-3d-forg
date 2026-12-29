@@ -29,7 +29,7 @@ export function sprintExtensionGuard({ pendingTasks = 0, zeroSpendConfirmed = fa
 }
 const RETRY_BASE_MS = 30_000;
 const RETRY_MAX_MS = 15 * 60_000;
-const SPRINT_TASK_COMMANDS = Object.freeze({
+export const SPRINT_TASK_COMMANDS = Object.freeze({
   "test-suite": ["run", ["test:ci"]],
   "production-build": ["run", ["build"]],
   "glb-assets": ["exec", ["scripts/generate-jungle-ludo-glbs.mjs"]],
