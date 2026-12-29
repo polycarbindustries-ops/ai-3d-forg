@@ -120,6 +120,7 @@ function updateOnlineLobby(state) {
   if (mode !== "online") return;
   const labels = { idle: "Ready", connecting: "Connecting…", waiting_host: "Waiting · Host", waiting_players: "Waiting for host", in_match: "Live match", left: "Left", error: "Offline" };
   byId("onlineStatus").textContent = labels[state.phase] || "Online";
+  byId("onlineStatus").classList.toggle("is-connecting", state.phase === "connecting");
   onlineFeedback.textContent = state.error || state.notice || "Create a room or enter a code to join.";
   retryOnlineButton.classList.toggle("hidden", state.phase !== "error");
   const hasRoom = Boolean(state.room && state.roomCode);
@@ -142,8 +143,8 @@ function updateOnlineLobby(state) {
   startOnlineButton.classList.toggle("hidden", !hostWaiting);
   startOnlineButton.disabled = !hostWaiting || state.awaitingServer;
   leaveOnlineButton.classList.toggle("hidden", !hasRoom);
-  byId("createOnlineRoom").disabled = state.phase === "connecting" || hasRoom;
-  byId("joinOnlineRoom").disabled = state.phase === "connecting" || hasRoom;
+  byId("createOnlineRoom").disabled = state.phase === "connecting" || state.awaitingServer || hasRoom;
+  byId("joinOnlineRoom").disabled = state.phase === "connecting" || state.awaitingServer || hasRoom;
   if (modePill) modePill.textContent = state.phase === "in_match" ? "ONLINE MATCH" : "ONLINE LOBBY";
 }
 function animateOnlineSnapshot(previousGame, nextGame, face) {
