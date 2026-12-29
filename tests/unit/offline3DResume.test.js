@@ -57,3 +57,25 @@ test("disposed coordinator ignores later resume events", async () => {
   await Promise.resolve();
   assert.equal(calls, 0);
 });
+
+test("Capacitor appStateChange resumes queued work and listener is removed on dispose", async () => {
+  const win = target(), doc = target(), calls = [];
+  let callback = null, removed = false;
+  const capacitorApp = {
+    async addListener(name, fn) {
+      assert.equal(name, "appStateChange");
+      callback = fn;
+      return { remove() { removed = true; } };
+    }
+  };
+  const coordinator = create3DResumeCoordinator({
+    windowTarget: win, documentTarget: doc, capacitorApp,
+    onResume: async source => calls.push(source), startupDelayMs: 60_000
+  });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  callback?.({ isActive: true });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(calls, ["capacitor-resume"]);
+  coordinator.dispose();
+  assert.equal(removed, true);
+});
