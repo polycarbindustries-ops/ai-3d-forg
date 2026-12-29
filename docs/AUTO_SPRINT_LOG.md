@@ -2,13 +2,13 @@
 {
   "startedAt": "2026-12-29T09:06:05.634Z",
   "startMs": 1798535165634,
-  "cycleCount": 28,
+  "cycleCount": 29,
   "maxCycles": 36,
   "status": "ACTIVE",
   "extensionUsed": false,
   "extensionCycles": 0,
-  "lastProgressAt": "2026-12-29T16:44:10.019Z",
-  "lastCommitSha": "ae63e72d0bd0d525904a07eba551f6897be9988b",
+  "lastProgressAt": "2026-12-29T16:45:48.560Z",
+  "lastCommitSha": "3dd922c84bc4ac333d847f050e550f4281959355",
   "lastApkCommitSha": "ae63e72d0bd0d525904a07eba551f6897be9988b",
   "history": [
     {
@@ -206,6 +206,13 @@
       "failed": 1,
       "partial": 5,
       "durationMs": 7918
+    },
+    {
+      "cycle": 29,
+      "at": "2026-12-29T16:45:49.902Z",
+      "failed": 1,
+      "partial": 5,
+      "durationMs": 10387
     }
   ],
   "remainingPhase1Tasks": [
@@ -214,7 +221,7 @@
     "Text-to-3D LLM blueprint generation"
   ],
   "phase1Complete": false,
-  "lastCycleAt": "2026-12-29T16:44:10.019Z",
+  "lastCycleAt": "2026-12-29T16:45:48.560Z",
   "lastCycleStatus": "INCOMPLETE",
   "lastFatalReason": "",
   "lastIssueAction": "updated #206"
@@ -438,3 +445,5 @@ The live ledger is updated on automation/auto-3d-sprint-log to avoid triggering 
 ### APK build result — 2026-12-29T16:44:52.157Z
 - Outcome: **success**
 - Source commit: ae63e72d0bd0d525904a07eba551f6897be9988b
+
+| 29 | 2026-12-29T16:45:49.902Z | 10s | ACTIVE | 19 pass | 5 partial | 1 fail | Phase 1.2 Video-to-3D: Video frame extraction or Image-to-3D handoff missing. |
