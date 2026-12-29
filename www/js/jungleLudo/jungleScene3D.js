@@ -1,0 +1,254 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
+import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE } from "./sceneConfig.js";
+
+const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
+const ASSET_ROOT = new URL("../../../assets/jungle-ludo/", import.meta.url);
+const loader = new GLTFLoader();
+
+function assetUrl(kind) {
+  const mapping = getPawnAsset(kind);
+  return mapping.file ? new URL(mapping.file, ASSET_ROOT).href : null;
+}
+
+function makeFallback(kind) {
+  const group = new THREE.Group();
+  const material = new THREE.MeshStandardMaterial({ color: kind === "tree" ? 0x347b42 : kind === "snake" ? 0x55a65d : 0xc28c52, roughness: 0.82 });
+  if (kind === "tree") {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 1.2, 7), new THREE.MeshStandardMaterial({ color: 0x76502d }));
+    trunk.position.y = 0.6; group.add(trunk);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), material); crown.position.y = 1.45; group.add(crown);
+  } else if (kind === "dice") {
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), new THREE.MeshStandardMaterial({ color: 0xb8874d, roughness: 0.7 }));
+    cube.position.y = 0.24; group.add(cube);
+  } else {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.35, 12), material); base.position.y = 0.2; group.add(base);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), material); head.position.set(0, 0.48, 0); group.add(head);
+    if (kind === "lion" || kind === "fox") {
+      const ears = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 7), material);
+      ears.position.set(0.12, 0.67, 0); group.add(ears);
+    }
+  }
+  group.traverse(item => { if (item.isMesh) { item.castShadow = true; item.receiveShadow = true; } });
+  return group;
+}
+
+function addRing(scene, point, color, radius = 0.24) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, 0.035, 8, 32),
+    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.1, roughness: 0.4 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.copy(new THREE.Vector3(point.x, 0.11, point.z));
+  scene.add(ring);
+  return ring;
+}
+
+export function createJungleScene(container, { onAssetFallback = () => {}, onPawnSelect = () => {} } = {}) {
+  if (!container) throw new Error("Jungle scene container is required");
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1b3024);
+  scene.fog = new THREE.FogExp2(0x38513a, 0.018);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+  camera.position.set(9.5, 12.5, 10.5);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  container.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0x9bd7a1, 0x243322, 1.45));
+  const sun = new THREE.DirectionalLight(0xffd28a, 2.6);
+  sun.position.set(-6, 13, 8); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -9; sun.shadow.camera.right = 9; sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0x7dbd9a, 0.65); fill.position.set(8, 5, -7); scene.add(fill);
+
+  const board = new THREE.Group(); scene.add(board);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(8.45, 0.5, 8.45), new THREE.MeshStandardMaterial({ color: 0x36533a, roughness: 0.9 }));
+  base.position.y = -0.28; base.receiveShadow = true; board.add(base);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.14, 8.1), new THREE.MeshStandardMaterial({ color: 0x9a7547, roughness: 0.92 }));
+  top.position.y = 0.02; top.receiveShadow = true; board.add(top);
+
+  const tileGeometry = new THREE.BoxGeometry(BOARD_TILE_SIZE, 0.13, BOARD_TILE_SIZE);
+  const pathMaterials = {
+    normal: new THREE.MeshStandardMaterial({ color: 0xc7aa70, roughness: 0.88 }),
+    safe: new THREE.MeshStandardMaterial({ color: 0x64b89a, emissive: 0x164b35, emissiveIntensity: 0.6, roughness: 0.65 }),
+    boost: new THREE.MeshStandardMaterial({ color: 0xe9b63d, emissive: 0x8a4c05, emissiveIntensity: 0.85, roughness: 0.5 }),
+    swap: new THREE.MeshStandardMaterial({ color: 0x9c7de5, emissive: 0x39246d, emissiveIntensity: 0.9, roughness: 0.5 })
+  };
+  BOARD_CONFIG.path.forEach(point => {
+    const globalIndex = point.index;
+    const power = getPowerTile(globalIndex);
+    const material = power?.type === "boost" ? pathMaterials.boost : power?.type === "swap" ? pathMaterials.swap : isSafeTile(globalIndex) ? pathMaterials.safe : pathMaterials.normal;
+    const tile = new THREE.Mesh(tileGeometry, material);
+    const position = boardToWorld(point, 0.13); tile.position.set(position.x, position.y, position.z);
+    tile.receiveShadow = true; tile.castShadow = true; board.add(tile);
+    if (power) addRing(board, position, power.type === "boost" ? 0xffd44f : 0xb99aff, 0.22);
+    else if (isSafeTile(globalIndex)) addRing(board, position, 0x67e5b0, 0.2);
+  });
+
+  const homeColors = Object.entries(BOARD_CONFIG.homeStretches);
+  homeColors.forEach(([playerId, points]) => points.forEach(point => {
+    const p = boardToWorld(point, 0.15);
+    const tile = new THREE.Mesh(tileGeometry, new THREE.MeshStandardMaterial({ color: PALETTE[playerId], roughness: 0.72 }));
+    tile.position.set(p.x, p.y, p.z); tile.receiveShadow = true; board.add(tile);
+  }));
+
+  const cave = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.62, 12), new THREE.MeshStandardMaterial({ color: 0x514d42, roughness: 1 }));
+  cave.position.set(0, 0.28, 0); cave.castShadow = true; board.add(cave);
+  const caveOpening = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.12, 12, 48), new THREE.MeshStandardMaterial({ color: 0xd0a84c, emissive: 0x8a5b12, emissiveIntensity: 0.8, metalness: 0.65 }));
+  caveOpening.position.set(0, 0.62, 0); caveOpening.rotation.x = Math.PI / 2; board.add(caveOpening);
+  const crownGroup = new THREE.Group(); crownGroup.position.set(0, 0.9, 0); board.add(crownGroup);
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.82, roughness: 0.2, emissive: 0x6b3e08, emissiveIntensity: 0.55 });
+  const crownBand = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.075, 8, 32), crownMat); crownBand.rotation.x = Math.PI / 2; crownGroup.add(crownBand);
+  for (let i = 0; i < 5; i += 1) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 6), crownMat);
+    const angle = i / 5 * Math.PI * 2; spike.position.set(Math.cos(angle) * 0.34, 0.18, Math.sin(angle) * 0.34); crownGroup.add(spike);
+  }
+  const runeMat = new THREE.MeshStandardMaterial({ color: 0x6cc6a1, emissive: 0x1a9868, emissiveIntensity: 1.7 });
+  for (let i = 0; i < 8; i += 1) {
+    const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), runeMat);
+    const angle = i / 8 * Math.PI * 2; rune.position.set(Math.cos(angle) * 1.35, 0.65, Math.sin(angle) * 1.35); board.add(rune);
+  }
+
+  const fireflyGeometry = new THREE.BufferGeometry();
+  const fireflyPositions = new Float32Array(36 * 3);
+  for (let i = 0; i < 36; i += 1) {
+    fireflyPositions[i * 3] = (Math.random() - 0.5) * 7;
+    fireflyPositions[i * 3 + 1] = 0.5 + Math.random() * 2.2;
+    fireflyPositions[i * 3 + 2] = (Math.random() - 0.5) * 7;
+  }
+  fireflyGeometry.setAttribute("position", new THREE.BufferAttribute(fireflyPositions, 3));
+  const fireflies = new THREE.Points(fireflyGeometry, new THREE.PointsMaterial({ color: 0xd8ff92, size: 0.075, transparent: true, opacity: 0.85 }));
+  scene.add(fireflies);
+
+  const props = new THREE.Group(); board.add(props);
+  const propPositions = [[-3.6, -3.4], [3.5, 3.3], [-3.5, 3.4]];
+  propPositions.forEach(([x, z]) => { const tree = makeFallback("tree"); tree.position.set(x, 0.1, z); tree.scale.setScalar(0.8); props.add(tree); });
+  const pedestal = makeFallback("pedestal"); pedestal.position.set(0, 0.12, 0); pedestal.scale.setScalar(0.7); props.add(pedestal);
+
+  const pawnRoot = new THREE.Group(); scene.add(pawnRoot);
+  const pawnObjects = new Map();
+  const pawnTemplates = new Map();
+  const pawnKinds = [...new Set(BOARD_CONFIG.players.map(player => player.species)), "fox", "rat", "jungle_tree", "wooden_dice", "pedestal"];
+  const fallbackKinds = new Set();
+  const assetPromises = pawnKinds.map(async kind => {
+    const url = assetUrl(kind);
+    try {
+      const gltf = await loader.loadAsync(url);
+      pawnTemplates.set(kind, gltf.scene);
+    } catch (error) {
+      fallbackKinds.add(kind); onAssetFallback(kind, error);
+      pawnTemplates.set(kind, makeFallback(getPawnAsset(kind).fallback));
+    }
+  });
+  const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
+  let selected = null; let disposed = false; let frame = 0; let resizeObserver = null;
+  const animations = new Map();
+
+  function getTokenPosition(playerId, token) {
+    const player = BOARD_CONFIG.players.find(item => item.id === playerId);
+    if (token.progress < 0) return getPawnHomeWorldPosition(playerId, Number(token.id.split("-").at(-1)) - 1);
+    if (token.progress <= 51) {
+      const index = BOARD_CONFIG.getGlobalTileIndex(playerId, token.progress);
+      return getPathWorldPosition(index, 0.34);
+    }
+    const home = BOARD_CONFIG.homeStretches[player.home];
+    const point = home[Math.min(5, token.progress - 52)];
+    return boardToWorld(point, 0.34);
+  }
+
+  function ensurePawn(playerId, token) {
+    if (pawnObjects.has(token.id)) return pawnObjects.get(token.id);
+    const kind = BOARD_CONFIG.players.find(player => player.id === playerId).species;
+    const template = pawnTemplates.get(kind) ?? makeFallback(kind);
+    const object = template.clone(true);
+    object.scale.setScalar(0.34);
+    object.traverse(child => { if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; } });
+    object.userData.tokenId = token.id; object.userData.playerId = playerId;
+    pawnRoot.add(object); pawnObjects.set(token.id, object);
+    return object;
+  }
+
+  function updateGame(game) {
+    game.players.forEach(player => player.tokens.forEach(token => {
+      const pawn = ensurePawn(player.id, token);
+      const target = getTokenPosition(player.id, token);
+      if (!animations.has(token.id)) pawn.position.set(target.x, target.y, target.z);
+      pawn.userData.finished = token.finished;
+    }));
+    pawnRoot.children.forEach(object => {
+      const playerId = object.userData.playerId;
+      const isCurrent = BOARD_CONFIG.players[game.turnIndex]?.id === playerId;
+      object.scale.setScalar(isCurrent && object.userData.tokenId === selected ? 0.42 : 0.34);
+    });
+  }
+
+  function animatePawn(tokenId, points) {
+    const pawn = pawnObjects.get(tokenId);
+    if (!pawn || points.length < 2) return;
+    const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(point.x, point.y, point.z)));
+    animations.set(tokenId, { curve, started: performance.now(), duration: 520 });
+  }
+
+  function onPointer(event) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(pawnRoot.children, true);
+    const pawn = hits.map(hit => { let object = hit.object; while (object && !object.userData.tokenId) object = object.parent; return object; }).find(Boolean);
+    if (pawn) { selected = pawn.userData.tokenId; onPawnSelect(selected, pawn.userData.playerId); }
+  }
+  renderer.domElement.addEventListener("pointerdown", onPointer);
+
+  function resize() {
+    const width = Math.max(1, container.clientWidth); const height = Math.max(1, container.clientHeight);
+    camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(width, height, false);
+  }
+  resize();
+  resizeObserver = new ResizeObserver(resize); resizeObserver.observe(container);
+  const clock = new THREE.Clock();
+  function animate() {
+    if (disposed) return;
+    frame = requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
+    crownGroup.rotation.y = elapsed * 0.48;
+    crownGroup.position.y = 0.9 + Math.sin(elapsed * 1.8) * 0.06;
+    fireflies.rotation.y = elapsed * 0.04;
+    animations.forEach((animation, tokenId) => {
+      const pawn = pawnObjects.get(tokenId); if (!pawn) { animations.delete(tokenId); return; }
+      const progress = Math.min(1, (performance.now() - animation.started) / animation.duration);
+      const eased = progress * progress * (3 - 2 * progress);
+      pawn.position.copy(animation.curve.getPoint(eased));
+      pawn.position.y += Math.sin(progress * Math.PI) * 0.48;
+      if (progress >= 1) animations.delete(tokenId);
+    });
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  return {
+    ready: Promise.all(assetPromises).then(() => true),
+    updateGame,
+    animatePawn,
+    getFallbackAssets: () => [...fallbackKinds],
+    selectPawn(tokenId) { selected = tokenId; },
+    dispose() {
+      if (disposed) return; disposed = true; cancelAnimationFrame(frame); resizeObserver?.disconnect();
+      renderer.domElement.removeEventListener("pointerdown", onPointer);
+      scene.traverse(object => {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) for (const material of (Array.isArray(object.material) ? object.material : [object.material])) material.dispose();
+      });
+      renderer.dispose(); renderer.forceContextLoss();
+      if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
+    }
+  };
+}
