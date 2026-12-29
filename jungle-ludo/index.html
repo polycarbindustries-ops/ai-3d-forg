@@ -20,10 +20,12 @@
         <div class="scene-loading" id="sceneLoading">Awakening the jungle board…</div>
       </div>
       <aside class="game-panel">
+        <label class="mode-control" for="gameMode">Game mode<select id="gameMode"><option value="local">Local Pass &amp; Play (4P)</option><option value="bots">Play vs Jungle Bots (1P + 3 Bots)</option></select></label>
         <div class="turn-card" id="turnCard">
           <span class="eyebrow">CURRENT TURN</span>
           <strong id="turnPlayer">Amber</strong>
           <span id="turnHint">Roll the dice to begin</span>
+          <progress id="turnProgress" max="4" value="0"></progress><small id="turnProgressLabel">Turn 1 · Amber</small>
         </div>
         <div class="dice-card">
           <div class="dice-face" id="diceFace">—</div>
@@ -35,7 +37,9 @@
           <div id="pawnChoices" class="pawn-choices"></div>
         </div>
         <div class="game-actions">
-          <button id="muteButton" type="button" aria-pressed="false">Sound: On</button>
+          <button id="muteButton" type="button" aria-pressed="false">SFX: On</button>
+          <button id="ambienceButton" type="button" aria-pressed="false">Ambience: Off</button>
+          <button id="resetViewButton" type="button">Reset View</button>
           <button id="resetButton" type="button">New Match</button>
         </div>
         <div class="legend">
@@ -43,7 +47,7 @@
           <span><i class="boost-dot"></i> +3 steps</span>
           <span><i class="swap-dot"></i> Swap</span>
         </div>
-        <p class="game-note">Pass-and-play · Four local players · No account or paid service needed.</p>
+        <p class="game-note">Local pass-and-play or 1 human vs 3 smart bots · Online rooms are prepared server-side; live Socket.IO transport is not enabled yet.</p>
       </aside>
     </section>
   </main>
