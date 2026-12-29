@@ -4,6 +4,7 @@ import { getHudState } from "./sceneConfig.js";
 import { createJungleScene } from "./jungleScene3D.js";
 import { createJungleOnlineClient, sanitizeRoomCode } from "./jungleOnlineClient.js";
 import { createJungleInviteLink, parseJungleInviteRoomCode } from "./junglePolish.js";
+import { formatLastAction, getRematchTransition, getConnectionStatus } from "./junglePerfUx.js";
 
 const byId = id => document.getElementById(id);
 const sceneContainer = byId("jungleScene");
@@ -38,6 +39,9 @@ const leaveOnlineButton = byId("leaveOnlineRoom");
 const resetButton = byId("resetButton");
 const modePill = byId("modePill");
 let sceneReady = false;
+const victoryOverlay = byId("victoryOverlay");
+const lastAction = byId("lastAction");
+function setLastAction(action) { if (lastAction) lastAction.textContent = typeof action === "string" ? action : formatLastAction(action); }
 
 function playTone(frequency, duration, type = "sine", volume = 0.05, offset = 0) {
   if (muted) return;
@@ -179,7 +183,7 @@ function applyOnlineState(state) {
     pending = state.room.pendingRoll ? { face: state.room.pendingRoll.face, legalMoves: [...state.room.pendingRoll.legalMoves] } : null;
     if (state.room.pendingRoll?.face) diceFace.textContent = String(state.room.pendingRoll.face);
     else if (state.diceFace) diceFace.textContent = String(state.diceFace);
-    renderHud(notice || state.notice || state.error || "Live room synchronized with the Jungle server.");
+    const actionText = notice || state.notice || state.error || "Live room synchronized with the Jungle server.";\n    if (actionText.toLowerCase().includes("bot")) setLastAction({ type: "bot-takeover", bot: "Jungle Bot" });\n    else if (notice) setLastAction(notice);\n    renderHud(actionText);
   } else if (state.phase === "error") renderHud(state.error || "Jungle server unavailable. Local modes remain available.");
 }
 function openOnlineMode() {
@@ -258,7 +262,7 @@ function rollForCurrentPlayer(isBot = false) {
   else if (rolled.legalMoves.length === 1) moveCurrentPawn(rolled.legalMoves[0]);
   else renderHud("Choose one of the available pawns.");
 }
-function scheduleBotTurn() {
+function resetLocalMatch(nextMode = mode) {\n  clearTimeout(botTimer);\n  mode = nextMode;\n  game = createGame({ seed: (Date.now() >>> 0) || 1, botPlayers: mode === "bots" ? ["jade", "azure", "crimson"] : [] });\n  pending = null; diceFace.textContent = "—"; scene?.resetTransient?.(); scene?.resetView();\n  if (modePill) modePill.textContent = mode === "bots" ? "JUNGLE BOTS" : "LOCAL MATCH";\n  renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "A fresh four-player jungle match is ready.");\n  setLastAction("Fresh match started");\n  playDrum();\n}\nfunction returnOnlineToLobby() {\n  onlineClient?.teardown(); onlineClient = null; onlineState = null; pending = null;\n  game = createGame({ seed: (Date.now() >>> 0) || 1 }); diceFace.textContent = "—";\n  scene?.resetTransient?.(); scene?.resetView();\n  mode = "online"; byId("gameMode").value = "online";\n  openOnlineMode();\n  setLastAction("Online room closed • ready for a fresh room");\n}\nfunction handleRematch() {\n  const transition = getRematchTransition(mode);\n  if (transition.action === "return-to-lobby") { returnOnlineToLobby(); return; }\n  resetLocalMatch(transition.mode);\n}\nfunction scheduleBotTurn() {
   clearTimeout(botTimer);
   if (mode !== "bots" || game.status !== "playing" || pending) return;
   const current = BOARD_CONFIG.players[game.turnIndex];
@@ -365,5 +369,5 @@ try {
   gameMessage.textContent = error.message;
 }
 renderHud();
-window.addEventListener("beforeunload", () => { onlineClient?.teardown(); }, { once: true });
+window.addEventListener("beforeunload", () => { onlineClient?.teardown(); clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });
 window.addEventListener("pagehide", () => { onlineClient?.teardown(); clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });
