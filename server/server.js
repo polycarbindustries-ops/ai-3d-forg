@@ -972,7 +972,7 @@ server.on("upgrade", (req, socket, head) => {
   if (url.pathname !== "/ws/jungle-ludo") return;
   const origin = req.headers.origin;
   if (origin && !ALLOWED_ORIGINS.has(origin)) {
-    socket.write("HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n");
+    socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
     socket.destroy();
     return;
   }
