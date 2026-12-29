@@ -6,3 +6,12 @@
 
 .online-status.is-connecting::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border:2px solid #8ca77a;border-top-color:#f1d37c;border-radius:50%;vertical-align:-1px;animation:jungle-spin .8s linear infinite}
 @keyframes jungle-spin{to{transform:rotate(360deg)}}
+
+/* Mobile-first invite and quick controls */
+.online-code-row #copyOnlineInvite{border:1px solid #d5b05a;background:#d9ad4d;color:#241d0d}
+.invite-highlight{outline:3px solid #f1d37c!important;outline-offset:3px;animation:invite-attention 1.25s ease-in-out infinite}
+@keyframes invite-attention{0%,100%{box-shadow:0 0 0 0 #f1d37c55}50%{box-shadow:0 0 0 7px #f1d37c00}}
+.quick-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 0 max(8px,env(safe-area-inset-bottom));}
+.quick-bar button{min-width:0;min-height:48px;border:1px solid #668b50;border-radius:11px;background:#203a29;color:var(--text);font:inherit;font-size:.76rem;font-weight:850;padding:9px 6px;touch-action:manipulation}
+.quick-bar button:focus-visible,.online-action-grid button:focus-visible{outline:3px solid #f1d37c;outline-offset:2px}
+@media(max-width:380px){.quick-bar{gap:5px}.quick-bar button{font-size:.69rem;padding:8px 3px}}
