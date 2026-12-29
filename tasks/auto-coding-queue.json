@@ -6,35 +6,51 @@
       "title": "Add focused edge-case unit tests for agent plan HTTP status mapping",
       "targetFile": "tests/unit/agentPlanHttpStatus.test.js",
       "instructions": "Append focused unit tests for getAgentPlanHttpStatus covering undefined or empty result objects and an unrecognized failure status. Preserve existing tests and imports. Do not change production modules, network behavior, authentication, provider settings, or unrelated assertions. Keep tests deterministic and use only the existing node:test and node:assert/strict imports.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "advisory-validation-edge-tests",
       "title": "Add focused validation tests for advisory normalization",
       "targetFile": "tests/unit/advisory.test.js",
       "instructions": "Append focused unit tests for normalizeExternalAdvisory rejecting non-object input, blank or missing message text, and message or suggestion text longer than 500 characters. Assert the existing { ok: false } validation contract. Do not add tests claiming severity or source are rejected; those fields are normalized. Preserve existing tests and imports, and do not change production modules, authentication, provider settings, or unrelated assertions.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jungle-ludo-pawn-manifest-tests",
       "title": "Add focused tests for Jungle Ludo pawn manifest integrity",
       "targetFile": "tests/unit/jungleLudoPawns.test.js",
       "instructions": "Add deterministic unit tests for existing pawn manifest entries: all six expected pawn IDs (lion, snake, monkey, turtle, fox, rat), uniqueness, and required GLB path fields. Follow the current test style and existing exported APIs. Do not modify production modules or assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jungle-ludo-material-safety-tests",
       "title": "Add focused tests for Jungle Ludo material safety defaults",
       "targetFile": "tests/unit/materialSafety.test.js",
       "instructions": "Add deterministic tests for existing material safety helpers covering safe defaults for missing or malformed material metadata. Inspect the current exports and assert only behavior already implemented. Do not alter production modules, provider settings, or asset files.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jungle-ludo-android-hud-state-tests",
-      "title": "Add focused tests for mobile HUD state fallbacks",
+      "title": "Add mobile pilot optional configuration fallback tests",
       "targetFile": "tests/unit/androidMobilePilot.test.js",
-      "instructions": "Add deterministic unit tests for existing mobile HUD or mobile pilot state normalization covering absent optional fields and supported portrait/landscape mode values. Use existing exports and test conventions; do not invent new APIs or change production behavior.",
+      "instructions": "Add deterministic tests using existing validateMobileBuildConfig exports to verify missing optional nested server and android configuration is handled without throwing and returns the expected ANDROID_SCHEME_MUST_BE_HTTPS and MIXED_CONTENT_MUST_BE_DISABLED issues. Do not invent a HUD/orientation API that does not exist, and do not modify production modules.",
       "status": "pending"
+    },
+    {
+      "id": "jungle-ludo-mobile-asset-budget-tests",
+      "title": "Add mobile-safe size and integrity budgets for local Jungle Ludo GLBs",
+      "targetFile": "tests/unit/jungleLudoPawns.test.js",
+      "instructions": "Add deterministic read-only tests for all nine local Jungle Ludo GLB files. Verify each file exists, has a valid GLB 2.0 header and declared length, each is below 1 MiB, and the combined asset payload is below 1 MiB. Preserve existing tests. Do not edit production modules or binary assets.",
+      "status": "pending",
+      "roadmapTaskId": "jl-008"
+    },
+    {
+      "id": "jungle-ludo-prop-asset-budget-tests",
+      "title": "Add budget checks for Jungle Ludo environment prop GLBs",
+      "targetFile": "tests/unit/jungleLudoPawns.test.js",
+      "instructions": "Add deterministic read-only tests for jungle_tree.glb, wooden_dice.glb, and pedestal.glb. Verify each local file exists, has GLB 2.0 magic/version/length metadata, and remains below 256 KiB. Preserve existing tests and do not edit production modules or binary assets.",
+      "status": "pending",
+      "roadmapTaskId": "jl-014"
     }
   ]
 }
