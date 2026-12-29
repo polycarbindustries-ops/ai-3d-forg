@@ -427,7 +427,7 @@ generateBtn?.addEventListener("click", async () => {
       error?.code === "ACCESS_CODE_NOT_CONFIGURED" ||
       /owner access code is not configured/i.test(error?.message || "");
     const ownerAuthFailure = needsOwnerSetup || /access code is missing or incorrect|access_code_(?:missing|invalid|not_configured)/i.test(String(error?.message||"")+" "+String(error?.code||""));
-    const localTextFallbackAllowed = !ownerAuthFailure && /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|temporarily unavailable|timed? ?out|HTTP 503|HTTP 429|provider.*unavailable|generation.*locked/i.test(String(error?.message||"")+" "+String(error?.code||""));
+    const localTextFallbackAllowed = !ownerAuthFailure && /HF_FREE_QUOTA_LOCKED|quota|ZeroGPU|rate.?limit|too many requests|429|HTTP 5\\d\\d|HTTP 400|temporarily unavailable|timed? ?out|provider.*(unavailable|malformed|invalid)|generation.*locked|malformed|invalid (?:json|blueprint|response)|incomplete (?:blueprint|response)|schema validation|failed to parse|networkerror|failed to fetch/i.test(String(error?.message||"")+" "+String(error?.code||""));
     if(localTextFallbackAllowed){
       try{
         if(genProgressText)genProgressText.textContent="Cloud generation unavailable; building local procedural template (no API call)…";
