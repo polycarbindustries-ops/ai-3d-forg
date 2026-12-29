@@ -108,8 +108,15 @@ function renderHud(message) {
     button.disabled = mode === "online" && (onlineState?.awaitingServer || !onlineClient?.canMove(tokenId));
     button.addEventListener("click", () => choosePawn(tokenId)); pawnChoices.append(button);
   });
-  if (game.status === "won") gameMessage.textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} has claimed the Crown Cave!`;
-  else if (message) gameMessage.textContent = message;
+  if (game.status === "won") {
+    gameMessage.textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} has claimed the Crown Cave!`;
+    victoryOverlay?.classList.remove("hidden");
+    byId("victoryTitle").textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} wins!`;
+    byId("victoryMessage").textContent = "The Crown Cave belongs to the jungle champion.";
+  } else {
+    victoryOverlay?.classList.add("hidden");
+    if (message) gameMessage.textContent = message;
+  }
   if (sceneReady) scene?.updateGame(game, pending?.legalMoves ?? []);
   scheduleBotTurn();
 }
@@ -229,12 +236,18 @@ function moveCurrentPawn(tokenId) {
   if (result.events.some(item => item.type === "capture")) scene?.pulseCamera("capture");
   if (result.events.some(item => item.type === "win")) playDrum();
   const event = result.events.find(item => item.type.startsWith("power-") || item.type === "capture" || item.type === "finish");
+  const actorId = moveEvent?.playerId || event?.playerId;
+  const actor = BOARD_CONFIG.players.find(item => item.id === actorId)?.label || "Player";
   const notice = event?.type === "power-boost" ? "Power Tile: +3 steps!" :
     event?.type === "power-swap" ? "Swap Power Tile activated!" :
     event?.type === "capture" ? "A gentle leaf-burst sent an opponent pawn back to base." :
     event?.type === "finish" ? "Pawn reached the Crown path!" :
     result.state.status === "won" ? "Victory!" : "Pawn moved.";
   renderHud(notice);
+  if (event?.type === "power-boost") setLastAction({ type: "power-boost", actor, face });
+  else if (event?.type === "power-swap") setLastAction({ type: "power-swap", actor });
+  else if (event?.type === "capture") setLastAction({ type: "capture", actor, target: "opponent pawn" });
+  else setLastAction(result.state.status === "won" ? `${actor} claimed the Crown Cave!` : `${actor} moved a pawn`);
 }
 
 function choosePawn(tokenId) {
@@ -250,6 +263,7 @@ function rollForCurrentPlayer(isBot = false) {
   const rolled = rollSeededDice(game);
   const face = rolled.face;
   diceFace.textContent = String(face);
+  setLastAction({ type: "roll", actor: BOARD_CONFIG.players[game.turnIndex]?.label, face });
   scene?.pulseCamera(face === 6 ? "six" : "dice");
   if (rolled.lastMove?.type === "three-sixes-forfeit" || rolled.state.lastMove?.type === "three-sixes-forfeit") {
     game = rolled.state; renderHud("Three sixes in a row — turn forfeited."); return;
