@@ -13,14 +13,26 @@
     <header class="ludo-header">
       <a class="back-link" href="../">← TITAN BRAIN</a>
       <div><p class="eyebrow">TITAN GAME STUDIO</p><h1>Jungle Ludo</h1></div>
-      <span class="mode-pill">LOCAL MATCH</span>
+      <span class="mode-pill" id="modePill">LOCAL MATCH</span>
     </header>
     <section class="game-layout">
       <div class="scene-frame" id="jungleScene" aria-label="Interactive 3D Jungle Ludo board">
         <div class="scene-loading" id="sceneLoading">Awakening the jungle board…</div>
       </div>
       <aside class="game-panel">
-        <label class="mode-control" for="gameMode">Game mode<select id="gameMode"><option value="local">Local Pass &amp; Play (4P)</option><option value="bots">Play vs Jungle Bots (1P + 3 Bots)</option></select></label>
+        <label class="mode-control" for="gameMode">Game mode<select id="gameMode"><option value="local">Local Pass &amp; Play (4P)</option><option value="bots">Play vs Jungle Bots (1P + 3 Bots)</option><option value="online">Play Online (Room Code)</option></select></label>
+        <section class="online-lobby hidden" id="onlineLobby" aria-label="Online multiplayer lobby">
+          <div class="online-heading"><div><span class="eyebrow">LIVE MULTIPLAYER</span><h3>Jungle Online Lobby</h3></div><span class="online-status" id="onlineStatus">Offline</span></div>
+          <label class="online-label" for="onlinePlayerName">Player name <span>(optional)</span></label>
+          <input id="onlinePlayerName" class="online-input" maxlength="32" autocomplete="nickname" placeholder="Jungle Explorer">
+          <div class="online-action-grid"><button id="createOnlineRoom" class="online-primary" type="button">Create Room</button></div>
+          <div class="online-code-wrap hidden" id="onlineCodeWrap"><span class="online-label">ROOM CODE</span><div class="online-code-row"><strong id="onlineRoomCode">AB12</strong><button id="copyOnlineCode" type="button">Copy Code</button></div></div>
+          <div class="online-join"><label class="online-label" for="onlineJoinCode">Join with room code</label><div class="online-code-row"><input id="onlineJoinCode" class="online-input" maxlength="6" autocomplete="off" placeholder="4–6 characters"><button id="joinOnlineRoom" class="online-primary" type="button">Join</button></div></div>
+          <p class="online-feedback" id="onlineFeedback" role="status" aria-live="polite">Create a room or enter a code to join.</p>
+          <button id="retryOnline" class="online-secondary hidden" type="button">Retry Connection</button>
+          <div class="online-seats hidden" id="onlineSeats"><h4>Players &amp; Seats</h4><ul id="onlineSeatList"></ul></div>
+          <div class="online-action-grid"><button id="startOnlineMatch" class="online-primary hidden" type="button" disabled>Host: Start Match</button><button id="leaveOnlineRoom" class="online-secondary hidden" type="button">Leave Room</button></div>
+        </section>
         <div class="turn-card" id="turnCard">
           <span class="eyebrow">CURRENT TURN</span>
           <strong id="turnPlayer">Amber</strong>
@@ -47,7 +59,7 @@
           <span><i class="boost-dot"></i> +3 steps</span>
           <span><i class="swap-dot"></i> Swap</span>
         </div>
-        <p class="game-note">Local pass-and-play or 1 human vs 3 smart bots · Online rooms are prepared server-side; live Socket.IO transport is not enabled yet.</p>
+        <p class="game-note">Local Pass &amp; Play, Jungle Bots, and real-time online rooms. Online play uses the authoritative Jungle server.</p>
       </aside>
     </section>
   </main>
