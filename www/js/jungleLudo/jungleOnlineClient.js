@@ -27,7 +27,7 @@ export function getPublicOnlineState(state) {
 }
 export function canRollOnline(state) {
   const room = state?.room;
-  if (state?.phase !== "in_match" || !state.connected || !state.playerId || !room || room.pendingRoll) return false;
+  if (state?.phase !== "in_match" || !state.connected || state.awaitingServer || !state.playerId || !room || room.pendingRoll) return false;
   return room.game?.status === "playing" && room.game.players?.[room.game.turnIndex]?.id === state.playerId;
 }
 export function canMoveOnline(state, tokenId) {
@@ -35,7 +35,7 @@ export function canMoveOnline(state, tokenId) {
   return canRollPendingOnline(state) && pending.playerId === state.playerId && pending.legalMoves?.includes(tokenId) === true;
 }
 function canRollPendingOnline(state) {
-  return state?.phase === "in_match" && state.connected && Boolean(state.playerId) &&
+  return state?.phase === "in_match" && state.connected && !state.awaitingServer && Boolean(state.playerId) &&
     state.room?.game?.status === "playing" &&
     state.room.game.players?.[state.room.game.turnIndex]?.id === state.playerId &&
     Boolean(state.room.pendingRoll);
