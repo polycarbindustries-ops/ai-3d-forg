@@ -125,7 +125,7 @@
       "title": "Document offline single-player fallback behavior",
       "targetArea": "foundation",
       "prompt": "For Jungle Ludo (Project foundation and architecture), document offline single-player fallback behavior. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-010",
@@ -141,7 +141,7 @@
       "title": "Create Jumanji-inspired board art direction brief",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), create jumanji-inspired board art direction brief. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-012",
@@ -149,7 +149,7 @@
       "title": "Specify circular and cross-path board geometry",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), specify circular and cross-path board geometry. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-013",
@@ -157,7 +157,7 @@
       "title": "Define tile placement and board coordinate transforms",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), define tile placement and board coordinate transforms. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-014",
@@ -189,7 +189,7 @@
       "title": "Specify camera framing for portrait and landscape",
       "targetArea": "board-world",
       "prompt": "For Jungle Ludo (Jumanji-style 3D board and jungle world), specify camera framing for portrait and landscape. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-018",
