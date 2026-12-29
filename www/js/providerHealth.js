@@ -18,7 +18,8 @@ export function normalizeProviderHealth(payload) {
 
 export async function fetchProviderHealth({ fetchImpl = globalThis.fetch, apiBase = DEFAULT_API_BASE } = {}) {
   if (typeof fetchImpl !== "function") throw new Error("Fetch is unavailable.");
-  const response = await fetchImpl(`${apiBase.replace(/\\/$/, "")}/api/providers`, {
+  const base = apiBase.endsWith("/") ? apiBase.slice(0, -1) : apiBase;
+  const response = await fetchImpl(`${base}/api/providers`, {
     method: "GET",
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(8000)
