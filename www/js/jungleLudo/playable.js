@@ -105,7 +105,7 @@ function renderHud(message) {
   });
   if (game.status === "won") gameMessage.textContent = `${BOARD_CONFIG.players[game.turnIndex]?.label ?? game.winner} has claimed the Crown Cave!`;
   else if (message) gameMessage.textContent = message;
-  if (sceneReady) scene?.updateGame(game);
+  if (sceneReady) scene?.updateGame(game, pending?.legalMoves ?? []);
   scheduleBotTurn();
 }
 function getOnlineName() { return byId("onlinePlayerName")?.value.trim().slice(0, 32) || "Jungle Explorer"; }
