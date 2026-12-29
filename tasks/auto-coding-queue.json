@@ -5,14 +5,14 @@
       "id": "agent-plan-http-edge-tests",
       "title": "Add focused edge-case unit tests for agent plan HTTP status mapping",
       "targetFile": "tests/unit/agentPlanHttpStatus.test.js",
-      "instructions": "Append a small set of focused unit tests for getAgentPlanHttpStatus covering representative unknown, missing-status, and malformed result objects. Preserve all existing tests and imports. Do not change production modules, network behavior, authentication, provider settings, or unrelated assertions. Keep the tests deterministic and use only the existing node:test and node:assert/strict imports.",
+      "instructions": "Append focused unit tests for getAgentPlanHttpStatus covering undefined or empty result objects and an unrecognized failure status. Preserve existing tests and imports. Do not change production modules, network behavior, authentication, provider settings, or unrelated assertions. Keep tests deterministic and use only the existing node:test and node:assert/strict imports.",
       "status": "pending"
     },
     {
       "id": "advisory-validation-edge-tests",
       "title": "Add focused validation tests for advisory normalization",
       "targetFile": "tests/unit/advisory.test.js",
-      "instructions": "Append focused unit tests for normalizeExternalAdvisory rejecting invalid severity, oversized text, and invalid source values if the current implementation supports those constraints. First inspect the existing implementation behavior from the supplied target file context only; do not invent unsupported constraints. Preserve existing tests and imports. Do not change production modules, authentication, provider settings, or unrelated assertions.",
+      "instructions": "Append focused unit tests for normalizeExternalAdvisory rejecting non-object input, blank or missing message text, and message or suggestion text longer than 500 characters. Assert the existing { ok: false } validation contract. Do not add tests claiming severity or source are rejected; those fields are normalized. Preserve existing tests and imports, and do not change production modules, authentication, provider settings, or unrelated assertions.",
       "status": "pending"
     }
   ]
