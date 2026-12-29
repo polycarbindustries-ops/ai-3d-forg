@@ -82,6 +82,8 @@ test("owner access guard fails closed when code or gate is absent", () => {
   assert.equal(sprintAccessGuard({ headers: {} }, { TITAN_ACCESS_CODE: "x".repeat(20) }, null).code, "ACCESS_GUARD_UNAVAILABLE");
   const gate = { authenticate: () => ({ ok: false, status: 401, code: "UNAUTHORIZED" }) };
   assert.equal(sprintAccessGuard({ headers: {} }, { TITAN_ACCESS_CODE: "x".repeat(20) }, gate).status, 401);
+  const validGate = { authenticate: () => ({ ok: true }) };
+  assert.deepEqual(sprintAccessGuard({ headers: { authorization: "Bearer valid" } }, { TITAN_ACCESS_CODE: "x".repeat(20) }, validGate), { ok: true });
 });
 
 test("rejects unknown task types and persists state atomically", async t => {
@@ -235,6 +237,17 @@ test("restored running sprint pauses when owner access code is unavailable", asy
   assert.equal(state.lastError.code, "ACCESS_CODE_NOT_CONFIGURED");
   assert.equal(state.nextTask.id, "secure-resume");
   await assert.rejects(() => bot.resume(), error => error.code === "ACCESS_CODE_NOT_CONFIGURED");
+});
+
+test("automatically extends once by four hours only when guarded pending work remains", async t => {
+  const f = await fixture(t, { tasks: [{ id: "extend-me", type: "test-suite" }] });
+  await f.bot.start();
+  await f.bot.nextStep();
+  f.advance(12 * 60 * 60 * 1000);
+  const extended = await f.bot.nextStep();
+  assert.equal(extended.extensionActivated, true);
+  assert.equal(extended.durationMinutes, 960);
+  assert.equal(extended.statusBadge, "EXTENDED");
 });
 
 test("recovered pending tasks start a fresh 12-hour window after the old cap expires", async t => {
