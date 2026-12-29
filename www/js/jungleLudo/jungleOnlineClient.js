@@ -5,7 +5,7 @@ export function sanitizeRoomCode(value) {
   return String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 }
 export function isValidRoomCode(value) {
-  return ROOM_CODE_PATTERN.test(sanitizeRoomCode(value));
+  return ROOM_CODE_PATTERN.test(String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
 }
 export function resolveJungleWebSocketUrl({ location = globalThis.location, override, query } = {}) {
   const params = query instanceof URLSearchParams ? query : new URLSearchParams(query ?? location?.search ?? "");
@@ -155,7 +155,7 @@ export function createJungleOnlineClient({ WebSocketCtor = globalThis.WebSocket,
     createRoom: displayName => command("create_room", { displayName: displayName || "Jungle Explorer" }),
     joinRoom: (code, displayName) => {
       const normalized = sanitizeRoomCode(code);
-      if (!isValidRoomCode(normalized)) return Promise.reject(new Error("Enter a valid 4–6 character room code."));
+      if (!isValidRoomCode(code)) return Promise.reject(new Error("Enter a valid 4–6 character room code."));
       return command("join_room", { code: normalized, displayName: displayName || "Jungle Explorer" });
     },
     startMatch: () => command("start_match"),
