@@ -288,7 +288,7 @@ if(main){
         });
         const result=await response.json().catch(()=>({}));
         if(result.advisories||result.advisory)renderAdvisories(result.advisories||[result.advisory]);
-        if(!response.ok){const requestError=new Error(result.error||"AI provider unavailable");requestError.status=response.status;throw requestError;}
+        if(!response.ok){const requestError=new Error(result.error||"AI provider unavailable");requestError.status=response.status;requestError.code=result.code||"";throw requestError;}
         if(typeof result.text!=="string"||!result.text.trim())throw new Error("The chat service returned an empty response.");
         if(queuedStored){await removeQueuedChat(queuedRequest.id);queuedStored=false;}
         if(!conversationStillExists()){if(activeId===conversationId)status("This conversation was removed before its reply arrived.");return;}
