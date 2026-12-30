@@ -45,3 +45,16 @@ test("the nested /jungle-ludo route remains a playable standalone entry", async 
   assert.match(html, /Jungle Ludo/);
   assert.match(html, /playable\.js/);
 });
+
+test("Jungle scene creates its cleanup registry before registering lifecycle cleanup", async () => {
+  const scene = await readFile(resolve(root, "www/js/jungleLudo/jungleScene3D.js"), "utf8");
+  const createAt = scene.indexOf("export function createJungleScene");
+  const registryAt = scene.indexOf("const cleanupRegistry = createCleanupRegistry();", createAt);
+  const firstUseAt = scene.indexOf("cleanupRegistry.add(", createAt);
+  const disposeAt = scene.indexOf("cleanupRegistry.dispose();", createAt);
+  assert.ok(createAt >= 0, "scene factory exists");
+  assert.ok(registryAt > createAt, "registry is scoped inside the scene factory");
+  assert.ok(firstUseAt > registryAt, "registry is initialized before the first cleanup registration");
+  assert.ok(disposeAt > firstUseAt, "scene disposal releases registered resources");
+  assert.doesNotMatch(scene.slice(createAt), /cleanupRegistry is not defined/);
+});
