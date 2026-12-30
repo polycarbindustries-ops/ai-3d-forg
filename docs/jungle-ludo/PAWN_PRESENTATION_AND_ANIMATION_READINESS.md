@@ -12,7 +12,7 @@ This document closes the asset-contract tasks `jl-037`–`jl-040` and records th
 
 ## GLB metadata validation (jl-038)
 
-The deterministic test suite verifies GLB 2.0 magic/version/declared byte length, a bounded JSON first chunk, glTF asset version, scene and root references, root matrix finiteness and uniform unit scale, grounded pivot, valid child-to-mesh references, POSITION/NORMAL attributes, accessors and buffer declarations. These checks validate structural metadata, not visual quality or physical-device rendering.
+The deterministic test suite verifies GLB 2.0 magic/version/declared byte length, a bounded JSON first chunk, glTF asset version, scene and root references, root matrix finiteness and uniform positive scale, grounded pivot, valid child-to-mesh references, POSITION/NORMAL attributes, accessors and buffer declarations. These checks validate structural metadata, not visual quality or physical-device rendering.
 
 ## Thumbnail and loading placeholder policy (jl-039)
 
@@ -47,7 +47,7 @@ A static GLB must not be treated as animation-ready merely because it loads succ
 
 - Game rules own pawn position. Animation is presentation-only and must not change tile index, collision, turn ownership or multiplayer state.
 - Retargeted clips must be in-place. Root translation and yaw are stripped or neutralized before playback; the board path remains the sole movement authority.
-- Preserve the authored grounded pivot and unit root scale. The scene anchor is applied once by the renderer.
+- Preserve the authored grounded pivot and positive uniform root scale. The scene anchor is applied once by the renderer.
 - Missing, invalid or incompatible clips fall back to the current static GLB/procedural pawn without blocking the match.
 - Blend changes must be bounded and deterministic; no clip may create a second independent movement controller.
 - Animation files remain out of the repository until source and license review is complete.

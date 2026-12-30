@@ -421,7 +421,7 @@
       "title": "Add animation manifest schema tests",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), add animation manifest schema tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-047",
@@ -429,7 +429,7 @@
       "title": "Define animation transition and blend rules",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), define animation transition and blend rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-048",
@@ -437,7 +437,7 @@
       "title": "Specify animation compression and clip budgets",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), specify animation compression and clip budgets. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-049",
@@ -445,7 +445,7 @@
       "title": "Add missing-animation fallback tests",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), add missing-animation fallback tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-050",
@@ -453,7 +453,7 @@
       "title": "Document animation attribution and license review",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), document animation attribution and license review. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-051",
