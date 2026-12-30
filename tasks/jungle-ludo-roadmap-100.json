@@ -381,7 +381,8 @@
       "title": "Map idle animation clips for six pawns",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), map idle animation clips for six pawns. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done",
+      "completionEvidence": "Implemented deterministic per-pawn idle breathing, bob and weight-shift fallback; no unlicensed rigged clips are claimed."
     },
     {
       "id": "jl-042",
@@ -389,7 +390,8 @@
       "title": "Map movement animation clips for six pawns",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), map movement animation clips for six pawns. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done",
+      "completionEvidence": "Implemented bounded parabolic hop with anticipation/landing squash-stretch and directional yaw while game state remains authoritative."
     },
     {
       "id": "jl-043",
@@ -397,7 +399,8 @@
       "title": "Map capture reaction clips with non-violent staging",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), map capture reaction clips with non-violent staging. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done",
+      "completionEvidence": "Implemented non-brutal startled pop, bounded tilt and smooth return arc with procedural fallback for all six pawn IDs."
     },
     {
       "id": "jl-044",
@@ -541,7 +544,8 @@
       "title": "Design friendly capture sparkle VFX",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), design friendly capture sparkle vfx. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done",
+      "completionEvidence": "Added friendly leaf-dust and green sparkle burst with deterministic placement and lifecycle cleanup."
     },
     {
       "id": "jl-062",
@@ -549,7 +553,8 @@
       "title": "Specify non-brutal pawn return animation",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), specify non-brutal pawn return animation. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done",
+      "completionEvidence": "Verified capture presentation uses a short lifted return arc to the home base; no impact or violent staging."
     },
     {
       "id": "jl-063",

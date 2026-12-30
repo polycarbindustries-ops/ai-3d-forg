@@ -4,6 +4,7 @@ import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
 import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, loadCrownCaveAssetWithFallback, CROWN_CAVE_LAYOUT, CROWN_CAVE_LIGHTING } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
 import { createCleanupRegistry } from "./junglePerfUx.js";
+import { getPawnIdleFrame, getPawnHopFrame, getPawnMotionPhase } from "./pawnMotion.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
 const GLB_ASSET_URLS = Object.freeze({
@@ -236,6 +237,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     object.scale.setScalar(0.34);
     object.traverse(child => { if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; } });
     object.userData.tokenId = token.id; object.userData.playerId = playerId;
+    object.userData.baseScale = 0.34; object.userData.motionPhase = getPawnMotionPhase(token.id);
     pawnRoot.add(object); pawnObjects.set(token.id, object);
     return object;
   }
@@ -284,7 +286,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     pawn.rotation.y = getPawnHeadingAngle(start, end);
     const middle = start.clone().lerp(end, 0.5); middle.y += 0.52;
     const curve = new THREE.CatmullRomCurve3([start, middle, end]);
-    animations.set(tokenId, { curve, started: performance.now(), duration: 520 });
+    animations.set(tokenId, { curve, started: performance.now(), duration: 520, kind: "move" });
   }
 
   function animateCapture(tokenId) {
@@ -297,17 +299,22 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const end = new THREE.Vector3(base.x, base.y, base.z);
     const middle = start.clone().lerp(end, 0.5); middle.y += 0.78;
     const curve = new THREE.CatmullRomCurve3([start, middle, end]);
-    animations.set(tokenId, { curve, started: performance.now(), duration: 680 });
-    const dust = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 16 }, () => new THREE.Vector3(
-        start.x + (Math.random() - 0.5) * 0.36, 0.18 + Math.random() * 0.22, start.z + (Math.random() - 0.5) * 0.36
-      ))),
-      new THREE.PointsMaterial({ color: 0xc7b18a, size: 0.09, transparent: true, opacity: 0.8 })
-    );
-    scene.add(dust);
-    window.setTimeout(() => {
-      scene.remove(dust); dust.geometry.dispose(); dust.material.dispose();
-    }, 720);
+    animations.set(tokenId, { curve, started: performance.now(), duration: 680, kind: "capture" });
+    const makeCaptureBurst = (count, color, size, radius, lift) => {
+      const points = Array.from({ length: count }, (_, index) => {
+        const angle = (index / count) * Math.PI * 2, ring = radius * (0.55 + (index % 4) * 0.12);
+        return new THREE.Vector3(start.x + Math.cos(angle) * ring, 0.18 + lift * ((index % 5) / 5), start.z + Math.sin(angle) * ring);
+      });
+      return new THREE.Points(new THREE.BufferGeometry().setFromPoints(points), new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.88, depthWrite: false }));
+    };
+    const leafDust = makeCaptureBurst(18, 0xc7b18a, 0.085, 0.28, 0.2);
+    const friendlySparkles = makeCaptureBurst(14, 0x8de8b0, 0.07, 0.42, 0.48);
+    scene.add(leafDust, friendlySparkles); transientDust.add(leafDust); transientDust.add(friendlySparkles);
+    const timer = window.setTimeout(() => {
+      for (const effect of [leafDust, friendlySparkles]) { scene.remove(effect); effect.geometry.dispose(); effect.material.dispose(); transientDust.delete(effect); }
+      transientTimers.delete(timer);
+    }, 760);
+    transientTimers.add(timer);
   }
 
   function startVictoryBurst() {
@@ -395,22 +402,27 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     animations.forEach((animation, tokenId) => {
       const pawn = pawnObjects.get(tokenId); if (!pawn) { animations.delete(tokenId); return; }
       const progress = Math.min(1, (performance.now() - animation.started) / animation.duration);
-      const eased = progress * progress * (3 - 2 * progress);
-      pawn.position.copy(animation.curve.getPoint(eased));
-      pawn.position.y += Math.sin(progress * Math.PI) * 0.48;
-      if (progress >= 1) animations.delete(tokenId);
+      const eased = progress * progress * (3 - 2 * progress), baseScale = pawn.userData.baseScale ?? 0.34;
+      const motion = getPawnHopFrame(progress, baseScale, animation.kind);
+      pawn.position.copy(animation.curve.getPoint(eased)); pawn.position.y += motion.yOffset;
+      pawn.scale.set(motion.scaleX, motion.scaleY, motion.scaleZ); pawn.rotation.z = motion.rotationZ;
+      if (progress >= 1) { pawn.scale.setScalar(baseScale); pawn.rotation.z = 0; animations.delete(tokenId); }
     });
     pawnRoot.children.forEach(pawn => {
       const tokenId = pawn.userData.tokenId;
       if (animations.has(tokenId)) return;
+      const phase = pawn.userData.motionPhase ?? 0, baseY = pawn.userData.baseY ?? pawn.position.y;
+      const idle = getPawnIdleFrame(elapsed, phase, baseY, selected === tokenId ? 0.42 : 0.34);
+      pawn.position.y = idle.y; pawn.rotation.z = idle.rotationZ;
       if (legalPawnIds.has(tokenId)) {
-        const pulse = getActiveTurnPulse(elapsed * 0.62);
-        pawn.position.y = (pawn.userData.baseY ?? pawn.position.y) + 0.035 + pulse * 0.055;
-        if (selected !== tokenId) pawn.scale.setScalar(0.34 + pulse * 0.018);
-      } else {
-        pawn.position.y = pawn.userData.baseY ?? pawn.position.y;
-        if (selected !== tokenId) pawn.scale.setScalar(0.34);
-      }
+        const pulse = getActiveTurnPulse(elapsed * 0.62 + phase);
+        pawn.position.y += 0.035 + pulse * 0.055;
+        pawn.scale.set(idle.scaleX, idle.scaleY + pulse * 0.018, idle.scaleZ);
+      } else pawn.scale.set(idle.scaleX, idle.scaleY, idle.scaleZ);
+    });
+    legalHighlights.children.forEach((marker, index) => {
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.2 + index * 0.35);
+      marker.scale.setScalar(1 + pulse * 0.075); marker.material.emissiveIntensity = 0.65 + pulse * 0.8;
     });
     if (victoryParticles && victoryParticlePositions && rawDelta <= 0.04 && frameCount % 2 === 0) {
       const age = (performance.now() - victoryStartedAt) / 1000;
