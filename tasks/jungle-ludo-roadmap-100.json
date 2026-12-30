@@ -658,7 +658,7 @@
       "title": "Specify duplicate command idempotency",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), specify duplicate command idempotency. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-076",
@@ -698,7 +698,7 @@
       "title": "Document rate limits and abuse-resistant input validation",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), document rate limits and abuse-resistant input validation. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-081",
