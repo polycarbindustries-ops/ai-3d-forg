@@ -238,6 +238,15 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     object.traverse(child => { if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; } });
     object.userData.tokenId = token.id; object.userData.playerId = playerId;
     object.userData.baseScale = 0.34; object.userData.motionPhase = getPawnMotionPhase(token.id);
+    const headMotionNodes = [];
+    object.traverse(child => {
+      if (child !== object && /(head|ear)/i.test(child.name || "")) {
+        child.userData.pawnMotionBaseY = child.position.y;
+        child.userData.pawnMotionBaseRotationX = child.rotation.x;
+        headMotionNodes.push(child);
+      }
+    });
+    object.userData.headMotionNodes = headMotionNodes;
     pawnRoot.add(object); pawnObjects.set(token.id, object);
     return object;
   }
@@ -414,6 +423,10 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       const phase = pawn.userData.motionPhase ?? 0, baseY = pawn.userData.baseY ?? pawn.position.y;
       const idle = getPawnIdleFrame(elapsed, phase, baseY, selected === tokenId ? 0.42 : 0.34);
       pawn.position.y = idle.y; pawn.rotation.z = idle.rotationZ;
+      for (const node of pawn.userData.headMotionNodes ?? []) {
+        node.position.y = node.userData.pawnMotionBaseY + idle.headBob;
+        node.rotation.x = node.userData.pawnMotionBaseRotationX + idle.headTilt;
+      }
       if (legalPawnIds.has(tokenId)) {
         const pulse = getActiveTurnPulse(elapsed * 0.62 + phase);
         pawn.position.y += 0.035 + pulse * 0.055;
