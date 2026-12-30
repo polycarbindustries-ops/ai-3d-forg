@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   transitionWebGLContext, createCleanupRegistry, formatLastAction,
-  getRematchTransition, getConnectionStatus
+  getRematchTransition, getConnectionStatus, getSceneInitializationErrorMessage
 } from "../../www/js/jungleLudo/junglePerfUx.js";
 
 test("WebGL context loss pauses and restoration resumes without reviving disposed scenes", () => {
@@ -46,4 +46,9 @@ test("online connection status distinguishes live, waking and offline", () => {
   assert.deepEqual(getConnectionStatus("in_match"), { state: "live", label: "Live" });
   assert.deepEqual(getConnectionStatus("connecting"), { state: "waking", label: "Waking server…" });
   assert.deepEqual(getConnectionStatus("error"), { state: "offline", label: "Offline" });
+});
+
+test("scene initialization distinguishes JavaScript runtime errors from WebGL failures", () => {
+  assert.equal(getSceneInitializationErrorMessage(new ReferenceError("cleanupRegistry is not defined")), "Jungle board initialization failed: cleanupRegistry is not defined");
+  assert.match(getSceneInitializationErrorMessage(new Error("Error creating WebGL context.")), /WebGL context/);
 });
