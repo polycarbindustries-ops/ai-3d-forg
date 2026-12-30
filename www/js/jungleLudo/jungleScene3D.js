@@ -315,7 +315,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     pawn.userData.clipAdapter?.setState("captured",{blend:.1,speed:1.1});
     animations.set(tokenId,{curve,started:performance.now(),duration:captureFastPlay?360:880,kind:"capture",species:pawn.userData.species??"lion",startY:start.y,endY:end.y});
     const attacker=attackerTokenId?pawnObjects.get(attackerTokenId):null;
-    if(attacker){const a=attacker.position.clone(),b=start.clone();const attackCurve=createContinuousPawnPath([a,a.clone().lerp(b,.32),b]).curve;attacker.userData.clipAdapter?.setState("jump",{blend:.08,speed:1.2});animations.set(attackerTokenId,{curve:attackCurve,started:performance.now(),duration:captureFastPlay?300:680,kind:"capture-attacker",species:attackerSpecies,startY:a.y,endY:b.y});}
+    if(attacker){const a=attacker.position.clone(),b=start.clone();const attackCurve=createContinuousPawnPath([a,a.clone().lerp(b,.32),b]).curve;attacker.userData.clipAdapter?.setState("attack",{blend:.08,speed:1.2});animations.set(attackerTokenId,{curve:attackCurve,started:performance.now(),duration:captureFastPlay?300:680,kind:"capture-attacker",species:attackerSpecies,startY:a.y,endY:b.y});}
     captureCinematic={started:performance.now(),duration:captureFastPlay?380:1180,focus:start.clone(),hitStopMs:captureFastPlay?0:200};
     const count=qualityProfile.fireflyCount<20?12:26,points=Array.from({length:count},(_,i)=>{const angle=i/count*Math.PI*2,r=.24+(i%4)*.06;return new THREE.Vector3(start.x+Math.cos(angle)*r,.18+(i%5)*.09,start.z+Math.sin(angle)*r);});
     const color=attackerSpecies==="fox"?0xe5a52f:attackerSpecies==="turtle"?0x75c7b2:attackerSpecies==="monkey"?0x8bbd68:0xc7b18a;
