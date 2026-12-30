@@ -53,6 +53,7 @@ function addRing(scene, point, color, radius = 0.24) {
 
 export function createJungleScene(container, { onAssetFallback = () => {}, onPawnSelect = () => {}, quality = "balanced" } = {}) {
   if (!container) throw new Error("Jungle scene container is required");
+  const cleanupRegistry = createCleanupRegistry();
   const qualityProfile = getSceneQualityProfile(quality);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1b3024);
@@ -364,6 +365,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   }
   renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
   renderer.domElement.addEventListener("webglcontextrestored", onContextRestored, false);
+  cleanupRegistry.add(() => renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false));
+  cleanupRegistry.add(() => renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored, false));
 
   function resize() {
     const width = Math.max(1, container.clientWidth); const height = Math.max(1, container.clientHeight);
@@ -507,10 +510,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       }
     },
     dispose() {
-      if (disposed) return; disposed = true; cancelAnimationFrame(frame); resizeObserver?.disconnect();
-      renderer.domElement.removeEventListener("pointerdown", onPointer);
-      renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);
-      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored, false);
+      if (disposed) return; disposed = true; cancelAnimationFrame(frame);
+      cleanupRegistry.dispose();
       for (const timer of transientTimers) clearTimeout(timer); transientTimers.clear();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();

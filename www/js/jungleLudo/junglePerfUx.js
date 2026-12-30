@@ -58,3 +58,11 @@ export function getConnectionStatus(phase, connected = false) {
   }
   return { state: "offline", label: "Offline" };
 }
+
+export function getSceneInitializationErrorMessage(error) {
+  const message = String(error?.message || error || "Unknown scene initialization error");
+  const isWebGLFailure = error?.name === "WebGLRendererError" || /webgl|webgl2|creating webgl context|context creation failed/i.test(message);
+  return isWebGLFailure
+    ? "3D preview unavailable: this browser could not create a WebGL context. Enable WebGL or try a supported browser."
+    : "Jungle board initialization failed: " + message;
+}
