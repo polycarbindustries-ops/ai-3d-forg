@@ -34,6 +34,6 @@ test("Image-to-3D progress is reset and hidden after failed protected requests",
 
 test("root web entry launches Jungle Ludo without TITAN workspace UI", () => {
   assert.match(html, /<title>Jungle Ludo/);
-  assert.match(html, /www\\/js\\/jungleLudo\\/playable\\.js/);
-  assert.doesNotMatch(html, /titanWorkspaceNav|titanDashboard|prototypeShell\\.js|AI Chat|3D Studio/);
+  assert.ok(html.includes("www/js/jungleLudo/playable.js"));
+  assert.doesNotMatch(html, /titanWorkspaceNav|titanDashboard|prototypeShell\.js|AI Chat|3D Studio/);
 });
