@@ -586,7 +586,7 @@
       "title": "Design portrait mobile HUD hierarchy",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), design portrait mobile hud hierarchy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-067",
@@ -594,7 +594,7 @@
       "title": "Design landscape mobile HUD layout",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), design landscape mobile hud layout. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-068",
@@ -602,7 +602,7 @@
       "title": "Add HUD state mapping tests",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), add hud state mapping tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-069",
@@ -610,7 +610,7 @@
       "title": "Specify touch target and accessibility sizing",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), specify touch target and accessibility sizing. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-070",
@@ -618,7 +618,7 @@
       "title": "Add reduced-motion and low-effects settings tests",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), add reduced-motion and low-effects settings tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-071",
@@ -626,7 +626,7 @@
       "title": "Define Socket.IO room and player identity contract",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), define socket.io room and player identity contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-072",
@@ -634,7 +634,7 @@
       "title": "Specify server-authoritative turn validation",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), specify server-authoritative turn validation. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-073",
@@ -642,7 +642,7 @@
       "title": "Define reconnect and resume protocol",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), define reconnect and resume protocol. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-074",
@@ -650,7 +650,7 @@
       "title": "Add multiplayer message schema tests",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), add multiplayer message schema tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-075",
