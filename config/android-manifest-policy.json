@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "requiredPermissions": [
+    "android.permission.INTERNET"
+  ],
+  "allowedOptionalPermissions": [
+    "android.permission.ACCESS_NETWORK_STATE"
+  ],
+  "forbiddenPermissions": [
+    "android.permission.CAMERA",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.READ_CONTACTS",
+    "android.permission.WRITE_CONTACTS",
+    "android.permission.CALL_PHONE",
+    "android.permission.READ_PHONE_STATE",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.READ_MEDIA_IMAGES",
+    "android.permission.READ_MEDIA_VIDEO",
+    "android.permission.READ_MEDIA_AUDIO",
+    "android.permission.BLUETOOTH",
+    "android.permission.BLUETOOTH_CONNECT"
+  ]
+}

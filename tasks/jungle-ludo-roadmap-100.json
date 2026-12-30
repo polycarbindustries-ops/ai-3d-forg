@@ -762,7 +762,7 @@
       "title": "Specify crash-safe save and resume tests",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), specify crash-safe save and resume tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-089",
@@ -794,7 +794,7 @@
       "title": "Add Android manifest capability audit tests",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), add android manifest capability audit tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-093",
