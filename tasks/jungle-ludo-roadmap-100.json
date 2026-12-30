@@ -509,7 +509,7 @@
       "title": "Specify safe-tile and home-entry rules",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), specify safe-tile and home-entry rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-058",
@@ -517,7 +517,7 @@
       "title": "Add move validation and overshoot tests",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), add move validation and overshoot tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-059",
@@ -525,7 +525,7 @@
       "title": "Define capture VFX trigger events",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), define capture vfx trigger events. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-060",
@@ -533,7 +533,7 @@
       "title": "Add capture event and reward-state tests",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), add capture event and reward-state tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-061",

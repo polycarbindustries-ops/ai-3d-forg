@@ -1,4 +1,4 @@
-import { BOARD_CONFIG, POWER_TILE_RULES, TURN_RULES, getPowerTile, isSafeTile } from "./boardConfig.js";
+import { BOARD_CONFIG, POWER_TILE_RULES, TURN_RULES, CAPTURE_EVENT_RULES, getPowerTile, isSafeTile } from "./boardConfig.js";
 
 export const TOKENS_PER_PLAYER = 4;
 export const HOME_ENTRY_PROGRESS = 52;
@@ -118,7 +118,7 @@ export function moveToken(state, tokenId, face) {
           for (const otherToken of opponent.tokens) {
             if (!otherToken.finished && tokenGlobalIndex(opponent.id, otherToken) === landingIndex) {
               otherToken.progress = -1;
-              events.push({ type: "capture", playerId: player.id, tokenId, capturedPlayerId: opponent.id, capturedTokenId: otherToken.id, vfx: "soft-leaf-burst" });
+              events.push({ type: "capture", playerId: player.id, tokenId, capturedPlayerId: opponent.id, capturedTokenId: otherToken.id, vfx: CAPTURE_EVENT_RULES.vfx });
             }
           }
         }

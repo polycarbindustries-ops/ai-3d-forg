@@ -29,7 +29,29 @@ export const TURN_RULES = Object.freeze({
   powerTileChangesTurnOwner: false
 });
 
-const safeTileIndices = Object.freeze([0, 8, 13, 21, 26, 34, 39, 47]);
+export const SAFE_TILE_RULES = Object.freeze({
+  coordinateSpace: "global-route-index",
+  indices: Object.freeze([0, 8, 13, 21, 26, 34, 39, 47]),
+  captureOnLanding: false,
+  powerTilesStillResolve: true
+});
+
+export const HOME_ENTRY_RULES = Object.freeze({
+  entryProgress: 52,
+  finishProgress: 57,
+  exactFinishRequired: true,
+  routePowerTilesAfterEntry: false,
+  overshoot: "illegal-move"
+});
+
+export const CAPTURE_EVENT_RULES = Object.freeze({
+  eventType: "capture",
+  vfx: "soft-leaf-burst",
+  reward: "none",
+  presentationOnly: true
+});
+
+const safeTileIndices = SAFE_TILE_RULES.indices;
 const powerTiles = Object.freeze([
   ...[5, 18, 31, 44].map(index => Object.freeze({ index, type: "boost", effect: "advance", steps: POWER_TILE_RULES.boost.steps })),
   ...[11, 24, 37, 50].map(index => Object.freeze({ index, type: "swap", effect: "swap" }))
