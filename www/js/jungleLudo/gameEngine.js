@@ -1,9 +1,9 @@
-import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
+import { BOARD_CONFIG, POWER_TILE_RULES, TURN_RULES, getPowerTile, isSafeTile } from "./boardConfig.js";
 
 export const TOKENS_PER_PLAYER = 4;
 export const HOME_ENTRY_PROGRESS = 52;
 export const FINISH_PROGRESS = 57;
-export const MAX_CONSECUTIVE_SIXES = 3;
+export const MAX_CONSECUTIVE_SIXES = TURN_RULES.maxConsecutiveSixes;
 
 const clone = value => structuredClone(value);
 const playerById = id => BOARD_CONFIG.players.find(player => player.id === id);
@@ -98,7 +98,7 @@ export function moveToken(state, tokenId, face) {
   const token = owner.tokens.find(item => item.id === tokenId);
   token.progress = token.progress === -1 ? 0 : token.progress + face;
   const events = [{ type: "move", playerId: player.id, tokenId, progress: token.progress }];
-  let extraTurn = face === 6;
+  let extraTurn = face === 6 && TURN_RULES.extraTurnOnSix;
 
   if (token.progress === FINISH_PROGRESS) {
     token.finished = true;
