@@ -461,7 +461,7 @@
       "title": "Define Power Tile plus-three-steps rules",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), define power tile plus-three-steps rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-052",
@@ -469,7 +469,7 @@
       "title": "Define Power Tile swap rules",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), define power tile swap rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-053",
@@ -477,7 +477,7 @@
       "title": "Specify deterministic power-tile resolution order",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), specify deterministic power-tile resolution order. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-054",
@@ -485,7 +485,7 @@
       "title": "Add plus-three-steps rule unit tests",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), add plus-three-steps rule unit tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-055",
@@ -493,7 +493,7 @@
       "title": "Add swap rule unit tests",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), add swap rule unit tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-056",
@@ -501,7 +501,7 @@
       "title": "Define turn ownership and extra-turn rules",
       "targetArea": "gameplay",
       "prompt": "For Jungle Ludo (Power Tiles and core gameplay), define turn ownership and extra-turn rules. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-057",
