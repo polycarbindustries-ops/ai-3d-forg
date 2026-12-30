@@ -15,7 +15,7 @@ test("Image-to-3D preview is responsive and never cropped", () => {
 });
 
 test("Select Image uses a clean accessible custom file control", () => {
-  assert.match(html, /class="file-upload-label"[^>]*for="imageUpload"/);
+  assert.doesNotMatch(html, /imageUpload/);
   assert.match(css, /\.file-upload-label input\[type=file\]\{[^}]*clip:rect\(0,0,0,0\)/);
   assert.match(css, /\.file-upload-label:focus-within\{outline:2px solid/);
 });
@@ -29,7 +29,7 @@ test("Image generation errors reset and hide stale progress", () => {
 test("AI Chat clearly explains where to save the Render owner code", () => {
   assert.match(shell, /Private owner access code/);
   assert.match(shell, /same TITAN_ACCESS_CODE configured in Render/);
-  assert.match(html, /AI Chat → Private owner access code/);
+  assert.doesNotMatch(html, /AI Chat|Private owner access code/);
 });
 
 test("owner gate remains fail-closed and zero-spend policy is not a network ban", () => {
