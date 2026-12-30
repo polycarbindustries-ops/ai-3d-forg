@@ -8,8 +8,9 @@ const html = read("../../index.html");
 const app = read("../../www/js/app.js");
 
 test("soft light theme is loaded by default and overrides dark system preference", () => {
-  assert.match(html, /titan-light-theme\.css\?v=light-1/);
-  assert.match(html, /theme-color" content="#F7F7F8"/);
+  assert.match(html, /jungle-ludo\.css/);
+  assert.doesNotMatch(html, /titan-light-theme\.css/);
+  assert.match(html, /theme-color" content="#14281c"/);
   assert.match(css, /--titan-bg:#f7f7f8/);
   assert.match(css, /--titan-panel:#ffffff/);
   assert.match(css, /--titan-line:#e5e7eb/);
@@ -31,7 +32,8 @@ test("Image-to-3D progress is reset and hidden after failed protected requests",
   assert.match(app, /Access code is missing or incorrect\. Open AI Chat → Private owner access code/);
 });
 
-test("Studio access hint points to the AI Chat owner-code field", () => {
-  assert.match(html, /Text-to-3D Studio[\s\S]*?AI Chat → Private owner access code/);
-  assert.match(html, /Image-to-3D Studio[\s\S]*?AI Chat → Private owner access code/);
+test("root web entry launches Jungle Ludo without TITAN workspace UI", () => {
+  assert.match(html, /<title>Jungle Ludo/);
+  assert.ok(html.includes("www/js/jungleLudo/playable.js"));
+  assert.doesNotMatch(html, /titanWorkspaceNav|titanDashboard|prototypeShell\.js|AI Chat|3D Studio/);
 });

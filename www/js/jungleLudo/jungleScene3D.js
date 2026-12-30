@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { resolveJungleLudoAssetUrls } from "./assetUrls.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
 import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, loadCrownCaveAssetWithFallback, CROWN_CAVE_LAYOUT, CROWN_CAVE_LIGHTING } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
@@ -9,17 +10,7 @@ import { createContinuousPawnPath, getPawnPathFrame, getAnimalGaitFrame, createP
 import { getCaptureTimeline, getCaptureCameraFrame, getCaptureAnimationElapsed } from "./captureCinematics.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
-const GLB_ASSET_URLS = Object.freeze({
-  lion: new URL("../../../assets/jungle-ludo/lion.glb", import.meta.url).href,
-  snake: new URL("../../../assets/jungle-ludo/snake.glb", import.meta.url).href,
-  monkey: new URL("../../../assets/jungle-ludo/monkey.glb", import.meta.url).href,
-  turtle: new URL("../../../assets/jungle-ludo/turtle.glb", import.meta.url).href,
-  fox: new URL("../../../assets/jungle-ludo/fox.glb", import.meta.url).href,
-  rat: new URL("../../../assets/jungle-ludo/rat.glb", import.meta.url).href,
-  jungle_tree: new URL("../../../assets/jungle-ludo/jungle_tree.glb", import.meta.url).href,
-  wooden_dice: new URL("../../../assets/jungle-ludo/wooden_dice.glb", import.meta.url).href,
-  pedestal: new URL("../../../assets/jungle-ludo/pedestal.glb", import.meta.url).href
-});
+const GLB_ASSET_URLS = resolveJungleLudoAssetUrls({ baseUrl: import.meta.env.BASE_URL, origin: window.location.origin });
 const loader = new GLTFLoader();
 
 function assetUrl(kind) {

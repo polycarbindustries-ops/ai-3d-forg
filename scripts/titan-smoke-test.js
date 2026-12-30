@@ -26,10 +26,15 @@ try {
 } catch (error) { check("Queue/idempotency source contract", false, error.message); }
 
 try {
-  const [scene, html] = await Promise.all([read("www/js/viewer/scene.js"), read("index.html")]);
-  check("3D viewer + empty-state wiring", /WebGLRenderer/.test(scene) && /GLTFLoader/.test(scene) && /viewer-placeholder/.test(html) && /ResizeObserver/.test(scene));
+  const [scene, html, assets] = await Promise.all([
+    read("www/js/jungleLudo/jungleScene3D.js"),
+    read("index.html"),
+    read("www/js/jungleLudo/assetUrls.js")
+  ]);
+  check("Jungle Ludo 3D board + direct entry", /WebGLRenderer/.test(scene) && /GLTFLoader/.test(scene) && /id="jungleScene"/.test(html) && /jungleLudo\/playable\.js/.test(html));
+  check("Jungle Ludo base-aware GLB assets", /import\.meta\.env\.BASE_URL/.test(scene) && /assets\/jungle-ludo/.test(assets) && /pedestal\.glb/.test(assets));
   check("Accessible live status", /aria-live/.test(html));
-} catch (error) { check("3D viewer fallback wiring", false, error.message); }
+} catch (error) { check("Jungle Ludo web entry wiring", false, error.message); }
 
 try {
   const css = await read("www/css/main.css");

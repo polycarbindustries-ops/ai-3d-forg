@@ -1,110 +1,74 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="theme-color" content="#F7F7F8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="description" content="TITAN BRAIN V50 — an AI creation workspace with chat, 3D studio, agents and local files." />
-  <title>TITAN BRAIN V50 — AI 3D FORGE</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="./www/css/main.css" />
-  <link rel="stylesheet" href="./www/css/prototype-shell.css" />
-  <link rel="stylesheet" href="./www/css/titan-premium.css?v=nav-clean-2" />
-  <link rel="stylesheet" href="./www/css/titan-light-theme.css?v=light-1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14281c">
+  <meta name="description" content="Play Jungle Ludo in a 3D jungle arena.">
+  <title>Jungle Ludo — 3D Jungle Board Game</title>
+  <link rel="stylesheet" href="./www/css/jungle-ludo.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="header">
-      <div class="brand">
-        <h1>TITAN <span>BRAIN V50</span></h1>
-        <p>AI 3D FORGE · Creative Intelligence Workspace</p>
-      </div>
-      <span class="badge">V50 PREVIEW</span>
+  <main class="ludo-shell">
+    <header class="ludo-header">
+      <span class="back-link" aria-hidden="true">🐾</span>
+      <div><p class="eyebrow">3D JUNGLE BOARD GAME</p><h1>Jungle Ludo</h1></div>
+      <span class="mode-pill" id="modePill">LOCAL MATCH</span>
     </header>
-    <main class="main-content">
-      <!-- Static V50 shell: visible before any module executes; shared by web and Capacitor builds. -->
-      <nav id="titanWorkspaceNav" class="titan-workspace-nav titan-premium-nav" aria-label="TITAN workspaces">
-        <button type="button" data-route="dashboard" class="active" aria-current="page">⌂ Dashboard</button>
-        <button type="button" data-route="chat">✦ AI Chat</button>
-        <button type="button" data-route="studio">◇ 3D Studio</button>
-        <button type="button" data-route="agents">◎ AI Agents</button>
-        <button type="button" data-route="files">▤ Files</button>
-      </nav>
-      <section id="titanDashboard" class="card titan-workspace-card titan-dashboard-card">
-        <div class="titan-dashboard-head"><div><div class="titan-dashboard-kicker">TITAN BRAIN V50 · WORKSPACE</div><h2>Your creative command center</h2><p>One place to explore ideas, build 3D scenes and organize your work. Choose a workspace to get started.</p></div><span class="titan-live-pill">Local preview</span></div>
-        <div class="titan-metric-grid"><div class="titan-metric"><strong>5</strong><span>Workspaces</span></div><div class="titan-metric"><strong>Local</strong><span>Privacy-first preview</span></div></div>
-        <h3 class="titan-section-title">Your workspaces</h3>
-        <div class="titan-feature-grid">
-          <a class="titan-feature-card titan-game-feature-card" href="./jungle-ludo/" aria-label="Play 3D Jungle Ludo"><span class="titan-feature-icon">🐾</span><span class="titan-feature-copy"><strong>Play Jungle Ludo</strong><span>Launch the full 3D board · Local, bots and online</span></span><span class="titan-feature-arrow">›</span></a>
-          <button type="button" class="titan-feature-card" data-open-route="chat"><span class="titan-feature-icon">✦</span><span class="titan-feature-copy"><strong>AI Chat</strong><span>Conversations and local history</span></span><span class="titan-feature-arrow">›</span></button>
-          <button type="button" class="titan-feature-card" data-open-route="studio"><span class="titan-feature-icon">◇</span><span class="titan-feature-copy"><strong>3D Studio</strong><span>Create and preview 3D models</span></span><span class="titan-feature-arrow">›</span></button>
-          <button type="button" class="titan-feature-card" data-open-route="agents"><span class="titan-feature-icon">◎</span><span class="titan-feature-copy"><strong>AI Agents</strong><span>Bounded research and build tools</span></span><span class="titan-feature-arrow">›</span></button>
-          <button type="button" class="titan-feature-card" data-open-route="files"><span class="titan-feature-icon">▤</span><span class="titan-feature-copy"><strong>Files</strong><span>Local file preview and organization</span></span><span class="titan-feature-arrow">›</span></button>
+    <section class="game-layout">
+      <div class="scene-frame" id="jungleScene" aria-label="Interactive 3D Jungle Ludo board">
+        <div class="scene-loading" id="sceneLoading">Awakening the jungle board…</div>
+      </div>
+      <aside class="game-panel">
+        <label class="mode-control" for="gameMode">Game mode<select id="gameMode"><option value="local">Local Pass &amp; Play (4P)</option><option value="bots">Play vs Jungle Bots (1P + 3 Bots)</option><option value="online">Play Online (Room Code)</option></select></label>
+        <section class="online-lobby hidden" id="onlineLobby" aria-label="Online multiplayer lobby">
+          <div class="online-heading"><div><span class="eyebrow">LIVE MULTIPLAYER</span><h3>Jungle Online Lobby</h3></div><span class="online-status" id="onlineStatus" data-connection="offline"><i class="connection-dot" aria-hidden="true"></i><span id="onlineStatusLabel">Offline</span></span></div>
+          <label class="online-label" for="onlinePlayerName">Player name <span>(optional)</span></label>
+          <input id="onlinePlayerName" class="online-input" maxlength="32" autocomplete="nickname" placeholder="Jungle Explorer">
+          <div class="online-action-grid"><button id="createOnlineRoom" class="online-primary" type="button">Create Room</button></div>
+          <div class="online-code-wrap hidden" id="onlineCodeWrap"><span class="online-label">ROOM CODE</span><div class="online-code-row"><strong id="onlineRoomCode">AB12</strong><button id="copyOnlineCode" type="button">Copy Code</button><button id="copyOnlineInvite" type="button">Copy Invite Link</button></div></div>
+          <div class="online-join"><label class="online-label" for="onlineJoinCode">Join with room code</label><div class="online-code-row"><input id="onlineJoinCode" class="online-input" maxlength="6" autocomplete="off" placeholder="4–6 characters"><button id="joinOnlineRoom" class="online-primary" type="button">Join</button></div></div>
+          <p class="online-feedback" id="onlineFeedback" role="status" aria-live="polite">Create a room or enter a code to join.</p>
+          <button id="retryOnline" class="online-secondary hidden" type="button">Retry Connection</button>
+          <div class="online-seats hidden" id="onlineSeats"><h4>Players &amp; Seats</h4><ul id="onlineSeatList"></ul></div>
+          <div class="online-action-grid"><button id="startOnlineMatch" class="online-primary hidden" type="button" disabled>Host: Start Match</button><button id="leaveOnlineRoom" class="online-secondary hidden" type="button">Leave Room</button></div>
+        </section>
+        <div class="last-action-pill" id="lastAction" aria-live="polite">Match ready</div>
+        <div class="turn-card" id="turnCard" role="status" aria-live="polite" aria-atomic="true">
+          <span class="eyebrow">CURRENT TURN</span>
+          <strong id="turnPlayer">Amber</strong>
+          <span id="turnHint">Roll the dice to begin</span>
+          <progress id="turnProgress" max="4" value="0"></progress><small id="turnProgressLabel">Turn 1 · Amber</small>
         </div>
-        <p class="titan-dashboard-foot">Zero-spend preview · Live AI provider calls remain controlled by server policy.</p>
-      </section>
-      <section class="hero hidden">
-        <h2>Turn bold ideas into reality.</h2>
-        <p>Your unified workspace for AI conversations, 3D creation and intelligent workflows.</p>
-      </section>
-      <section class="mode-actions hidden">
-        <button id="btnTextTo3D" class="mode-btn active" type="button">TEXT TO 3D</button>
-        <button id="btnImageTo3D" class="mode-btn" type="button">IMAGE TO 3D</button>
-        <button id="btnVideoTo3D" class="mode-btn" type="button">VIDEO TO 3D</button>
-      </section>
-      <section id="textTo3DPanel" class="card studio-panel hidden">
-        <div class="panel-header"><h3>Text-to-3D Studio</h3><span class="chip-info">Preview</span></div>
-        <p class="studio-access-hint">If access is denied, open <strong>AI Chat → Private owner access code</strong> and save the same code configured in Render.</p>
-        <label for="promptInput" class="field-label">Describe your 3D model</label>
-        <textarea id="promptInput" class="prompt-input" rows="3" maxlength="300" placeholder="Example: Create a realistic white lion standing proudly"></textarea>
-        <div class="prompt-meta"><span id="charCount">0 / 300</span><div class="quick-prompts">
-          <button type="button" class="pill-btn" data-prompt="Create a realistic white lion">White Lion</button>
-          <button type="button" class="pill-btn" data-prompt="Low poly medieval castle tower">Castle</button>
-          <button type="button" class="pill-btn" data-prompt="Futuristic neon sports car">Sci-Fi Car</button>
-        </div></div>
-        <div class="control-group"><span class="field-label">Jungle Ludo Pawn Presets</span><div class="quick-prompts"><button type="button" class="pill-btn" data-jungle-pawn="lion">Lion</button><button type="button" class="pill-btn" data-jungle-pawn="snake">Snake</button><button type="button" class="pill-btn" data-jungle-pawn="monkey">Monkey</button><button type="button" class="pill-btn" data-jungle-pawn="turtle">Turtle</button><button type="button" class="pill-btn" data-jungle-pawn="fox">Fox</button><button type="button" class="pill-btn" data-jungle-pawn="rat">Rat</button></div></div>
-        <div class="control-group"><span class="field-label">Style</span><div id="styleSelector" class="option-grid">
-          <button type="button" class="option-btn active" data-style="Realistic">Realistic</button><button type="button" class="option-btn" data-style="Cartoon">Cartoon</button><button type="button" class="option-btn" data-style="Low Poly">Low Poly</button><button type="button" class="option-btn" data-style="Fantasy">Fantasy</button>
-        </div></div>
-        <div class="control-group"><span class="field-label">Quality</span><div id="qualitySelector" class="option-grid two-col">
-          <button type="button" class="option-btn active" data-quality="Standard">Standard</button><button type="button" class="option-btn" data-quality="High">High</button>
-        </div></div>
-        <button id="generateBtn" class="primary-action-btn" type="button">GENERATE 3D MODEL</button>
-        <div id="genProgressWrap" class="progress-wrap hidden"><div class="progress-bar"><div id="genProgressFill" class="progress-fill"></div></div><p id="genProgressText" class="progress-text">Preparing prompt...</p></div>
-      </section>
-      <section id="imageTo3DPanel" class="card studio-panel hidden">
-        <div class="panel-header"><h3>Image-to-3D Studio</h3><span class="chip-info">Provider dependent</span></div>
-        <p class="field-label">Upload an image to create a 3D model</p><p class="status-text">Zero-spend fallback is available locally: textured 2.5D standee GLB. It is not a full AI reconstruction.</p>
-        <label class="file-upload-label" for="imageUpload"><input type="file" id="imageUpload" accept="image/png,image/jpeg,image/webp" /><span>Select Image</span></label>
-        <p class="studio-access-hint">If access is denied, open <strong>AI Chat → Private owner access code</strong> and save the same code configured in Render.</p>
-        <div id="imagePreviewWrap" class="image-preview-wrap hidden"><img id="imagePreview" class="image-preview" alt="Selected image preview" /><p id="imageFileName" class="status-text"></p></div>
-        <div class="control-group"><span class="field-label">Generation settings</span><p class="status-text">Generation requires an available compatible provider.</p></div>
-        <button id="imageGenerateBtn" class="primary-action-btn" type="button" disabled>GENERATE 3D FROM IMAGE</button>
-        <div id="imageProgressWrap" class="progress-wrap hidden"><div class="progress-bar"><div id="imageProgressFill" class="progress-fill"></div></div><p id="imageProgressText" class="progress-text">Preparing image...</p></div>
-        <button id="texturedGenerateBtn" class="primary-action-btn" type="button" disabled>GENERATE TEXTURED 3D (CLOUD)</button><button id="imageLocalFallbackBtn" class="primary-action-btn" type="button" disabled>BUILD OFFLINE IMAGE RELIEF GLB</button>
-        <div id="texturedProgressWrap" class="progress-wrap hidden"><div class="progress-bar"><div id="texturedProgressFill" class="progress-fill"></div></div><p id="texturedProgressText" class="progress-text">Preparing textured model...</p></div>
-      </section>
-      <section id="videoTo3DPanel" class="card studio-panel hidden"><div class="panel-header"><h3>Video-to-3D Frame Bridge</h3><span class="chip-info">Best-frame extraction</span></div><p class="status-text">Extracts up to three sampled frames locally, selects the clearest frame, then sends that image through the existing Image-to-3D pipeline. This is single-image reconstruction, not true multi-view video reconstruction.</p><label class="file-upload-label" for="videoUpload"><input id="videoUpload" type="file" accept="video/mp4,video/webm,video/quicktime" /><span>Select short video</span></label><p id="videoFileStatus" class="status-text" aria-live="polite">No video selected.</p><button id="videoGenerateBtn" class="primary-action-btn" type="button" disabled>EXTRACT FRAME & GENERATE GLB</button><div id="videoProgressWrap" class="progress-wrap hidden"><div class="progress-bar"><div id="videoProgressFill" class="progress-fill"></div></div><p id="videoProgressText" class="progress-text">Waiting for video...</p></div></section>
-      <section class="card upload-card hidden"><h3>UPLOAD YOUR 3D MODEL</h3><label class="file-upload-label" for="glbUpload"><input type="file" id="glbUpload" accept=".glb,.gltf" /></label></section>
-      <section class="viewer-section hidden"><div id="viewer" class="viewer-box"><div class="viewer-placeholder" aria-live="polite">Your 3D model preview will appear here</div></div><div class="viewer-footer"><p id="status" class="status-text">3D ENGINE READY</p><button id="downloadBtn" class="download-btn" type="button" disabled>Download .glb</button></div><section id="gameAssetStats" class="game-asset-stats hidden" aria-live="polite"><h3>Game Asset Stats</h3><div id="gameAssetStatsContent"></div></section></section>
-    </main>
-  </div>
-
-  <section id="titanStartupFallback" class="card titan-startup-fallback hidden" aria-live="polite">
-    <div class="titan-fallback-head"><div><span class="titan-dashboard-kicker">TITAN BRAIN V50</span><h2>AI Chat Workspace</h2><p id="titanFallbackStatus">Starting workspace…</p></div><button id="titanFallbackStudio" type="button" class="pill-btn">Open 3D Studio</button></div>
-    <div id="titanFallbackMessages" class="titan-fallback-messages"><article class="titan-message assistant"><strong>TITAN</strong><p>The main workspace is taking longer to start. You can use this lightweight offline chat while it recovers.</p></article></div>
-    <form id="titanFallbackForm" class="titan-chat-form"><textarea id="titanFallbackInput" rows="3" maxlength="2000" placeholder="Message TITAN…" required></textarea><button class="primary-action-btn" type="submit">Send ↑</button></form>
-    <p class="titan-demo-note">Fallback mode · Replies are local demo text, not live Gemini responses.</p>
-  </section>
-  <!-- Classic controller is deliberately loaded before ES modules so taps still work if a module import fails. -->
-  <script src="./staticShellTouchController.js?v=nav-clean-2"></script>
-  <script type="module" src="./www/js/localFirstBootstrap.js?v=nav-diag-1"></script>
-  <script type="module" src="./www/js/startupFallback.js?v=nav-clean-2"></script>
-  <script type="module" src="./www/js/app.js"></script>
-  <script type="module" src="./www/js/studioAssetGallery.js"></script>
-  <script type="module" src="./www/js/providerHealth.js"></script>
-  <script type="module" src="./www/js/agent.js"></script>
-  <script type="module" src="./www/js/prototype/prototypeShell.js?v=nav-clean-2"></script>
+        <div class="dice-card">
+          <div class="dice-face" id="diceFace">—</div>
+          <button id="rollDice" class="primary-button" type="button" aria-label="Roll dice" aria-keyshortcuts="Enter Space">Roll Dice</button>
+          <p id="gameMessage" role="status" aria-live="polite">Tap Roll Dice to start your match.</p>
+        </div>
+        <section class="victory-overlay hidden" id="victoryOverlay" role="status" aria-live="polite"><span class="eyebrow">CROWN CAVE</span><h2 id="victoryTitle">Victory!</h2><p id="victoryMessage">The jungle crown has been claimed.</p><button id="rematchButton" class="primary-button" type="button">Rematch</button></section>
+        <div class="selection-card hidden" id="selectionCard">
+          <strong>Choose a pawn</strong>
+          <div id="pawnChoices" class="pawn-choices"></div>
+        </div>
+        <div class="quick-bar" role="group" aria-label="In-match quick controls">
+          <button id="muteAllButton" type="button" aria-pressed="false" aria-label="Mute or unmute all game audio">Mute All: Off</button>
+          <button id="muteButton" type="button" aria-pressed="false" aria-label="Mute or unmute sound effects">SFX: On</button>
+          <button id="ambienceButton" type="button" aria-pressed="false" aria-label="Toggle jungle ambience">Ambience: Off</button>
+          <button id="resetViewButton" type="button">Reset View</button>
+        </div>
+        <div class="game-actions"><button id="resetButton" type="button">New Match</button></div>
+        <details class="legend-drawer">
+          <summary>Safe Tile &amp; Power Tile guide</summary>
+          <div class="legend">
+            <span><i class="safe-dot" aria-hidden="true"></i><strong>Shield Safe Tile:</strong> pawns are protected from capture.</span>
+            <span><i class="boost-dot" aria-hidden="true"></i><strong>+3 steps:</strong> move three extra spaces.</span>
+            <span><i class="swap-dot" aria-hidden="true"></i><strong>Swap:</strong> exchange positions with an eligible opponent pawn.</span>
+          </div>
+        </details>
+        <p class="game-note">Local Pass &amp; Play, Jungle Bots, and real-time online rooms. Online play uses the authoritative Jungle server.</p>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="./www/js/jungleLudo/playable.js"></script>
 </body>
 </html>
