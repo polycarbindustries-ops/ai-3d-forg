@@ -4,6 +4,17 @@ export const BOARD_SPACING = 0.56;
 export const BOARD_TILE_SIZE = 0.49;
 export const PAWN_COLLISION_RADIUS = BOARD_TILE_SIZE * 0.42;
 
+// Shared authored-asset and scene-anchor contract for all six animal pawns.
+// GLB roots stay at unit scale and ground contact Y=0; the scene anchor is
+// raised to the board surface independently of the asset's authored pivot.
+export const PAWN_PRESENTATION_CONTRACT = Object.freeze({
+  rootScale: 1,
+  groundContactY: 0,
+  boardAnchorY: 0.22,
+  maximumHorizontalPivotOffset: 0.1,
+  collisionRadius: PAWN_COLLISION_RADIUS
+});
+
 export const SCENE_QUALITY_PROFILES = Object.freeze({
   low: Object.freeze({ pixelRatioCap: 1, antialias: false, shadows: false, shadowMapSize: 0, fireflyCount: 12 }),
   balanced: Object.freeze({ pixelRatioCap: 1.5, antialias: true, shadows: true, shadowMapSize: 512, fireflyCount: 24 }),
@@ -86,12 +97,12 @@ export function getSceneQualityProfile(tier = "balanced") {
 
 export function getPawnNavigationAnchors() {
   const route = BOARD_CONFIG.path.map(tile => {
-    const position = boardToWorld(tile, 0.22);
+    const position = boardToWorld(tile, PAWN_PRESENTATION_CONTRACT.boardAnchorY);
     return Object.freeze({ id: "route-" + tile.index, kind: "route", index: tile.index, ...position, radius: PAWN_COLLISION_RADIUS });
   });
   const homes = Object.entries(BOARD_CONFIG.homeStretches).flatMap(([playerId, points]) =>
     points.map((point, index) => {
-      const position = boardToWorld(point, 0.22);
+      const position = boardToWorld(point, PAWN_PRESENTATION_CONTRACT.boardAnchorY);
       return Object.freeze({ id: "home-" + playerId + "-" + index, kind: "home", playerId, index, ...position, radius: PAWN_COLLISION_RADIUS });
     })
   );
@@ -133,7 +144,7 @@ export function boardToWorld(point, y = 0) {
   };
 }
 
-export function getPathWorldPosition(index, y = 0.22) {
+export function getPathWorldPosition(index, y = PAWN_PRESENTATION_CONTRACT.boardAnchorY) {
   const point = BOARD_CONFIG.getTileCoordinate(index);
   if (!point) throw new RangeError("Tile index must be between 0 and 51");
   return boardToWorld(point, y);
@@ -148,7 +159,7 @@ export function getPawnHomeWorldPosition(playerId, tokenIndex) {
   if (!player || !Number.isInteger(tokenIndex) || tokenIndex < 0 || tokenIndex > 3) {
     throw new RangeError("Unknown player or pawn index");
   }
-  const center = boardToWorld(BOARD_CONFIG.path[player.startIndex], 0.22);
+  const center = boardToWorld(BOARD_CONFIG.path[player.startIndex], PAWN_PRESENTATION_CONTRACT.boardAnchorY);
   const offsets = [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]];
   return { x: center.x + offsets[tokenIndex][0], y: center.y, z: center.z + offsets[tokenIndex][1] };
 }
