@@ -349,7 +349,7 @@
       "title": "Define shared pawn scale and ground-contact contract",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), define shared pawn scale and ground-contact contract. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-038",
@@ -357,7 +357,7 @@
       "title": "Add pawn GLB metadata validation tests",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), add pawn glb metadata validation tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-039",
@@ -365,7 +365,7 @@
       "title": "Specify pawn thumbnail and loading placeholder behavior",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), specify pawn thumbnail and loading placeholder behavior. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-040",
@@ -373,7 +373,7 @@
       "title": "Document asset licensing and provenance requirements",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), document asset licensing and provenance requirements. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-041",
@@ -405,7 +405,7 @@
       "title": "Define Mixamo rig compatibility checklist",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), define mixamo rig compatibility checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-045",
@@ -413,7 +413,7 @@
       "title": "Specify animation retargeting and root-motion policy",
       "targetArea": "animation",
       "prompt": "For Jungle Ludo (Mixamo animation integration), specify animation retargeting and root-motion policy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-046",
