@@ -6,7 +6,7 @@ import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } f
 import { createCleanupRegistry } from "./junglePerfUx.js";
 import { getPawnIdleFrame, getPawnMotionPhase } from "./pawnMotion.js";
 import { createContinuousPawnPath, getPawnPathFrame, getAnimalGaitFrame, createPawnClipAdapter } from "./animalLocomotion.js";
-import { getCaptureTimeline, getCaptureCameraFrame } from "./captureCinematics.js";
+import { getCaptureTimeline, getCaptureCameraFrame, getCaptureAnimationElapsed } from "./captureCinematics.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
 const GLB_ASSET_URLS = Object.freeze({
@@ -409,7 +409,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     });
     animations.forEach((animation, tokenId) => {
       const pawn = pawnObjects.get(tokenId); if (!pawn) { animations.delete(tokenId); return; }
-      const progress = Math.min(1, (performance.now() - animation.started) / animation.duration);
+      const animationNow=performance.now();
+      const progress = Math.min(1, getCaptureAnimationElapsed(animationNow,animation.started,captureCinematic) / animation.duration);
       const eased = progress < .16 ? .16 * (progress/.16) * (progress/.16) * (3-2*(progress/.16)) : progress > .84 ? .84+.16*((progress-.84)/.16)*((progress-.84)/.16)*(3-2*((progress-.84)/.16)) : progress;
       const baseScale = pawn.userData.baseScale ?? .34, frame = getPawnPathFrame(animation.curve,eased);
       const gait = getAnimalGaitFrame(animation.species,elapsed,(animation.length??1)*eased,animation.kind!=="capture",1);
