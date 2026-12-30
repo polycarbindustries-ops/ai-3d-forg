@@ -49,6 +49,14 @@ export const CROWN_CAVE_LIGHTING = Object.freeze({
   runes: Object.freeze({ color: 0x6cc6a1, emissive: 0x1a9868, emissiveIntensity: 1.7 })
 });
 
+export const CROWN_CAVE_INTERACTION = Object.freeze({
+  centerX: CROWN_CAVE_LAYOUT.centerX,
+  centerZ: CROWN_CAVE_LAYOUT.centerZ,
+  radius: 1.35,
+  minimumY: 0,
+  maximumY: 1.65
+});
+
 export const CROWN_CAVE_SCENE_MANIFEST = Object.freeze([
   Object.freeze({ id: "cave-base", type: "procedural", assetKey: null, fallback: "rock-base", required: true }),
   Object.freeze({ id: "entrance-rim", type: "procedural", assetKey: null, fallback: "stone-rim", required: true }),
@@ -56,6 +64,21 @@ export const CROWN_CAVE_SCENE_MANIFEST = Object.freeze([
   Object.freeze({ id: "crown-landmark", type: "procedural", assetKey: null, fallback: "crown", required: true }),
   Object.freeze({ id: "cave-runes", type: "procedural", assetKey: null, fallback: "glowing-rune", required: true })
 ]);
+
+export function isWithinCrownCaveInteraction(point) {
+  if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) return false;
+  if (point.y < CROWN_CAVE_INTERACTION.minimumY || point.y > CROWN_CAVE_INTERACTION.maximumY) return false;
+  const dx = point.x - CROWN_CAVE_INTERACTION.centerX;
+  const dz = point.z - CROWN_CAVE_INTERACTION.centerZ;
+  return dx * dx + dz * dz <= CROWN_CAVE_INTERACTION.radius * CROWN_CAVE_INTERACTION.radius;
+}
+
+export async function loadCrownCaveAssetWithFallback(assetId, loadAsset, createFallback, onFallback = () => {}) {
+  const item = CROWN_CAVE_SCENE_MANIFEST.find(entry => entry.id === assetId);
+  if (!item || item.type !== "asset") throw new RangeError("Unknown Crown Cave asset manifest entry");
+  if (typeof createFallback !== "function") throw new TypeError("Crown Cave fallback factory is required");
+  return loadSceneAssetWithFallback(loadAsset, error => createFallback(item.fallback, error), onFallback);
+}
 
 export function getSceneQualityProfile(tier = "balanced") {
   return SCENE_QUALITY_PROFILES[tier] ?? SCENE_QUALITY_PROFILES.balanced;
