@@ -666,7 +666,7 @@
       "title": "Define lobby ready and start lifecycle",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), define lobby ready and start lifecycle. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-077",
@@ -674,7 +674,7 @@
       "title": "Add room membership transition tests",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), add room membership transition tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-078",
@@ -682,7 +682,7 @@
       "title": "Specify disconnect grace and bot takeover policy",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), specify disconnect grace and bot takeover policy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-079",
@@ -690,7 +690,7 @@
       "title": "Define server snapshot reconciliation",
       "targetArea": "multiplayer",
       "prompt": "For Jungle Ludo (Socket.IO multiplayer and resilience), define server snapshot reconciliation. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-080",
@@ -706,7 +706,7 @@
       "title": "Add board path traversal integration tests",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add board path traversal integration tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-082",
@@ -714,7 +714,7 @@
       "title": "Add pawn selection and movement scenario tests",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add pawn selection and movement scenario tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-083",
@@ -722,7 +722,7 @@
       "title": "Add power-tile interaction scenario tests",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add power-tile interaction scenario tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-084",
@@ -730,7 +730,7 @@
       "title": "Add capture and respawn scenario tests",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add capture and respawn scenario tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-085",
@@ -738,7 +738,7 @@
       "title": "Add multiplayer turn-order scenario tests",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add multiplayer turn-order scenario tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-086",
