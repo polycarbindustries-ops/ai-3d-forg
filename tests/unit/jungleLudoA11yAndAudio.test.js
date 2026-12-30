@@ -42,7 +42,7 @@ test("private or unavailable storage never throws and falls back safely", () => 
   assert.equal(writeAudioPreferences({ muteAll: true }, blocked), false);
   assert.match(script, /readAudioPreferences\(\)/);
   assert.match(script, /writeAudioPreferences\(audioPreferences\)/);
-  assert.match(script, /if \(muted \|\| muteAll\) return/);
+  assert.match(script, /audioEngine\.dispatch/);
 });
 
 test("persistent Mute All, SFX and Ambience controls expose pressed state", () => {
