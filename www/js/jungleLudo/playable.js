@@ -6,6 +6,7 @@ import { createJungleOnlineClient, sanitizeRoomCode } from "./jungleOnlineClient
 import { createJungleInviteLink, parseJungleInviteRoomCode } from "./junglePolish.js";
 import { formatLastAction, getRematchTransition, getConnectionStatus } from "./junglePerfUx.js";
 import { readAudioPreferences, writeAudioPreferences } from "./audioPreferences.js";
+import { createJungleAudioEngine } from "./audioEngine.js";
 
 const byId = id => document.getElementById(id);
 const sceneContainer = byId("jungleScene");
@@ -24,7 +25,6 @@ let pending = null;
 let audioPreferences = readAudioPreferences();
 let muted = audioPreferences.sfxMuted;
 let muteAll = audioPreferences.muteAll;
-let ambienceOn = false;
 let botTimer = null;
 const audioEngine = createJungleAudioEngine({ getPreferences: () => audioPreferences });
 let scene = null;
@@ -256,6 +256,9 @@ function rollForCurrentPlayer(isBot = false) {
   if (mode === "online") { if (!onlineState?.awaitingServer) { playSound("dice-rattle"); onlineClient?.rollDice().catch(showOnlineError); } return; }
   if (game.status !== "playing" || pending) return;
   playSound("dice-rattle");
+  playSound("turn-start");
+  const voiceByPlayer = { amber: "lion-voice", jade: "fox-voice", azure: "monkey-voice", crimson: "turtle-voice" };
+  playSound(voiceByPlayer[BOARD_CONFIG.players[game.turnIndex]?.id]);
   const rolled = rollSeededDice(game);
   const face = rolled.face;
   diceFace.textContent = String(face);

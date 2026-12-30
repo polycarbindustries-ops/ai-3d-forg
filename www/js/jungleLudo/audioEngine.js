@@ -119,6 +119,31 @@ export function createJungleAudioEngine({ contextFactory, getPreferences = () =>
     return true;
   }
 
+  function loopNoise(ctx, duration, volume, frequency, q = 0.35) {
+    if (!ctx?.createBuffer || !ctx?.createBufferSource || !ctx?.createBiquadFilter || !ctx?.createGain) return;
+    const sampleRate = ctx.sampleRate || 22050;
+    const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(sampleRate * duration)), sampleRate);
+    const data = buffer.getChannelData(0);
+    let seed = 0x2468ace1;
+    for (let i = 0; i < data.length; i += 1) {
+      seed = (seed * 1103515245 + 12345) >>> 0;
+      data[i] = ((seed / 4294967296) * 2 - 1) * 0.65;
+    }
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    source.buffer = buffer; source.loop = true; filter.type = "bandpass"; filter.frequency.value = frequency; filter.Q.value = q; gain.gain.value = volume;
+    source.connect(filter); filter.connect(gain); gain.connect(ctx.destination); source.start();
+    ambienceNodes.push(source, gain);
+  }
+
+  function addModulatedTone(ctx, frequency, volume, pulseRate, type = "sine") {
+    if (!ctx?.createOscillator || !ctx?.createGain) return;
+    const carrier = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), gain = ctx.createGain();
+    carrier.type = type; carrier.frequency.value = frequency; lfo.frequency.value = pulseRate;
+    depth.gain.value = volume * 0.48; gain.gain.value = volume * 0.52;
+    lfo.connect(depth); depth.connect(gain.gain); carrier.connect(gain); gain.connect(ctx.destination);
+    carrier.start(); lfo.start(); ambienceNodes.push(carrier, lfo, gain);
+  }
+
   function stopAmbience() {
     ambienceNodes.forEach(node => { try { node.stop?.(); } catch {} try { node.disconnect?.(); } catch {} });
     ambienceNodes = [];
@@ -140,8 +165,11 @@ export function createJungleAudioEngine({ contextFactory, getPreferences = () =>
       oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(); ambienceNodes.push(oscillator, gain);
     };
     addDrone(58, .0028, "sine"); addDrone(87, .0018, "triangle");
-    noise(ctx, 5.5, .0014, 0, 340, .25);
-    [0, 1, 2].forEach((index) => tone(ctx, 1450 + index * 180, .16, "sine", .003, 1.2 + index * 1.7, 1100 + index * 120));
+    loopNoise(ctx, 3.2, .0015, 340, .25); // soft breeze
+    loopNoise(ctx, 4.4, .0010, 760, .18); // distant waterfall wash
+    loopNoise(ctx, 2.1, .00045, 2200, 1.4); // sparse torch / insect texture
+    addModulatedTone(ctx, 1760, .0014, 2.1, "sine"); // distant bird-like calls
+    addModulatedTone(ctx, 4850, .0005, 4.8, "triangle"); // night cricket pulse
     return true;
   }
 
