@@ -4,7 +4,8 @@ import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
 import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, loadCrownCaveAssetWithFallback, CROWN_CAVE_LAYOUT, CROWN_CAVE_LIGHTING } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
 import { createCleanupRegistry } from "./junglePerfUx.js";
-import { getPawnIdleFrame, getPawnHopFrame, getPawnMotionPhase } from "./pawnMotion.js";
+import { getPawnIdleFrame, getPawnMotionPhase } from "./pawnMotion.js";
+import { createContinuousPawnPath, getPawnPathFrame, getAnimalGaitFrame, createPawnClipAdapter } from "./animalLocomotion.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
 const GLB_ASSET_URLS = Object.freeze({
@@ -164,6 +165,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   const pawnRoot = new THREE.Group(); scene.add(pawnRoot);
   const pawnObjects = new Map();
   const pawnTemplates = new Map();
+  const pawnClipSets = new Map();
   const pawnKinds = [...new Set(BOARD_CONFIG.players.map(player => player.species)), "fox", "rat", "jungle_tree", "wooden_dice", "pedestal"];
   const fallbackKinds = new Set();
   const assetPromises = pawnKinds.map(async kind => {
@@ -182,6 +184,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
         reportFallback
       );
     pawnTemplates.set(kind, asset?.scene ?? asset);
+    pawnClipSets.set(kind, Array.isArray(asset?.animations) ? asset.animations : []);
   });
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
   let selected = null; let disposed = false; let contextLost = false; let frame = 0; let resizeObserver = null;
@@ -238,6 +241,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     object.traverse(child => { if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; } });
     object.userData.tokenId = token.id; object.userData.playerId = playerId;
     object.userData.baseScale = 0.34; object.userData.motionPhase = getPawnMotionPhase(token.id);
+    object.userData.species = kind;
+    object.userData.clipAdapter = createPawnClipAdapter(object, pawnClipSets.get(kind) ?? []);
     const headMotionNodes = [];
     object.traverse(child => {
       if (child !== object && /(head|ear)/i.test(child.name || "")) {
@@ -287,15 +292,15 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     });
   }
 
-  function animatePawn(tokenId, target) {
+  function animatePawn(tokenId, target, pathPoints = []) {
     const pawn = pawnObjects.get(tokenId);
     if (!pawn || !target) return;
-    const start = pawn.position.clone();
-    const end = new THREE.Vector3(target.x, target.y ?? 0.34, target.z);
-    pawn.rotation.y = getPawnHeadingAngle(start, end);
-    const middle = start.clone().lerp(end, 0.5); middle.y += 0.52;
-    const curve = new THREE.CatmullRomCurve3([start, middle, end]);
-    animations.set(tokenId, { curve, started: performance.now(), duration: 520, kind: "move" });
+    const start = pawn.position.clone(), end = new THREE.Vector3(target.x, target.y ?? 0.34, target.z);
+    const points = [start, ...(Array.isArray(pathPoints) ? pathPoints : []).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.z)).map(p => new THREE.Vector3(p.x,p.y??0.34,p.z)), end];
+    const path = createContinuousPawnPath(points), species = pawn.userData.species ?? "lion";
+    const duration = Math.max(620,Math.min(2600,path.length*(species==="turtle"?1550:species==="monkey"?760:980)));
+    pawn.userData.clipAdapter?.setState(path.length>2.5?"run":"walk",{blend:.18,speed:Math.max(.65,Math.min(2.2,path.length/1.8))});
+    animations.set(tokenId,{curve:path.curve,length:path.length,started:performance.now(),duration,kind:"move",species,startY:start.y,endY:end.y});
   }
 
   function animateCapture(tokenId) {
@@ -308,7 +313,8 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const end = new THREE.Vector3(base.x, base.y, base.z);
     const middle = start.clone().lerp(end, 0.5); middle.y += 0.78;
     const curve = new THREE.CatmullRomCurve3([start, middle, end]);
-    animations.set(tokenId, { curve, started: performance.now(), duration: 680, kind: "capture" });
+    pawn.userData.clipAdapter?.setState("captured", { blend: 0.12, speed: 1 });
+    animations.set(tokenId, { curve, started: performance.now(), duration: 680, kind: "capture", species: pawn.userData.species ?? "lion" });
     const makeCaptureBurst = (count, color, size, radius, lift) => {
       const points = Array.from({ length: count }, (_, index) => {
         const angle = (index / count) * Math.PI * 2, ring = radius * (0.55 + (index % 4) * 0.12);
@@ -411,21 +417,27 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     animations.forEach((animation, tokenId) => {
       const pawn = pawnObjects.get(tokenId); if (!pawn) { animations.delete(tokenId); return; }
       const progress = Math.min(1, (performance.now() - animation.started) / animation.duration);
-      const eased = progress * progress * (3 - 2 * progress), baseScale = pawn.userData.baseScale ?? 0.34;
-      const motion = getPawnHopFrame(progress, baseScale, animation.kind);
-      pawn.position.copy(animation.curve.getPoint(eased)); pawn.position.y += motion.yOffset;
-      pawn.scale.set(motion.scaleX, motion.scaleY, motion.scaleZ); pawn.rotation.z = motion.rotationZ;
-      if (progress >= 1) { pawn.scale.setScalar(baseScale); pawn.rotation.z = 0; animations.delete(tokenId); }
+      const eased = progress < .16 ? .16 * (progress/.16) * (progress/.16) * (3-2*(progress/.16)) : progress > .84 ? .84+.16*((progress-.84)/.16)*((progress-.84)/.16)*(3-2*((progress-.84)/.16)) : progress;
+      const baseScale = pawn.userData.baseScale ?? .34, frame = getPawnPathFrame(animation.curve,eased);
+      const gait = getAnimalGaitFrame(animation.species,elapsed,animation.length*eased,true,1);
+      pawn.position.copy(frame.position); pawn.position.y=(animation.startY??.34)+((animation.endY??.34)-(animation.startY??.34))*eased+gait.bob;
+      const yawDelta = THREE.MathUtils.euclideanModulo(frame.heading-pawn.rotation.y+Math.PI,Math.PI*2)-Math.PI;
+      pawn.rotation.y += yawDelta; pawn.rotation.z=frame.bank+gait.roll; pawn.rotation.x=gait.pitch;
+      pawn.scale.set(baseScale*(1+gait.breathing),baseScale*(1-Math.abs(gait.pitch)*.16),baseScale*(1+gait.breathing));
+      if(progress>=1){pawn.scale.setScalar(baseScale);pawn.rotation.x=0;pawn.rotation.z=0;pawn.userData.clipAdapter?.setState("idle",{blend:.22});animations.delete(tokenId);}
     });
     pawnRoot.children.forEach(pawn => {
       const tokenId = pawn.userData.tokenId;
       if (animations.has(tokenId)) return;
       const phase = pawn.userData.motionPhase ?? 0, baseY = pawn.userData.baseY ?? pawn.position.y;
       const idle = getPawnIdleFrame(elapsed, phase, baseY, selected === tokenId ? 0.42 : 0.34);
-      pawn.position.y = idle.y; pawn.rotation.z = idle.rotationZ;
+      const gait = getAnimalGaitFrame(pawn.userData.species ?? "lion", elapsed, 0, false);
+      pawn.userData.clipAdapter?.update(delta);
+      pawn.position.y = idle.y + gait.breathing; pawn.rotation.z = idle.rotationZ + gait.roll;
+      pawn.rotation.x = gait.pitch;
       for (const node of pawn.userData.headMotionNodes ?? []) {
         node.position.y = node.userData.pawnMotionBaseY + idle.headBob;
-        node.rotation.x = node.userData.pawnMotionBaseRotationX + idle.headTilt;
+        node.rotation.x = node.userData.pawnMotionBaseRotationX + idle.headTilt + gait.head;
       }
       if (legalPawnIds.has(tokenId)) {
         const pulse = getActiveTurnPulse(elapsed * 0.62 + phase);

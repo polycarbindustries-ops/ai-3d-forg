@@ -151,6 +151,12 @@ function updateOnlineLobby(state) {
   byId("joinOnlineRoom").disabled = state.phase === "connecting" || state.awaitingServer || hasRoom;
   if (modePill) modePill.textContent = state.phase === "in_match" ? "ONLINE MATCH" : "ONLINE LOBBY";
 }
+function getMovePathPoints(playerId, fromProgress, toProgress) {
+  const player=BOARD_CONFIG.players.find(item=>item.id===playerId); if(!player||!Number.isInteger(toProgress)||toProgress<0)return [];
+  const points=[],start=Math.max(0,Number.isInteger(fromProgress)?fromProgress:0);
+  for(let progress=start+1;progress<toProgress;progress++){const point=progress<=51?BOARD_CONFIG.getTileCoordinate(BOARD_CONFIG.getGlobalTileIndex(playerId,progress)):BOARD_CONFIG.homeStretches[player.home][Math.min(5,progress-52)];if(point)points.push({x:(point.x-6.5)*.56,y:.34,z:(point.y-6.5)*.56});}
+  return points;
+}
 function animateOnlineSnapshot(previousGame, nextGame, face) {
   if (!previousGame || !nextGame || !sceneReady) return "";
   let changed = 0, captured = false, boosted = false;
@@ -163,7 +169,7 @@ function animateOnlineSnapshot(previousGame, nextGame, face) {
       if (oldToken.progress >= 0 && token.progress === -1) { captured = true; scene?.animateCapture(token.id); continue; }
       const cfg = BOARD_CONFIG.players.find(item => item.id === player.id);
       const point = token.progress <= 51 ? BOARD_CONFIG.getTileCoordinate(BOARD_CONFIG.getGlobalTileIndex(player.id, token.progress)) : BOARD_CONFIG.homeStretches[cfg.home][Math.min(5, token.progress - 52)];
-      if (point) scene?.animatePawn(token.id, { x: (point.x - 6.5) * 0.56, y: 0.34, z: (point.y - 6.5) * 0.56 });
+      if (point) scene?.animatePawn(token.id, { x: (point.x - 6.5) * 0.56, y: 0.34, z: (point.y - 6.5) * 0.56 }, getMovePathPoints(player.id, oldToken.progress, token.progress));
       if (oldToken.progress >= 0 && face && token.progress - oldToken.progress > face) boosted = true;
     }
   }
@@ -211,6 +217,7 @@ function moveCurrentPawn(tokenId) {
   if (!pending) return;
   if (mode === "online") { onlineClient?.moveToken(tokenId).catch(showOnlineError); return; }
   const { face, rolledState, originalState } = pending;
+  const previousToken = originalState.players.flatMap(item => item.tokens).find(item => item.id === tokenId);
   const result = moveToken(originalState, tokenId, face);
   result.state.rngState = rolledState.rngState;
   game = result.state;
@@ -228,7 +235,7 @@ function moveCurrentPawn(tokenId) {
     const end = token.progress <= 51
       ? BOARD_CONFIG.getTileCoordinate(BOARD_CONFIG.getGlobalTileIndex(player.id, token.progress))
       : BOARD_CONFIG.homeStretches[player.home][Math.min(5, token.progress - 52)];
-    if (end) scene?.animatePawn(tokenId, { x: (end.x - 6.5) * 0.56, y: 0.34, z: (end.y - 6.5) * 0.56 });
+    if (end) scene?.animatePawn(tokenId, { x: (end.x - 6.5) * 0.56, y: 0.34, z: (end.y - 6.5) * 0.56 }, getMovePathPoints(player.id, previousToken?.progress ?? -1, token.progress));
   }
   result.events.filter(item => item.type === "capture").forEach(item => scene?.animateCapture(item.capturedTokenId));
   if (result.events.some(item => item.type === "power-boost")) { scene?.pulseCamera("power"); playSound("power-boost"); }
