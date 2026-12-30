@@ -13,6 +13,11 @@ const EVENT_MAP = Object.freeze({
   "power-boost": { channel: "sfx", synthesis: ["ascending amber chime", "short air whoosh"] },
   "power-swap": { channel: "sfx", synthesis: ["ascending and descending cyan swirl", "filtered portal whoosh"] },
   "capture-sparkle": { channel: "sfx", synthesis: ["friendly high sparkle", "soft leaf poof"] },
+  "capture-impact": { channel: "sfx", synthesis: ["cinematic low impact boom", "short muted thump"] },
+  "capture-lion": { channel: "sfx", synthesis: ["warm low lion roar cue"] },
+  "capture-turtle": { channel: "sfx", synthesis: ["hollow shell thud", "gentle water leaf splash"] },
+  "capture-monkey": { channel: "sfx", synthesis: ["playful monkey chatter chirps", "leaf flutter"] },
+  "capture-fox": { channel: "sfx", synthesis: ["short bright fox yip", "amber air swish"] },
   "turn-start": { channel: "sfx", synthesis: ["soft marimba and low hand-drum tone"] },
   "room-join": { channel: "sfx", synthesis: ["welcoming two-note ping"] },
   "room-leave": { channel: "sfx", synthesis: ["gentle descending two-note ping"] },
@@ -34,6 +39,11 @@ const PATTERNS = Object.freeze({
   "power-boost": [[523, .32, "sine", .028, 0], [659, .32, "sine", .026, .08], [784, .4, "sine", .024, .16], [1046, .42, "triangle", .018, .25]],
   "power-swap": [[330, .34, "sine", .022, 0], [494, .32, "sine", .022, .09], [740, .32, "sine", .02, .18], [494, .28, "triangle", .018, .27]],
   "capture-sparkle": [[880, .22, "sine", .026, 0], [1175, .25, "sine", .02, .08], [1480, .28, "sine", .014, .16], [220, .12, "triangle", .018, .02]],
+  "capture-impact": [[74,.2,"triangle",.05,0],[118,.16,"sine",.025,.04]],
+  "capture-lion": [[66,.42,"sawtooth",.035,0],[92,.28,"triangle",.025,.1]],
+  "capture-turtle": [[160,.18,"sine",.03,0],[240,.12,"triangle",.018,.08]],
+  "capture-monkey": [[740,.1,"sine",.022,0],[980,.11,"sine",.02,.08],[810,.12,"triangle",.018,.16]],
+  "capture-fox": [[590,.11,"triangle",.026,0],[870,.13,"sine",.022,.08]],
   "turn-start": [[392, .22, "triangle", .026, 0], [523, .24, "sine", .022, .1], [82, .16, "triangle", .025, .02]],
   "room-join": [[587, .16, "sine", .025, 0], [784, .2, "sine", .022, .12]],
   "room-leave": [[784, .14, "sine", .018, 0], [523, .2, "sine", .022, .1]],
@@ -114,7 +124,7 @@ export function createJungleAudioEngine({ contextFactory, getPreferences = () =>
     for (const [frequency, duration, type, volume, offset] of PATTERNS[name] ?? []) {
       tone(ctx, frequency, duration, type, volume, offset);
     }
-    if (name === "dice-rattle" || name === "pawn-hop-leaf" || name === "capture-sparkle" || name === "power-boost" || name === "power-swap") {
+    if (name === "dice-rattle" || name === "pawn-hop-leaf" || name === "capture-sparkle" || name === "capture-turtle" || name === "power-boost" || name === "power-swap") {
       noise(ctx, name === "dice-rattle" ? .19 : .22, name === "dice-rattle" ? .009 : .006, .015, name === "power-swap" ? 420 : 1200);
     }
     if (name === "lion-voice" || name === "turtle-voice") noise(ctx, .22, .008, .02, 260, .8);

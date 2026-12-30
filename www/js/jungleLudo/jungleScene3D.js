@@ -6,6 +6,7 @@ import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } f
 import { createCleanupRegistry } from "./junglePerfUx.js";
 import { getPawnIdleFrame, getPawnMotionPhase } from "./pawnMotion.js";
 import { createContinuousPawnPath, getPawnPathFrame, getAnimalGaitFrame, createPawnClipAdapter } from "./animalLocomotion.js";
+import { getCaptureTimeline, getCaptureCameraFrame } from "./captureCinematics.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
 const GLB_ASSET_URLS = Object.freeze({
@@ -194,6 +195,10 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   let defaultFov = camera.fov;
   let cameraPulseUntil = 0;
   let cameraPulseStrength = 0;
+  let captureCinematic = null;
+  let captureFastPlay = quality === "low";
+  const cameraHome = new THREE.Vector3(9.5,12.5,10.5), cameraHomeTarget = new THREE.Vector3(0,0,0);
+  const cameraFocusTarget = new THREE.Vector3(0,0,0);
   const animations = new Map();
   let legalPawnIds = new Set();
   let victoryActive = false;
@@ -303,34 +308,21 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     animations.set(tokenId,{curve:path.curve,length:path.length,started:performance.now(),duration,kind:"move",species,startY:start.y,endY:end.y});
   }
 
-  function animateCapture(tokenId) {
-    const pawn = pawnObjects.get(tokenId);
-    if (!pawn) return;
-    const start = pawn.position.clone();
-    const playerId = pawn.userData.playerId;
-    const tokenIndex = Number(tokenId.split("-").at(-1)) - 1;
-    const base = getPawnHomeWorldPosition(playerId, tokenIndex);
-    const end = new THREE.Vector3(base.x, base.y, base.z);
-    const middle = start.clone().lerp(end, 0.5); middle.y += 0.78;
-    const curve = new THREE.CatmullRomCurve3([start, middle, end]);
-    pawn.userData.clipAdapter?.setState("captured", { blend: 0.12, speed: 1 });
-    animations.set(tokenId, { curve, started: performance.now(), duration: 680, kind: "capture", species: pawn.userData.species ?? "lion" });
-    const makeCaptureBurst = (count, color, size, radius, lift) => {
-      const points = Array.from({ length: count }, (_, index) => {
-        const angle = (index / count) * Math.PI * 2, ring = radius * (0.55 + (index % 4) * 0.12);
-        return new THREE.Vector3(start.x + Math.cos(angle) * ring, 0.18 + lift * ((index % 5) / 5), start.z + Math.sin(angle) * ring);
-      });
-      return new THREE.Points(new THREE.BufferGeometry().setFromPoints(points), new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.88, depthWrite: false }));
-    };
-    const leafDust = makeCaptureBurst(18, 0xc7b18a, 0.085, 0.28, 0.2);
-    const friendlySparkles = makeCaptureBurst(14, 0x8de8b0, 0.07, 0.42, 0.48);
-    scene.add(leafDust, friendlySparkles); transientDust.add(leafDust); transientDust.add(friendlySparkles);
-    const timer = window.setTimeout(() => {
-      for (const effect of [leafDust, friendlySparkles]) { scene.remove(effect); effect.geometry.dispose(); effect.material.dispose(); transientDust.delete(effect); }
-      transientTimers.delete(timer);
-    }, 760);
-    transientTimers.add(timer);
+  function animateCapture(tokenId, attackerSpecies = "lion", attackerTokenId = null) {
+    const pawn=pawnObjects.get(tokenId); if(!pawn)return;
+    const start=pawn.position.clone(),playerId=pawn.userData.playerId,index=Number(tokenId.split("-").at(-1))-1,base=getPawnHomeWorldPosition(playerId,index),end=new THREE.Vector3(base.x,base.y,base.z),mid=start.clone().lerp(end,.5);mid.y+=.62;
+    const curve=createContinuousPawnPath([start,mid,end]).curve;
+    pawn.userData.clipAdapter?.setState("captured",{blend:.1,speed:1.1});
+    animations.set(tokenId,{curve,started:performance.now(),duration:captureFastPlay?360:880,kind:"capture",species:pawn.userData.species??"lion",startY:start.y,endY:end.y});
+    const attacker=attackerTokenId?pawnObjects.get(attackerTokenId):null;
+    if(attacker){const a=attacker.position.clone(),b=start.clone();const attackCurve=createContinuousPawnPath([a,a.clone().lerp(b,.32),b]).curve;attacker.userData.clipAdapter?.setState("jump",{blend:.08,speed:1.2});animations.set(attackerTokenId,{curve:attackCurve,started:performance.now(),duration:captureFastPlay?300:680,kind:"capture-attacker",species:attackerSpecies,startY:a.y,endY:b.y});}
+    captureCinematic={started:performance.now(),duration:captureFastPlay?380:1180,focus:start.clone(),hitStopMs:captureFastPlay?0:200};
+    const count=qualityProfile.fireflyCount<20?12:26,points=Array.from({length:count},(_,i)=>{const angle=i/count*Math.PI*2,r=.24+(i%4)*.06;return new THREE.Vector3(start.x+Math.cos(angle)*r,.18+(i%5)*.09,start.z+Math.sin(angle)*r);});
+    const color=attackerSpecies==="fox"?0xe5a52f:attackerSpecies==="turtle"?0x75c7b2:attackerSpecies==="monkey"?0x8bbd68:0xc7b18a;
+    const burst=new THREE.Points(new THREE.BufferGeometry().setFromPoints(points),new THREE.PointsMaterial({color,size:.075,transparent:true,opacity:.9,depthWrite:false}));scene.add(burst);transientDust.add(burst);
+    const timer=window.setTimeout(()=>{scene.remove(burst);burst.geometry.dispose();burst.material.dispose();transientDust.delete(burst);transientTimers.delete(timer);},captureFastPlay?420:1250);transientTimers.add(timer);
   }
+  function setCaptureFastPlay(enabled){captureFastPlay=Boolean(enabled)||quality==="low";return captureFastPlay;}
 
   function startVictoryBurst() {
     if (victoryActive) return;
@@ -402,6 +394,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     const delta = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
     const pulseRemaining = Math.max(0, cameraPulseUntil - performance.now());
+    if(captureCinematic){const t=Math.min(1,(performance.now()-captureCinematic.started)/captureCinematic.duration),f=getCaptureCameraFrame(t,{focus:captureCinematic.focus,origin:cameraHome,hitStopMs:captureCinematic.hitStopMs});camera.position.set(f.position.x+f.shake,f.position.y,f.position.z);cameraFocusTarget.set(f.lookAt.x,f.lookAt.y,f.lookAt.z);camera.lookAt(cameraFocusTarget);scene.fog.density=.018*(1-.22*f.zoom);if(t>=1){captureCinematic=null;camera.position.copy(cameraHome);cameraFocusTarget.copy(cameraHomeTarget);camera.lookAt(cameraHomeTarget);scene.fog.density=.018;}}
     const pulse = pulseRemaining > 0 ? Math.sin((1 - pulseRemaining / 520) * Math.PI) * cameraPulseStrength : 0;
     camera.fov = defaultFov - pulse * 3.2;
     camera.updateProjectionMatrix();
@@ -419,11 +412,12 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       const progress = Math.min(1, (performance.now() - animation.started) / animation.duration);
       const eased = progress < .16 ? .16 * (progress/.16) * (progress/.16) * (3-2*(progress/.16)) : progress > .84 ? .84+.16*((progress-.84)/.16)*((progress-.84)/.16)*(3-2*((progress-.84)/.16)) : progress;
       const baseScale = pawn.userData.baseScale ?? .34, frame = getPawnPathFrame(animation.curve,eased);
-      const gait = getAnimalGaitFrame(animation.species,elapsed,animation.length*eased,true,1);
+      const gait = getAnimalGaitFrame(animation.species,elapsed,(animation.length??1)*eased,animation.kind!=="capture",1);
+      const captureFrame = animation.kind.startsWith("capture") ? getCaptureTimeline(animation.species,progress) : null;
       pawn.userData.clipAdapter?.update(delta);
-      pawn.position.copy(frame.position); pawn.position.y=(animation.startY??.34)+((animation.endY??.34)-(animation.startY??.34))*eased+gait.bob;
+      pawn.position.copy(frame.position); pawn.position.y=(animation.startY??.34)+((animation.endY??.34)-(animation.startY??.34))*eased+gait.bob+(captureFrame?.arc??0);
       const yawDelta = THREE.MathUtils.euclideanModulo(frame.heading-pawn.rotation.y+Math.PI,Math.PI*2)-Math.PI;
-      pawn.rotation.y += yawDelta; pawn.rotation.z=frame.bank+gait.roll; pawn.rotation.x=gait.pitch;
+      pawn.rotation.y += yawDelta; pawn.rotation.z=frame.bank+gait.roll+(captureFrame?.shake??0); pawn.rotation.x=gait.pitch;
       pawn.scale.set(baseScale*(1+gait.breathing),baseScale*(1-Math.abs(gait.pitch)*.16),baseScale*(1+gait.breathing));
       if(progress>=1){pawn.scale.setScalar(baseScale);pawn.rotation.x=0;pawn.rotation.z=0;pawn.userData.clipAdapter?.setState("idle",{blend:.22});animations.delete(tokenId);}
     });
@@ -497,13 +491,14 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     ready,
     updateGame,
     pulseCamera(kind = "dice") { cameraPulseStrength = kind === "capture" ? 1.25 : kind === "power" ? 1.5 : kind === "six" ? 1.8 : 0.55; cameraPulseUntil = performance.now() + 520; },
-    resetView() { resize(); cameraPulseUntil = 0; },
+    resetView() { resize(); cameraPulseUntil = 0; captureCinematic=null; scene.fog.density=.018; },
+    setCaptureFastPlay,
     animatePawn,
     animateCapture,
     getFallbackAssets: () => [...fallbackKinds],
     selectPawn(tokenId) { selected = tokenId; },
     resetTransient() {
-      animations.clear(); legalPawnIds.clear(); victoryActive = false; victoryStartedAt = 0;
+      animations.clear(); legalPawnIds.clear(); victoryActive = false; victoryStartedAt = 0; captureCinematic=null; camera.position.copy(cameraHome); camera.lookAt(cameraHomeTarget); scene.fog.density=.018;
       for (const timer of transientTimers) clearTimeout(timer);
       transientTimers.clear();
       for (const dust of transientDust) {

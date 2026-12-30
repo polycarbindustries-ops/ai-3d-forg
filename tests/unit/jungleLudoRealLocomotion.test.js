@@ -1,1 +1,6 @@
 import "./jungleLudoProceduralMotion.test.js";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CAPTURE_HIT_STOP_MS, CAPTURE_STYLE_PROFILES, getCaptureTimeline, getCaptureCameraFrame, getCaptureBanner, isCaptureHitStop } from "../../www/js/jungleLudo/captureCinematics.js";
+test("each attacker has a unique family-friendly capture timeline",()=>{const names=["lion","turtle","monkey","fox"],styles=names.map(n=>getCaptureTimeline(n,.48).style);assert.equal(new Set(styles).size,4);assert.equal(getCaptureTimeline("lion",.1).phase,"anticipate");assert.ok(getCaptureTimeline("monkey",.5).arc>getCaptureTimeline("fox",.5).arc);assert.equal(CAPTURE_STYLE_PROFILES.turtle.trail,"water-leaf");assert.equal(getCaptureBanner("lion","Turtle"),"lion pounced on Turtle!");});
+test("capture camera focuses then restores and has a bounded hit-stop apex",()=>{const origin={x:9.5,y:12.5,z:10.5},focus={x:1,y:.3,z:-2},start=getCaptureCameraFrame(0,{focus,origin}),peak=getCaptureCameraFrame(.48,{focus,origin}),end=getCaptureCameraFrame(1,{focus,origin});assert.equal(start.zoom,0);assert.ok(peak.zoom>0);assert.ok(peak.hitStop);assert.equal(peak.hitStopMs,CAPTURE_HIT_STOP_MS);assert.equal(end.zoom,0);assert.ok(end.restore>.99);assert.ok(isCaptureHitStop(.48));assert.ok(!isCaptureHitStop(.8));});
