@@ -15,10 +15,14 @@ export function formatAssetSize(bytes) {
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-export function createGalleryManifest(assets = JUNGLE_LUDO_ASSETS) {
+export function resolveGalleryAssetUrl(file, baseUrl = globalThis.document?.baseURI || "http://localhost/") {
+  return new URL(`assets/jungle-ludo/${encodeURIComponent(file)}`, baseUrl).href;
+}
+
+export function createGalleryManifest(assets = JUNGLE_LUDO_ASSETS, baseUrl = globalThis.document?.baseURI || "http://localhost/") {
   return assets.map(asset => ({
     ...asset,
-    url: `./assets/jungle-ludo/${encodeURIComponent(asset.file)}`,
+    url: resolveGalleryAssetUrl(asset.file, baseUrl),
     sizeLabel: formatAssetSize(asset.sizeBytes)
   }));
 }
@@ -26,7 +30,7 @@ export function createGalleryManifest(assets = JUNGLE_LUDO_ASSETS) {
 export async function checkGalleryAssetAvailability({ assets = JUNGLE_LUDO_ASSETS, fetchImpl = globalThis.fetch } = {}) {
   if (typeof fetchImpl !== "function") throw new Error("Asset fetch is unavailable.");
   const results = await Promise.all(assets.map(async asset => {
-    const url = `./assets/jungle-ludo/${encodeURIComponent(asset.file)}`;
+    const url = resolveGalleryAssetUrl(asset.file);
     try {
       const response = await fetchImpl(url, { method: "HEAD", cache: "no-store" });
       return { id: asset.id, file: asset.file, ok: response.ok, status: response.status };
