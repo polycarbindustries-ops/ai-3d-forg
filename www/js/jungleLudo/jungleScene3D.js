@@ -245,7 +245,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
     object.userData.clipAdapter = createPawnClipAdapter(object, pawnClipSets.get(kind) ?? []);
     const headMotionNodes = [];
     object.traverse(child => {
-      if (child !== object && /(head|ear)/i.test(child.name || "")) {
+      if (child !== object && /(head|ear|tail)/i.test(child.name || "")) {
         child.userData.pawnMotionBaseY = child.position.y;
         child.userData.pawnMotionBaseRotationX = child.rotation.x;
         headMotionNodes.push(child);
@@ -420,6 +420,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       const eased = progress < .16 ? .16 * (progress/.16) * (progress/.16) * (3-2*(progress/.16)) : progress > .84 ? .84+.16*((progress-.84)/.16)*((progress-.84)/.16)*(3-2*((progress-.84)/.16)) : progress;
       const baseScale = pawn.userData.baseScale ?? .34, frame = getPawnPathFrame(animation.curve,eased);
       const gait = getAnimalGaitFrame(animation.species,elapsed,animation.length*eased,true,1);
+      pawn.userData.clipAdapter?.update(delta);
       pawn.position.copy(frame.position); pawn.position.y=(animation.startY??.34)+((animation.endY??.34)-(animation.startY??.34))*eased+gait.bob;
       const yawDelta = THREE.MathUtils.euclideanModulo(frame.heading-pawn.rotation.y+Math.PI,Math.PI*2)-Math.PI;
       pawn.rotation.y += yawDelta; pawn.rotation.z=frame.bank+gait.roll; pawn.rotation.x=gait.pitch;
@@ -437,7 +438,7 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
       pawn.rotation.x = gait.pitch;
       for (const node of pawn.userData.headMotionNodes ?? []) {
         node.position.y = node.userData.pawnMotionBaseY + idle.headBob;
-        node.rotation.x = node.userData.pawnMotionBaseRotationX + idle.headTilt + gait.head;
+        node.rotation.x = node.userData.pawnMotionBaseRotationX + idle.headTilt + (/(tail)/i.test(node.name || "") ? gait.tail : gait.head);
       }
       if (legalPawnIds.has(tokenId)) {
         const pulse = getActiveTurnPulse(elapsed * 0.62 + phase);
