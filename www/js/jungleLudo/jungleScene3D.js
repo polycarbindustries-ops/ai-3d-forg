@@ -9,16 +9,17 @@ import { createContinuousPawnPath, getPawnPathFrame, getAnimalGaitFrame, createP
 import { getCaptureTimeline, getCaptureCameraFrame, getCaptureAnimationElapsed } from "./captureCinematics.js";
 
 const PALETTE = { amber: 0xe5a52f, jade: 0x2fbd78, azure: 0x398be8, crimson: 0xe65a4e };
+const JUNGLE_ASSET_BASE_URL = new URL("assets/jungle-ludo/", new URL(import.meta.env.BASE_URL, window.location.origin)).href;
 const GLB_ASSET_URLS = Object.freeze({
-  lion: new URL("../../../assets/jungle-ludo/lion.glb", import.meta.url).href,
-  snake: new URL("../../../assets/jungle-ludo/snake.glb", import.meta.url).href,
-  monkey: new URL("../../../assets/jungle-ludo/monkey.glb", import.meta.url).href,
-  turtle: new URL("../../../assets/jungle-ludo/turtle.glb", import.meta.url).href,
-  fox: new URL("../../../assets/jungle-ludo/fox.glb", import.meta.url).href,
-  rat: new URL("../../../assets/jungle-ludo/rat.glb", import.meta.url).href,
-  jungle_tree: new URL("../../../assets/jungle-ludo/jungle_tree.glb", import.meta.url).href,
-  wooden_dice: new URL("../../../assets/jungle-ludo/wooden_dice.glb", import.meta.url).href,
-  pedestal: new URL("../../../assets/jungle-ludo/pedestal.glb", import.meta.url).href
+  lion: `${JUNGLE_ASSET_BASE_URL}lion.glb`,
+  snake: `${JUNGLE_ASSET_BASE_URL}snake.glb`,
+  monkey: `${JUNGLE_ASSET_BASE_URL}monkey.glb`,
+  turtle: `${JUNGLE_ASSET_BASE_URL}turtle.glb`,
+  fox: `${JUNGLE_ASSET_BASE_URL}fox.glb`,
+  rat: `${JUNGLE_ASSET_BASE_URL}rat.glb`,
+  jungle_tree: `${JUNGLE_ASSET_BASE_URL}jungle_tree.glb`,
+  wooden_dice: `${JUNGLE_ASSET_BASE_URL}wooden_dice.glb`,
+  pedestal: `${JUNGLE_ASSET_BASE_URL}pedestal.glb`
 });
 const loader = new GLTFLoader();
 
