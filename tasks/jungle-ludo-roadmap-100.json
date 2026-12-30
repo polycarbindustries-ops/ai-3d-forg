@@ -261,7 +261,7 @@
       "title": "Define crown interaction trigger boundaries",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), define crown interaction trigger boundaries. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-027",
@@ -269,7 +269,7 @@
       "title": "Add central landmark visibility tests",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), add central landmark visibility tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-028",
@@ -277,7 +277,7 @@
       "title": "Specify cave ambience audio cues",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), specify cave ambience audio cues. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-029",
@@ -285,7 +285,7 @@
       "title": "Document cave asset LOD and texture limits",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), document cave asset lod and texture limits. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-030",
@@ -293,7 +293,7 @@
       "title": "Add fallback behavior when cave assets are missing",
       "targetArea": "crown-cave",
       "prompt": "For Jungle Ludo (Crown Cave and central landmark), add fallback behavior when cave assets are missing. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-031",
