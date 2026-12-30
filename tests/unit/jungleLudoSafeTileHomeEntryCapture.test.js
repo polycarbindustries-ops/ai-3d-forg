@@ -16,7 +16,7 @@ test("safe landing does not capture an opponent sharing the global tile", () => 
   game.players[0].tokens[0].progress = 7;
   game.players[1].tokens[0].progress = 47;
   const result = moveToken(game, "amber-1", 1);
-  assert.equal(result.state.players[1].tokens[0].progress, 45);
+  assert.equal(result.state.players[1].tokens[0].progress, 47);
   assert.equal(result.events.some(event => event.type === "capture"), false);
 });
 
