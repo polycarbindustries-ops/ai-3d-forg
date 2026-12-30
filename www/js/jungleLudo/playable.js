@@ -173,7 +173,7 @@ function animateOnlineSnapshot(previousGame, nextGame, face) {
       if (oldToken.progress >= 0 && face && token.progress - oldToken.progress > face) boosted = true;
     }
   }
-  if (captured) { scene?.pulseCamera("capture"); playSound("capture-sparkle"); return "A soft leaf-burst! An opponent pawn was sent home."; }
+  if (captured) { scene?.pulseCamera("capture"); playSound("capture-sparkle"); return "A jungle capture! An opponent pawn returned safely home."; }
   if (changed > 1) { scene?.pulseCamera("power"); playSound("power-swap"); return "Swap Power Tile activated!"; }
   if (boosted) { scene?.pulseCamera("power"); playSound("power-boost"); return "Power Tile: +3 steps!"; }
   if (changed) playSound("pawn-hop-leaf");
@@ -237,7 +237,7 @@ function moveCurrentPawn(tokenId) {
       : BOARD_CONFIG.homeStretches[player.home][Math.min(5, token.progress - 52)];
     if (end) scene?.animatePawn(tokenId, { x: (end.x - 6.5) * 0.56, y: 0.34, z: (end.y - 6.5) * 0.56 }, getMovePathPoints(player.id, previousToken?.progress ?? -1, token.progress));
   }
-  result.events.filter(item => item.type === "capture").forEach(item => scene?.animateCapture(item.capturedTokenId));
+  result.events.filter(item => item.type === "capture").forEach(item => { const attacker=BOARD_CONFIG.players.find(p=>p.id===item.playerId),target=BOARD_CONFIG.players.find(p=>p.id===item.capturedPlayerId); const attackerTokenId=item.tokenId; scene?.animateCapture(item.capturedTokenId,attacker?.species??"lion",attackerTokenId); playSound(`capture-${attacker?.species??"lion"}`); playSound("capture-impact"); setLastAction(`${attacker?.label??"Animal"} ${attacker?.species==="lion"?"pounced on":attacker?.species==="turtle"?"bumped":attacker?.species==="monkey"?"vaulted past":"swiftly tagged"} ${target?.label??"opponent"}!`); });
   if (result.events.some(item => item.type === "power-boost")) { scene?.pulseCamera("power"); playSound("power-boost"); }
   if (result.events.some(item => item.type === "power-swap")) { scene?.pulseCamera("power"); playSound("power-swap"); }
   if (result.events.some(item => item.type === "capture")) { scene?.pulseCamera("capture"); playSound("capture-sparkle"); }
