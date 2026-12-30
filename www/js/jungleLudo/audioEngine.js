@@ -4,6 +4,7 @@ const EVENT_MAP = Object.freeze({
   "monkey-voice": { channel: "sfx", synthesis: ["short playful FM chirps"] },
   "turtle-voice": { channel: "sfx", synthesis: ["soft water splash", "hollow shell thud"] },
   "fox-voice": { channel: "sfx", synthesis: ["short bright yip sweep"] },
+  "snake-voice": { channel: "sfx", synthesis: ["soft breathy hiss noise"] },
   "pawn-hop-stone": { channel: "sfx", synthesis: ["low rounded thud", "short stone tick"] },
   "pawn-hop-leaf": { channel: "sfx", synthesis: ["soft thud", "filtered leaf-noise puff"] },
   "dice-rattle": { channel: "sfx", synthesis: ["wooden clicks", "stone ticks", "short rolling noise"] },
@@ -24,6 +25,7 @@ const PATTERNS = Object.freeze({
   "monkey-voice": [[720, .11, "sine", .025, 0], [980, .10, "sine", .022, .12], [810, .13, "triangle", .02, .24]],
   "turtle-voice": [[180, .18, "sine", .028, 0], [110, .16, "triangle", .035, .12]],
   "fox-voice": [[620, .12, "triangle", .035, 0], [880, .14, "sine", .025, .08]],
+  "snake-voice": [[240, .28, "sawtooth", .009, 0]],
   "pawn-hop-stone": [[125, .11, "triangle", .045, 0], [420, .045, "square", .012, .035]],
   "pawn-hop-leaf": [[105, .12, "sine", .035, 0], [330, .09, "triangle", .012, .025]],
   "dice-rattle": [[280, .045, "square", .016, 0], [390, .05, "square", .014, .045], [510, .045, "triangle", .012, .09], [340, .05, "square", .012, .14]],
@@ -116,6 +118,7 @@ export function createJungleAudioEngine({ contextFactory, getPreferences = () =>
       noise(ctx, name === "dice-rattle" ? .19 : .22, name === "dice-rattle" ? .009 : .006, .015, name === "power-swap" ? 420 : 1200);
     }
     if (name === "lion-voice" || name === "turtle-voice") noise(ctx, .22, .008, .02, 260, .8);
+    if (name === "snake-voice") noise(ctx, .32, .006, .01, 1800, 1.2);
     return true;
   }
 

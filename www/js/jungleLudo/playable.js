@@ -1,5 +1,5 @@
 import { createGame, rollSeededDice, moveToken, chooseBotMove } from "./gameEngine.js";
-import { BOARD_CONFIG } from "./boardConfig.js";
+import { BOARD_CONFIG, isSafeTile } from "./boardConfig.js";
 import { getHudState } from "./sceneConfig.js";
 import { createJungleScene } from "./jungleScene3D.js";
 import { createJungleOnlineClient, sanitizeRoomCode } from "./jungleOnlineClient.js";
@@ -217,7 +217,11 @@ function moveCurrentPawn(tokenId) {
   pending = null;
   playClick();
   const moveEvent = result.events.find(event => event.type === "move");
-  if (moveEvent) playSound("pawn-hop-stone");
+  if (moveEvent) {
+    playSound("pawn-hop-stone");
+    const globalTile = BOARD_CONFIG.getGlobalTileIndex(moveEvent.playerId, moveEvent.progress);
+    if (globalTile !== null && isSafeTile(globalTile)) playSound("shield-hum");
+  }
   if (moveEvent) {
     const player = BOARD_CONFIG.players.find(item => item.id === moveEvent.playerId);
     const token = game.players.find(item => item.id === player.id).tokens.find(item => item.id === tokenId);
@@ -257,7 +261,7 @@ function rollForCurrentPlayer(isBot = false) {
   if (game.status !== "playing" || pending) return;
   playSound("dice-rattle");
   playSound("turn-start");
-  const voiceByPlayer = { amber: "lion-voice", jade: "fox-voice", azure: "monkey-voice", crimson: "turtle-voice" };
+  const voiceByPlayer = { amber: "lion-voice", jade: "snake-voice", azure: "monkey-voice", crimson: "turtle-voice" };
   playSound(voiceByPlayer[BOARD_CONFIG.players[game.turnIndex]?.id]);
   const rolled = rollSeededDice(game);
   const face = rolled.face;

@@ -9,24 +9,199 @@
     "attribution": "No external recordings or samples are used. The synthesis code is original project code; browser Web Audio API is a platform API."
   },
   "events": [
-    {"id":"jungle-ambience","channel":"ambience","layers":["filtered breeze noise","waterfall-like filtered noise","low bamboo resonance","bird-like chirps","cricket-like pulses","torch-like crackle"],"source":"procedural Web Audio synthesis","externalAsset":false},
-    {"id":"lion-voice","channel":"sfx","layers":["low warm formant-like sweep","breath noise"],"source":"procedural synthesis; not a recorded lion","externalAsset":false},
-    {"id":"monkey-voice","channel":"sfx","layers":["playful FM-like chirps"],"source":"procedural synthesis; not a recorded monkey","externalAsset":false},
-    {"id":"turtle-voice","channel":"sfx","layers":["soft splash noise","hollow shell thud"],"source":"procedural synthesis; not a recorded turtle","externalAsset":false},
-    {"id":"fox-voice","channel":"sfx","layers":["short bright yip sweep"],"source":"procedural synthesis; not a recorded fox","externalAsset":false},
-    {"id":"pawn-hop-stone","channel":"sfx","layers":["rounded thud","stone tick"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"pawn-hop-leaf","channel":"sfx","layers":["soft thud","leaf-noise puff"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"dice-rattle","channel":"sfx","layers":["wood clicks","stone ticks","rolling noise"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"tile-tap","channel":"sfx","layers":["muted tap"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"shield-hum","channel":"sfx","layers":["emerald two-tone hum"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"power-boost","channel":"sfx","layers":["ascending amber chime","air whoosh"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"power-swap","channel":"sfx","layers":["cyan portal swirl","filtered whoosh"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"capture-sparkle","channel":"sfx","layers":["friendly sparkle","leaf poof"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"turn-start","channel":"sfx","layers":["soft marimba","low hand-drum tone"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"room-join","channel":"sfx","layers":["welcoming two-note ping"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"room-leave","channel":"sfx","layers":["gentle descending ping"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"bot-takeover","channel":"sfx","layers":["gentle alert chime"],"source":"procedural synthesis","externalAsset":false},
-    {"id":"crown-victory","channel":"sfx","layers":["warm drum pulse","golden shimmer chord"],"source":"procedural synthesis","externalAsset":false}
+    {
+      "id": "jungle-ambience",
+      "channel": "ambience",
+      "layers": [
+        "filtered breeze noise",
+        "waterfall-like filtered noise",
+        "low bamboo resonance",
+        "bird-like chirps",
+        "cricket-like pulses",
+        "torch-like crackle"
+      ],
+      "source": "procedural Web Audio synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "lion-voice",
+      "channel": "sfx",
+      "layers": [
+        "low warm formant-like sweep",
+        "breath noise"
+      ],
+      "source": "procedural synthesis; not a recorded lion",
+      "externalAsset": false
+    },
+    {
+      "id": "monkey-voice",
+      "channel": "sfx",
+      "layers": [
+        "playful FM-like chirps"
+      ],
+      "source": "procedural synthesis; not a recorded monkey",
+      "externalAsset": false
+    },
+    {
+      "id": "turtle-voice",
+      "channel": "sfx",
+      "layers": [
+        "soft splash noise",
+        "hollow shell thud"
+      ],
+      "source": "procedural synthesis; not a recorded turtle",
+      "externalAsset": false
+    },
+    {
+      "id": "fox-voice",
+      "channel": "sfx",
+      "layers": [
+        "short bright yip sweep"
+      ],
+      "source": "procedural synthesis; not a recorded fox",
+      "externalAsset": false
+    },
+    {
+      "id": "snake-voice",
+      "channel": "sfx",
+      "layers": [
+        "soft breathy hiss"
+      ],
+      "source": "procedural synthesis; not a recorded snake",
+      "externalAsset": false
+    },
+    {
+      "id": "pawn-hop-stone",
+      "channel": "sfx",
+      "layers": [
+        "rounded thud",
+        "stone tick"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "pawn-hop-leaf",
+      "channel": "sfx",
+      "layers": [
+        "soft thud",
+        "leaf-noise puff"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "dice-rattle",
+      "channel": "sfx",
+      "layers": [
+        "wood clicks",
+        "stone ticks",
+        "rolling noise"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "tile-tap",
+      "channel": "sfx",
+      "layers": [
+        "muted tap"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "shield-hum",
+      "channel": "sfx",
+      "layers": [
+        "emerald two-tone hum"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "power-boost",
+      "channel": "sfx",
+      "layers": [
+        "ascending amber chime",
+        "air whoosh"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "power-swap",
+      "channel": "sfx",
+      "layers": [
+        "cyan portal swirl",
+        "filtered whoosh"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "capture-sparkle",
+      "channel": "sfx",
+      "layers": [
+        "friendly sparkle",
+        "leaf poof"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "turn-start",
+      "channel": "sfx",
+      "layers": [
+        "soft marimba",
+        "low hand-drum tone"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "room-join",
+      "channel": "sfx",
+      "layers": [
+        "welcoming two-note ping"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "room-leave",
+      "channel": "sfx",
+      "layers": [
+        "gentle descending ping"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "bot-takeover",
+      "channel": "sfx",
+      "layers": [
+        "gentle alert chime"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    },
+    {
+      "id": "crown-victory",
+      "channel": "sfx",
+      "layers": [
+        "warm drum pulse",
+        "golden shimmer chord"
+      ],
+      "source": "procedural synthesis",
+      "externalAsset": false
+    }
   ],
-  "mobileBudget": {"bundledAudioBytes":0,"runtimeAudio":true,"externalDownloads":0,"newDependencies":0,"note":"No OGG/MP3 samples were downloaded or bundled; runtime synthesis adds no audio-file payload to the APK."}
+  "mobileBudget": {
+    "bundledAudioBytes": 0,
+    "runtimeAudio": true,
+    "externalDownloads": 0,
+    "newDependencies": 0,
+    "note": "No OGG/MP3 samples were downloaded or bundled; runtime synthesis adds no audio-file payload to the APK."
+  }
 }
