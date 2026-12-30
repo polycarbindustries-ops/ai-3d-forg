@@ -746,7 +746,7 @@
       "title": "Define 30 FPS low-end Android performance budget",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), define 30 fps low-end android performance budget. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-087",
@@ -754,7 +754,7 @@
       "title": "Add asset loading and memory budget checks",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add asset loading and memory budget checks. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-088",
@@ -770,7 +770,7 @@
       "title": "Add visual regression capture checklist",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add visual regression capture checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-090",
@@ -778,7 +778,7 @@
       "title": "Create manual QA matrix for Android screen sizes",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), create manual qa matrix for android screen sizes. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-091",
@@ -786,7 +786,7 @@
       "title": "Define Capacitor Android build configuration checklist",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), define capacitor android build configuration checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-092",
@@ -802,7 +802,7 @@
       "title": "Specify debug APK artifact naming and upload",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), specify debug apk artifact naming and upload. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-094",
@@ -810,7 +810,7 @@
       "title": "Define release signing secret handling policy",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), define release signing secret handling policy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-095",
@@ -818,7 +818,7 @@
       "title": "Add APK artifact existence verification",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), add apk artifact existence verification. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-096",
@@ -826,7 +826,7 @@
       "title": "Specify GitHub Actions Android build job boundaries",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), specify github actions android build job boundaries. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-097",
@@ -834,7 +834,7 @@
       "title": "Add workflow permission and branch safety tests",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), add workflow permission and branch safety tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-098",
@@ -842,7 +842,7 @@
       "title": "Define version code and version name policy",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), define version code and version name policy. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-099",
@@ -850,7 +850,7 @@
       "title": "Document Play internal testing release checklist",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), document play internal testing release checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-100",
@@ -858,7 +858,7 @@
       "title": "Add end-to-end APK smoke-test checklist",
       "targetArea": "android-release",
       "prompt": "For Jungle Ludo (Android APK CI/CD and delivery), add end-to-end apk smoke-test checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     }
   ]
 }
