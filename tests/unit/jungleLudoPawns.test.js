@@ -105,7 +105,7 @@ function readPawnGlbDocument(bytes, name) {
   const jsonLength = bytes.readUInt32LE(12);
   assert.equal(bytes.readUInt32LE(16), 0x4e4f534a, name + " first chunk must be JSON");
   assert.ok(jsonLength > 0 && 20 + jsonLength <= bytes.length, name + " JSON chunk must be in bounds");
-  return JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\u0000\\u0020]+$/g, ""));
+  return JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\u0000\u0020]+$/g, ""));
 }
 
 async function assertPawnManifestAndPivot(name) {
