@@ -7,6 +7,7 @@ import { createJungleInviteLink, parseJungleInviteRoomCode } from "./junglePolis
 import { formatLastAction, getRematchTransition, getConnectionStatus } from "./junglePerfUx.js";
 import { readAudioPreferences, writeAudioPreferences } from "./audioPreferences.js";
 import { createJungleAudioEngine } from "./audioEngine.js";
+import { getSceneInitializationErrorMessage } from "./junglePerfUx.js";
 
 const byId = id => document.getElementById(id);
 const sceneContainer = byId("jungleScene");
@@ -421,10 +422,15 @@ try {
     sceneLoading.classList.add("hidden");
     scene.updateGame(game);
     renderHud("Board ready. Roll the dice to begin.");
-  }).catch(error => { sceneLoading.textContent = "3D board could not finish loading: " + error.message; });
+  }).catch(error => {
+    const message = getSceneInitializationErrorMessage(error);
+    sceneLoading.textContent = message;
+    gameMessage.textContent = message;
+  });
 } catch (error) {
-  sceneLoading.textContent = "3D preview unavailable on this device. Try a browser with WebGL enabled.";
-  gameMessage.textContent = error.message;
+  const message = getSceneInitializationErrorMessage(error);
+  sceneLoading.textContent = message;
+  gameMessage.textContent = message;
 }
 syncAudioControls();
 audioEngine.setAmbience(audioPreferences.ambienceEnabled);
