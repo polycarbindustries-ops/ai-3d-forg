@@ -12,8 +12,7 @@ function copyJungleLudoStaticFiles() {
     async closeBundle() {
       const outputRoot = resolve(projectRoot, "dist");
       const copies = [
-        [resolve(projectRoot, "assets/jungle-ludo"), resolve(outputRoot, "assets/jungle-ludo")],
-        [resolve(projectRoot, "jungle-ludo"), resolve(outputRoot, "jungle-ludo")]
+        [resolve(projectRoot, "assets/jungle-ludo"), resolve(outputRoot, "assets/jungle-ludo")]
       ];
       for (const [source, destination] of copies) {
         await mkdir(resolve(destination, ".."), { recursive: true });
@@ -28,6 +27,12 @@ export default defineConfig({
   plugins: [copyJungleLudoStaticFiles()],
   build: {
     outDir: "dist",
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: resolve(projectRoot, "index.html"),
+        jungleLudo: resolve(projectRoot, "jungle-ludo/index.html")
+      }
+    }
   }
 });
