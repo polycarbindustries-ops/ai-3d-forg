@@ -82,3 +82,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .studio-access-hint,.titan-access-hint{display:block;margin:8px 0 12px;color:var(--titan-muted);font-size:.76rem;line-height:1.5}
 .studio-access-hint strong{color:#c5ddf8}
 .titan-access-hint{flex-basis:100%;margin:0 0 8px}
+
+
+/* Make the game the first, unmistakable workspace action on both web and Android. */
+.titan-game-feature-card {
+  border-color: rgba(45, 212, 191, .58);
+  background: linear-gradient(125deg, rgba(17, 91, 69, .22), rgba(18, 48, 75, .18));
+  text-decoration: none;
+  color: inherit;
+}
+.titan-game-feature-card .titan-feature-icon {
+  background: rgba(45, 212, 191, .16);
+  color: #0f9f78;
+  font-size: 1.45rem;
+}
+.titan-game-feature-card:focus-visible {
+  outline: 3px solid #2dd4bf;
+  outline-offset: 3px;
+}
