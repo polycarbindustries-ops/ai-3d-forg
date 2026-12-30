@@ -13,7 +13,7 @@ test("CORS allows the GitHub Pages app origin", () => {
 
 test("CORS permits the exact owner-auth and chat idempotency headers", () => {
   const headers = buildCorsHeaders(githubPagesOrigin, allowedOrigins);
-  const allowed = headers["Access-Control-Allow-Headers"].toLowerCase().split(/,\\s*/);
+  const allowed = headers["Access-Control-Allow-Headers"].toLowerCase().split(/,\s*/);
   assert.ok(allowed.includes("authorization"));
   assert.ok(allowed.includes("x-titan-queue-id"));
   assert.ok(allowed.includes("content-type"));
