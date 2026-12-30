@@ -1,5 +1,6 @@
 const MAX_MESSAGE_BYTES = 8 * 1024;
 const MAX_BOT_STEPS = 4;
+import { createJungleLudoCommandGuard } from "./jungleLudoCommandGuard.js";
 
 const send = (socket, payload) => {
   if (socket.readyState === undefined || socket.readyState === 1) socket.send(JSON.stringify(payload));
@@ -7,8 +8,9 @@ const send = (socket, payload) => {
 
 const roomPayload = room => ({ action: "room_state", room });
 
-export function createJungleLudoTransport({ rooms, maxMessageBytes = MAX_MESSAGE_BYTES } = {}) {
+export function createJungleLudoTransport({ rooms, maxMessageBytes = MAX_MESSAGE_BYTES, commandLimit = 40, commandWindowMs = 10000, now = () => Date.now() } = {}) {
   if (!rooms) throw new TypeError("A JungleLudoRooms instance is required");
+  const commandGuard = createJungleLudoCommandGuard({ limit: commandLimit, windowMs: commandWindowMs, now });
   const connections = new Map();
   const roomSockets = new Map();
 
@@ -55,6 +57,21 @@ export function createJungleLudoTransport({ rooms, maxMessageBytes = MAX_MESSAGE
     } catch (error) { send(socket, { action: "error", error: error.message || "Invalid JSON message" }); return; }
 
     const action = String(message.action || "");
+    const fingerprintFields = { ...message };
+    delete fingerprintFields.requestId;
+    const fingerprint = JSON.stringify(fingerprintFields);
+    const guard = commandGuard.inspect(socket, message.requestId, fingerprint);
+    if (!guard.ok) { send(socket, { action: "error", error: guard.reason }); return; }
+    if (guard.duplicate) {
+      send(socket, { action: "command_ack", requestId: message.requestId, duplicate: true });
+      return;
+    }
+    const completeCommand = () => {
+      if (message.requestId !== undefined) {
+        commandGuard.commit(socket, message.requestId, fingerprint);
+        send(socket, { action: "command_ack", requestId: message.requestId, duplicate: false });
+      }
+    };
     try {
       if (action === "create_room") {
         if (connections.has(socket)) throw new Error("Leave the current room before creating another");
@@ -64,6 +81,7 @@ export function createJungleLudoTransport({ rooms, maxMessageBytes = MAX_MESSAGE
         roomSockets.get(created.code).add(socket);
         send(socket, { action: "room_created", code: created.code, playerId: created.playerId, sessionToken: created.sessionToken, room: rooms.getRoom(created.code) });
         broadcast(created.code);
+        completeCommand();
         return;
       }
       if (action === "join_room") {
@@ -74,12 +92,14 @@ export function createJungleLudoTransport({ rooms, maxMessageBytes = MAX_MESSAGE
         roomSockets.get(joined.code).add(socket);
         send(socket, { action: "room_joined", code: joined.code, playerId: joined.playerId, sessionToken: joined.sessionToken, room: rooms.getRoom(joined.code) });
         broadcast(joined.code);
+        completeCommand();
         return;
       }
       if (action === "room_state") {
         const connection = connections.get(socket);
         if (!connection) throw new Error("Join a room first");
         send(socket, roomPayload(rooms.getRoom(connection.code)));
+        completeCommand();
         return;
       }
       const connection = connections.get(socket);
@@ -88,19 +108,23 @@ export function createJungleLudoTransport({ rooms, maxMessageBytes = MAX_MESSAGE
         const room = rooms.startMatch(connection.code, connection.sessionToken);
         broadcast(connection.code);
         advanceBots(connection.code, room);
+        completeCommand();
       } else if (action === "roll_dice") {
         const result = rooms.rollDice(connection.code, connection.sessionToken);
         send(socket, { action: "dice_rolled", face: result.face, legalMoves: result.legalMoves });
         broadcast(connection.code);
         if (!result.room.pendingRoll) advanceBots(connection.code, result.room);
+        completeCommand();
       } else if (action === "move_token") {
         const room = rooms.submitTurn(connection.code, connection.sessionToken, message.tokenId);
         broadcast(connection.code);
         advanceBots(connection.code, room);
+        completeCommand();
       } else if (action === "leave_room") {
         const code = connection.code;
         detach(socket);
         send(socket, { action: "room_left", code });
+        completeCommand();
       } else { throw new Error("Unsupported Jungle Ludo action"); }
     } catch (error) { send(socket, { action: "error", error: error.message || "Jungle Ludo action failed" }); }
   };

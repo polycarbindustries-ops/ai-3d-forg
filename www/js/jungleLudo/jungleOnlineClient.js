@@ -59,6 +59,7 @@ export function createJungleOnlineClient({ WebSocketCtor = globalThis.WebSocket,
   let resolveConnect = null;
   let rejectConnect = null;
   let disposed = false;
+  let commandSequence = 0;
   let state = { phase: "idle", connected: false, roomCode: null, playerId: null, room: null, diceFace: null, error: null, notice: null, awaitingServer: false };
   const publish = patch => {
     state = { ...state, ...patch };
@@ -80,6 +81,10 @@ export function createJungleOnlineClient({ WebSocketCtor = globalThis.WebSocket,
     let message;
     try { message = JSON.parse(typeof event.data === "string" ? event.data : String(event.data)); }
     catch { publish({ error: "Received an unreadable server response." }); return; }
+    if (message.action === "command_ack") {
+      publish({ awaitingServer: false });
+      return;
+    }
     if (message.action === "room_created" || message.action === "room_joined") {
       sessionToken = message.sessionToken;
       const room = message.room;
@@ -147,7 +152,8 @@ export function createJungleOnlineClient({ WebSocketCtor = globalThis.WebSocket,
   };
   const command = async (action, extra = {}) => {
     await connect();
-    send({ action, ...extra });
+    const requestId = `jl-${Date.now().toString(36)}-${(++commandSequence).toString(36)}`;
+    send({ action, ...extra, requestId });
     publish({ awaitingServer: ["create_room", "join_room", "start_match", "roll_dice", "move_token"].includes(action), error: null });
   };
   return {
