@@ -22,7 +22,7 @@ test("audio event map covers ambience, all four animal voices and gameplay cues"
   for (const name of ["jungle-ambience", "lion-voice", "monkey-voice", "turtle-voice", "fox-voice", "snake-voice", "pawn-hop-stone", "pawn-hop-leaf", "dice-rattle", "tile-tap", "shield-hum", "power-boost", "power-swap", "capture-sparkle", "turn-start", "room-join", "room-leave", "bot-takeover", "crown-victory"]) {
     assert.ok(getJungleAudioEvent(name), name);
   }
-  assert.equal(JUNGLE_AUDIO_EVENT_NAMES.length, 19);
+  assert.equal(JUNGLE_AUDIO_EVENT_NAMES.length, 24);
 });
 
 test("dispatch is deterministic and synthesizes sound without external assets", () => {
