@@ -2,6 +2,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { JUNGLE_LUDO_PRESETS, normalizePawnKind } from "../../www/js/procedural/jungleLudoPawns.js";
+import { PAWN_ASSET_MAP } from "../../www/js/jungleLudo/sceneConfig.js";
 
 test("all six Jungle Ludo animal presets are registered",()=>{
   assert.deepEqual([...JUNGLE_LUDO_PRESETS],["lion","snake","monkey","turtle","fox","rat"]);
@@ -93,4 +94,61 @@ test("Jungle Ludo environment prop GLBs stay within their dedicated mobile budge
     assert.equal(bytes.readUInt32LE(0), 0x46546c67);
     assert.equal(bytes.readUInt32LE(8), bytes.length);
   }
+});
+
+
+function readPawnGlbDocument(bytes, name) {
+  assert.ok(bytes.length >= 20, name + " GLB must include a JSON chunk header");
+  assert.equal(bytes.readUInt32LE(0), 0x46546c67, name + " GLB magic must be glTF");
+  assert.equal(bytes.readUInt32LE(4), 2, name + " GLB version must be 2");
+  assert.equal(bytes.readUInt32LE(8), bytes.length, name + " declared length must match the file");
+  const jsonLength = bytes.readUInt32LE(12);
+  assert.equal(bytes.readUInt32LE(16), 0x4e4f534a, name + " first chunk must be JSON");
+  assert.ok(jsonLength > 0 && 20 + jsonLength <= bytes.length, name + " JSON chunk must be in bounds");
+  return JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\u0000\\u0020]+$/g, ""));
+}
+
+async function assertPawnManifestAndPivot(name) {
+  const mapping = PAWN_ASSET_MAP[name];
+  assert.ok(mapping, name + " must be registered in the pawn asset manifest");
+  assert.equal(mapping.file, name + ".glb");
+  assert.equal(mapping.fallback, name);
+  const bytes = await readFile(new URL(`../../assets/jungle-ludo/${mapping.file}`, import.meta.url));
+  const document = readPawnGlbDocument(bytes, name);
+  assert.equal(document.asset?.version, "2.0");
+  assert.ok(Array.isArray(document.scenes) && document.scenes.length > 0);
+  const scene = document.scenes[document.scene ?? 0];
+  assert.ok(Array.isArray(scene.nodes) && scene.nodes.length === 1);
+  const root = document.nodes[scene.nodes[0]];
+  assert.equal(root.name, "Jungle Ludo " + name);
+  assert.ok(Array.isArray(root.matrix) && root.matrix.length === 16);
+  assert.ok(Math.abs(root.matrix[12]) <= 0.1, name + " horizontal X pivot offset must stay within 0.1 units");
+  assert.ok(Math.abs(root.matrix[13]) <= 0.001, name + " pivot must remain grounded at Y=0");
+  assert.ok(Math.abs(root.matrix[14]) <= 0.1, name + " horizontal Z pivot offset must stay within 0.1 units");
+  const sx = Math.hypot(root.matrix[0], root.matrix[1], root.matrix[2]);
+  const sy = Math.hypot(root.matrix[4], root.matrix[5], root.matrix[6]);
+  const sz = Math.hypot(root.matrix[8], root.matrix[9], root.matrix[10]);
+  assert.ok(sx > 0 && Math.abs(sx - sy) < 1e-6 && Math.abs(sx - sz) < 1e-6,
+    name + " root scale must be positive and uniform");
+  assert.ok(Array.isArray(root.children) && root.children.length >= 5,
+    name + " root must retain the expected pawn mesh hierarchy");
+}
+
+test("jl-031 lion GLB manifest and grounded centered pivot convention", async () => {
+  await assertPawnManifestAndPivot("lion");
+});
+test("jl-032 snake GLB manifest and grounded centered pivot convention", async () => {
+  await assertPawnManifestAndPivot("snake");
+});
+test("jl-033 monkey GLB manifest and grounded centered pivot convention", async () => {
+  await assertPawnManifestAndPivot("monkey");
+});
+test("jl-034 turtle GLB manifest and grounded centered pivot convention", async () => {
+  await assertPawnManifestAndPivot("turtle");
+});
+test("jl-035 fox GLB manifest and grounded centered pivot convention", async () => {
+  await assertPawnManifestAndPivot("fox");
+});
+test("jl-036 rat GLB manifest and grounded centered pivot convention", async () => {
+  await assertPawnManifestAndPivot("rat");
 });
