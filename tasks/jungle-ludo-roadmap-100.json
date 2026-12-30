@@ -746,7 +746,7 @@
       "title": "Define 30 FPS low-end Android performance budget",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), define 30 fps low-end android performance budget. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-087",
@@ -754,7 +754,7 @@
       "title": "Add asset loading and memory budget checks",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add asset loading and memory budget checks. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-088",
@@ -762,7 +762,7 @@
       "title": "Specify crash-safe save and resume tests",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), specify crash-safe save and resume tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-089",
@@ -770,7 +770,7 @@
       "title": "Add visual regression capture checklist",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), add visual regression capture checklist. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-090",
@@ -778,7 +778,7 @@
       "title": "Create manual QA matrix for Android screen sizes",
       "targetArea": "quality",
       "prompt": "For Jungle Ludo (Gameplay tests, performance and release readiness), create manual qa matrix for android screen sizes. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-091",
