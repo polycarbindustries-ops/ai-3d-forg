@@ -208,11 +208,14 @@ if(main){
             const response=await apiFetch(window.TITAN_API_BASE_URL+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Titan-Queue-Id":item.id},body:JSON.stringify({messages:item.messages})});
             const result=await response.json().catch(()=>({}));
             if(!response.ok){
-              if([401].includes(response.status))break;
+              if([401,403].includes(response.status)){
+                status("Chat sync blocked · HTTP "+response.status+" "+String(result.code||"AUTHORIZATION_REJECTED")+": "+String(result.error||"Owner authorization was rejected.")+" Saved request remains queued; verify the device code matches Render.");
+                break;
+              }
               if([408,425,429,500,502,503,504].includes(response.status)){
                 const attempts=(Number(item.attempts)||0)+1,delay=queueRetryDelayMs(attempts);
                 await updateQueuedChat(item.id,{attempts,lastAttemptAt:Date.now(),nextAttemptAt:Date.now()+delay});
-                status("Offline queue retry delayed "+Math.ceil(delay/1000)+"s · "+item.id.slice(0,8));
+                status("Chat sync retry scheduled · HTTP "+response.status+" · retry in "+Math.ceil(delay/1000)+"s · "+item.id.slice(0,8));
                 break;
               }
               await removeQueuedChat(item.id);
@@ -221,13 +224,14 @@ if(main){
             }
             await removeQueuedChat(item.id);
             if(typeof result.text==="string"&&result.text.trim()&&conversations.some(c=>c.id===item.conversationId)){
-              conversations=updateConversationById(conversations,item.conversationId,current=>appendMessage({...current,messages:current.messages.filter(m=>!m.content.startsWith("[PENDING SYNC —"))},"assistant",result.text));
+              conversations=updateConversationById(conversations,item.conversationId,current=>appendMessage({...current,messages:current.messages.filter(m=>!m.content.startsWith("[PENDING SYNC —")&&!m.content.startsWith("[SYNC BLOCKED —"))},"assistant",result.text));
               if(activeId===item.conversationId)render();persist();
             }
-          }catch{
+          }catch(error){
             const attempts=(Number(item.attempts)||0)+1,delay=queueRetryDelayMs(attempts);
             await updateQueuedChat(item.id,{attempts,lastAttemptAt:Date.now(),nextAttemptAt:Date.now()+delay});
-            status("Network unavailable · queued request will retry in "+Math.ceil(delay/1000)+"s.");
+            const transport=error?.name==="TimeoutError"?"request timed out":(error instanceof TypeError?"no HTTP response (network or browser CORS failure)":("transport error: "+String(error?.message||"unknown")));
+            status("Chat sync has no HTTP response · "+transport+" · retry in "+Math.ceil(delay/1000)+"s.");
             break;
           }
         }
@@ -298,24 +302,32 @@ if(main){
         if(activeId===conversationId)status("Offline queue unavailable or history saving is disabled. Showing a labelled local demo.");
       }
     }catch(error){
-      const retryable=!error.status||[401,408,425,429,500,502,503,504].includes(error.status);
-      if(retryable){
+      const authRejected=[401,403].includes(error.status);
+      const retryable=!error.status||[408,425,429,500,502,503,504].includes(error.status);
+      if(authRejected||retryable){
         try{
           if(!settings.saveHistory)throw new Error("Local history is disabled; offline queue storage is off.");
           if(!queuedStored){
             const saved=await enqueueChat(queuedRequest);
             queuedStored=true;queuedPosition=saved.position;queuedStorage=saved.storage;
           }
-          conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for connectivity and authorization]"));
-          if(activeId===conversationId)status("Saved to "+queuedStorage+" offline queue · position "+queuedPosition+". Retry key remains "+queuedRequest.id.slice(0,8)+".");
+          if(authRejected){
+            const code=error.code||"AUTHORIZATION_REJECTED";
+            conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[SYNC BLOCKED — HTTP "+error.status+" "+code+"] "+error.message));
+            if(activeId===conversationId)status("Authorization rejected · HTTP "+error.status+" "+code+": "+error.message+" Request remains saved in "+queuedStorage+"; correct the device/server code before syncing.");
+          }else{
+            conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[PENDING SYNC — saved locally; waiting for connectivity]"));
+            const detail=error.status?"HTTP "+error.status+" · "+error.message:(error?.name==="TimeoutError"?"Request timed out · no HTTP response":(error instanceof TypeError?"No HTTP response · network or browser CORS failure":("Transport error · "+error.message)));
+            if(activeId===conversationId)status(detail+" · Saved to "+queuedStorage+" offline queue · position "+queuedPosition+". Retry key remains "+queuedRequest.id.slice(0,8)+".");
+          }
         }catch(queueError){
           conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
-          if(activeId===conversationId)status("Backend unavailable and local queue could not save: "+queueError.message);
+          if(activeId===conversationId)status("Backend request failed and local queue could not save: "+queueError.message);
         }
       }else{
         if(queuedStored)await removeQueuedChat(queuedRequest.id);
         conversations=updateConversationById(conversations,conversationId,current=>appendMessage(current,"assistant","[OFFLINE DEMO — not a live AI response]\\n"+createMockReply(value)));
-        if(activeId===conversationId)status("Live AI unavailable ("+error.message+"). Showing clearly labelled offline demo reply.");
+        if(activeId===conversationId)status("Live AI rejected the request · HTTP "+error.status+": "+error.message+". Showing clearly labelled offline demo reply.");
       }
     }finally{
       pendingChatIds.delete(conversationId);
