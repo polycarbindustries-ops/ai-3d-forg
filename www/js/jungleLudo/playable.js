@@ -26,8 +26,7 @@ let muted = audioPreferences.sfxMuted;
 let muteAll = audioPreferences.muteAll;
 let ambienceOn = false;
 let botTimer = null;
-let ambienceNodes = [];
-let audioContext = null;
+const audioEngine = createJungleAudioEngine({ getPreferences: () => audioPreferences });
 let scene = null;
 let onlineClient = null;
 let onlineState = null;
@@ -50,6 +49,7 @@ function syncAudioControls() {
   const sfxButton = byId("muteButton");
   const ambienceButton = byId("ambienceButton");
   const muteAllButton = byId("muteAllButton");
+  audioEngine.syncPreferences();
   if (muteAllButton) {
     muteAllButton.textContent = muteAll ? "Mute All: On" : "Mute All: Off";
     muteAllButton.setAttribute("aria-pressed", String(muteAll));
@@ -64,48 +64,14 @@ function syncAudioControls() {
   }
 }
 
-function playTone(frequency, duration, type = "sine", volume = 0.05, offset = 0) {
-  if (muted || muteAll) return;
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    audioContext ??= new AudioContextClass();
-    if (audioContext.state === "suspended") audioContext.resume();
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const startAt = audioContext.currentTime + offset;
-    oscillator.type = type; oscillator.frequency.setValueAtTime(frequency, startAt);
-    gain.gain.setValueAtTime(0.0001, startAt);
-    gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
-    oscillator.connect(gain); gain.connect(audioContext.destination);
-    oscillator.start(startAt); oscillator.stop(startAt + duration + 0.02);
-  } catch (error) { console.warn("Procedural audio unavailable:", error.message); }
-}
-function playDrum() { playTone(82, 0.22, "triangle", 0.11); playTone(46, 0.16, "sine", 0.055); playTone(118, 0.13, "triangle", 0.045); }
-function playDiceRattle() { [0, 0.055, 0.11, 0.17].forEach((offset, i) => playTone(340 + i * 95, 0.07, "square", 0.018, offset)); }
-function playChime() { [660, 880, 1100].forEach((f, i) => playTone(f, 0.34, "sine", 0.045, i * 0.07)); }
+function playSound(name) { audioEngine.dispatch(name); }
 function setAmbience(enabled) {
   audioPreferences = { ...audioPreferences, ambienceEnabled: Boolean(enabled) };
   persistAudioPreferences();
-  ambienceOn = audioPreferences.ambienceEnabled && !muteAll;
-  ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); ambienceNodes = [];
-  if (ambienceOn) {
-    try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (AudioContextClass) {
-        audioContext ??= new AudioContextClass();
-        [72, 108].forEach((frequency, index) => {
-          const oscillator = audioContext.createOscillator(); const gain = audioContext.createGain();
-          oscillator.type = "sine"; oscillator.frequency.value = frequency; gain.gain.value = index ? 0.004 : 0.006;
-          oscillator.connect(gain); gain.connect(audioContext.destination); oscillator.start(); ambienceNodes.push(oscillator);
-        });
-      }
-    } catch (error) { console.warn("Jungle ambience unavailable:", error.message); }
-  }
+  audioEngine.setAmbience(audioPreferences.ambienceEnabled);
   syncAudioControls();
 }
-function playClick() { playTone(620, 0.055, "square", 0.025); }
+function playClick() { playSound("tile-tap"); }
 
 function renderHud(message) {
   const hud = getHudState(game, pending?.legalMoves ?? []);
@@ -201,16 +167,18 @@ function animateOnlineSnapshot(previousGame, nextGame, face) {
       if (oldToken.progress >= 0 && face && token.progress - oldToken.progress > face) boosted = true;
     }
   }
-  if (captured) { scene?.pulseCamera("capture"); playDrum(); return "A soft leaf-burst! An opponent pawn was sent home."; }
-  if (changed > 1) { scene?.pulseCamera("power"); playChime(); return "Swap Power Tile activated!"; }
-  if (boosted) { scene?.pulseCamera("power"); playChime(); return "Power Tile: +3 steps!"; }
-  if (changed) playClick();
+  if (captured) { scene?.pulseCamera("capture"); playSound("capture-sparkle"); return "A soft leaf-burst! An opponent pawn was sent home."; }
+  if (changed > 1) { scene?.pulseCamera("power"); playSound("power-swap"); return "Swap Power Tile activated!"; }
+  if (boosted) { scene?.pulseCamera("power"); playSound("power-boost"); return "Power Tile: +3 steps!"; }
+  if (changed) playSound("pawn-hop-leaf");
   return "";
 }
 function applyOnlineState(state) {
   const previousRoom = onlineState?.room;
   onlineState = state; updateOnlineLobby(state);
   if (state.room?.game) {
+    if (previousRoom?.status !== "in_match" && state.room.status === "in_match") playSound("room-join");
+    if (state.notice?.toLowerCase?.().includes("bot")) playSound("bot-takeover");
     const notice = animateOnlineSnapshot(previousRoom?.game, state.room.game, state.diceFace || state.room.pendingRoll?.face);
     game = state.room.game;
     pending = state.room.pendingRoll ? { face: state.room.pendingRoll.face, legalMoves: [...state.room.pendingRoll.legalMoves] } : null;
@@ -231,7 +199,7 @@ function openOnlineMode() {
 }
 function closeOnlineMode() { onlineClient?.teardown(); onlineClient = null; onlineState = null; pending = null; }
 function leaveOnlineMode() {
-  onlineClient?.leaveRoom(); onlineClient = null; onlineState = null;
+  playSound("room-leave"); onlineClient?.leaveRoom(); onlineClient = null; onlineState = null;
   mode = "local"; byId("gameMode").value = "local";
   game = createGame({ seed: (Date.now() >>> 0) || 1 }); pending = null; diceFace.textContent = "—";
   if (modePill) modePill.textContent = "LOCAL MATCH";
@@ -249,6 +217,7 @@ function moveCurrentPawn(tokenId) {
   pending = null;
   playClick();
   const moveEvent = result.events.find(event => event.type === "move");
+  if (moveEvent) playSound("pawn-hop-stone");
   if (moveEvent) {
     const player = BOARD_CONFIG.players.find(item => item.id === moveEvent.playerId);
     const token = game.players.find(item => item.id === player.id).tokens.find(item => item.id === tokenId);
@@ -258,9 +227,10 @@ function moveCurrentPawn(tokenId) {
     if (end) scene?.animatePawn(tokenId, { x: (end.x - 6.5) * 0.56, y: 0.34, z: (end.y - 6.5) * 0.56 });
   }
   result.events.filter(item => item.type === "capture").forEach(item => scene?.animateCapture(item.capturedTokenId));
-  if (result.events.some(item => item.type === "power-boost" || item.type === "power-swap")) { scene?.pulseCamera("power"); playChime(); }
-  if (result.events.some(item => item.type === "capture")) scene?.pulseCamera("capture");
-  if (result.events.some(item => item.type === "win")) playDrum();
+  if (result.events.some(item => item.type === "power-boost")) { scene?.pulseCamera("power"); playSound("power-boost"); }
+  if (result.events.some(item => item.type === "power-swap")) { scene?.pulseCamera("power"); playSound("power-swap"); }
+  if (result.events.some(item => item.type === "capture")) { scene?.pulseCamera("capture"); playSound("capture-sparkle"); }
+  if (result.events.some(item => item.type === "win")) playSound("crown-victory");
   const event = result.events.find(item => item.type.startsWith("power-") || item.type === "capture" || item.type === "finish");
   const actorId = moveEvent?.playerId || event?.playerId;
   const actor = BOARD_CONFIG.players.find(item => item.id === actorId)?.label || "Player";
@@ -283,9 +253,9 @@ function choosePawn(tokenId) {
 }
 
 function rollForCurrentPlayer(isBot = false) {
-  if (mode === "online") { if (!onlineState?.awaitingServer) { playDiceRattle(); onlineClient?.rollDice().catch(showOnlineError); } return; }
+  if (mode === "online") { if (!onlineState?.awaitingServer) { playSound("dice-rattle"); onlineClient?.rollDice().catch(showOnlineError); } return; }
   if (game.status !== "playing" || pending) return;
-  playDiceRattle();
+  playSound("dice-rattle");
   const rolled = rollSeededDice(game);
   const face = rolled.face;
   diceFace.textContent = String(face);
@@ -313,7 +283,7 @@ function resetLocalMatch(nextMode = mode) {
   if (modePill) modePill.textContent = mode === "bots" ? "JUNGLE BOTS" : "LOCAL MATCH";
   renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "A fresh four-player jungle match is ready.");
   setLastAction("Fresh match started");
-  playDrum();
+  playSound("turn-start");
 }
 function returnOnlineToLobby() {
   onlineClient?.teardown(); onlineClient = null; onlineState = null; pending = null;
@@ -342,7 +312,7 @@ byId("muteAllButton").addEventListener("click", () => {
   muteAll = !muteAll;
   audioPreferences = { ...audioPreferences, muteAll };
   persistAudioPreferences();
-  setAmbience(audioPreferences.ambienceEnabled);
+  audioEngine.setAmbience(audioPreferences.ambienceEnabled);
 });
 byId("muteButton").addEventListener("click", () => {
   muted = !muted;
@@ -363,7 +333,7 @@ byId("gameMode").addEventListener("change", event => {
   pending = null; diceFace.textContent = "—"; scene?.resetView();
   if (modePill) modePill.textContent = mode === "bots" ? "JUNGLE BOTS" : "LOCAL MATCH";
   updateOnlineLobby({ phase: "idle" });
-  renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "Four-player local pass-and-play is ready."); playDrum();
+  renderHud(mode === "bots" ? "You are the Lion. Three jungle bots join the match." : "Four-player local pass-and-play is ready."); playSound("turn-start");
 });
 byId("resetButton").addEventListener("click", () => {
   if (mode !== "online") resetLocalMatch(mode);
@@ -443,7 +413,7 @@ try {
   gameMessage.textContent = error.message;
 }
 syncAudioControls();
-setAmbience(audioPreferences.ambienceEnabled);
+audioEngine.setAmbience(audioPreferences.ambienceEnabled);
 renderHud();
-window.addEventListener("beforeunload", () => { onlineClient?.teardown(); clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });
-window.addEventListener("pagehide", () => { onlineClient?.teardown(); clearTimeout(botTimer); ambienceNodes.forEach(node => { try { node.stop(); } catch {} }); scene?.dispose(); audioContext?.close?.(); }, { once: true });
+window.addEventListener("beforeunload", () => { onlineClient?.teardown(); clearTimeout(botTimer); audioEngine.dispose(); scene?.dispose(); }, { once: true });
+window.addEventListener("pagehide", () => { onlineClient?.teardown(); clearTimeout(botTimer); audioEngine.dispose(); scene?.dispose(); }, { once: true });

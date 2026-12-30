@@ -557,7 +557,7 @@
       "title": "Define Web Audio sound event map",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), define web audio sound event map. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-064",
@@ -565,7 +565,7 @@
       "title": "Add audio event dispatch unit tests",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), add audio event dispatch unit tests. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-065",
@@ -573,7 +573,7 @@
       "title": "Specify audio mute and volume persistence",
       "targetArea": "feedback",
       "prompt": "For Jungle Ludo (Non-brutal VFX, audio and mobile HUD), specify audio mute and volume persistence. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-066",
