@@ -30,7 +30,7 @@ jobs:
           node-version: 24
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Detect existing auto-code branches to prevent duplicate task PRs
         run: |
