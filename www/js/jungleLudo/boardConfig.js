@@ -11,9 +11,27 @@ const homeStretches = Object.freeze({
   crimson: Object.freeze(Array.from({ length: 6 }, (_, i) => ({ x: 1 + i, y: 6 })))
 });
 
+export const POWER_TILE_RULES = Object.freeze({
+  boost: Object.freeze({ steps: 3, overshoot: "no-effect" }),
+  swap: Object.freeze({
+    targetScope: "active-opponent-route-tokens",
+    targetOrder: "highest-progress-then-token-id-ascending",
+    noTarget: "no-op"
+  }),
+  resolutionOrder: Object.freeze(["move", "capture", "power-tile", "turn-transition"])
+});
+
+export const TURN_RULES = Object.freeze({
+  extraTurnOnSix: true,
+  maxConsecutiveSixes: 3,
+  thirdConsecutiveSix: "forfeit-turn",
+  noLegalMove: "advance-turn",
+  powerTileChangesTurnOwner: false
+});
+
 const safeTileIndices = Object.freeze([0, 8, 13, 21, 26, 34, 39, 47]);
 const powerTiles = Object.freeze([
-  ...[5, 18, 31, 44].map(index => Object.freeze({ index, type: "boost", effect: "advance", steps: 3 })),
+  ...[5, 18, 31, 44].map(index => Object.freeze({ index, type: "boost", effect: "advance", steps: POWER_TILE_RULES.boost.steps })),
   ...[11, 24, 37, 50].map(index => Object.freeze({ index, type: "swap", effect: "swap" }))
 ].sort((a, b) => a.index - b.index));
 
