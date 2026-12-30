@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { BOARD_CONFIG, getPowerTile, isSafeTile } from "./boardConfig.js";
-import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, CROWN_CAVE_LAYOUT, CROWN_CAVE_LIGHTING } from "./sceneConfig.js";
+import { boardToWorld, getPawnAsset, getPawnHomeWorldPosition, getPathWorldPosition, PAWN_ASSET_MAP, BOARD_TILE_SIZE, getCameraFraming, getSceneQualityProfile, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, loadCrownCaveAssetWithFallback, CROWN_CAVE_LAYOUT, CROWN_CAVE_LIGHTING } from "./sceneConfig.js";
 import { getPawnHeadingAngle, getActiveTurnPulse, getVictoryCelebrationState } from "./junglePolish.js";
 import { createCleanupRegistry } from "./junglePerfUx.js";
 
@@ -167,11 +167,19 @@ export function createJungleScene(container, { onAssetFallback = () => {}, onPaw
   const fallbackKinds = new Set();
   const assetPromises = pawnKinds.map(async kind => {
     const url = assetUrl(kind);
-    const asset = await loadSceneAssetWithFallback(
-      () => loader.loadAsync(url),
-      error => makeFallback(getPawnAsset(kind).fallback),
-      error => { fallbackKinds.add(kind); onAssetFallback(kind, error); }
-    );
+    const reportFallback = error => { fallbackKinds.add(kind); onAssetFallback(kind, error); };
+    const asset = kind === "pedestal"
+      ? await loadCrownCaveAssetWithFallback(
+        "central-pedestal",
+        () => loader.loadAsync(url),
+        fallbackKey => makeFallback(fallbackKey),
+        reportFallback
+      )
+      : await loadSceneAssetWithFallback(
+        () => loader.loadAsync(url),
+        () => makeFallback(getPawnAsset(kind).fallback),
+        reportFallback
+      );
     pawnTemplates.set(kind, asset?.scene ?? asset);
   });
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
