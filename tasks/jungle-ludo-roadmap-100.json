@@ -301,7 +301,7 @@
       "title": "Validate lion GLB manifest and pivot conventions",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate lion glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-032",
@@ -309,7 +309,7 @@
       "title": "Validate snake GLB manifest and pivot conventions",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate snake glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-033",
@@ -317,7 +317,7 @@
       "title": "Validate monkey GLB manifest and pivot conventions",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate monkey glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-034",
@@ -325,7 +325,7 @@
       "title": "Validate turtle GLB manifest and pivot conventions",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate turtle glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-035",
@@ -333,7 +333,7 @@
       "title": "Validate fox GLB manifest and pivot conventions",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate fox glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-036",
@@ -341,7 +341,7 @@
       "title": "Validate rat GLB manifest and pivot conventions",
       "targetArea": "pawns",
       "prompt": "For Jungle Ludo (Six GLB pawns and asset integrity), validate rat glb manifest and pivot conventions. First inspect the current implementation and existing tests; preserve working behavior and mobile-first constraints. Propose the smallest reviewable change, add or update deterministic tests where appropriate, respect zero-spend and asset licensing, and do not modify Sprint Bot timer, state, authentication, or unrelated workflows. Do not introduce paid services or unlicensed assets.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "jl-037",
