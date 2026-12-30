@@ -13,8 +13,8 @@ test("safe-tile contract uses global route indices", () => {
 
 test("safe landing does not capture an opponent sharing the global tile", () => {
   const game = createGame();
-  game.players[0].tokens[0].progress = 6;
-  game.players[1].tokens[0].progress = 45;
+  game.players[0].tokens[0].progress = 7;
+  game.players[1].tokens[0].progress = 47;
   const result = moveToken(game, "amber-1", 1);
   assert.equal(result.state.players[1].tokens[0].progress, 45);
   assert.equal(result.events.some(event => event.type === "capture"), false);
@@ -67,7 +67,7 @@ test("capture event is a soft presentation cue and grants no reward", () => {
   assert.equal(CAPTURE_EVENT_RULES.presentationOnly, true);
   const game = createGame();
   game.players[0].tokens[0].progress = 10;
-  game.players[1].tokens[0].progress = 49;
+  game.players[1].tokens[0].progress = 50;
   const result = moveToken(game, "amber-1", 1);
   const captures = result.events.filter(event => event.type === "capture");
   assert.equal(captures.length, 1);
