@@ -16,7 +16,7 @@ test("gallery manifest includes the nine verified Jungle Ludo GLBs exactly once"
 test("gallery manifest builds direct preview/download URLs and readable sizes", () => {
   const manifest = createGalleryManifest();
   assert.equal(manifest.length, 9);
-  assert.equal(manifest[0].url, "./assets/jungle-ludo/lion.glb");
+  assert.equal(new URL(manifest[0].url).pathname, "/assets/jungle-ludo/lion.glb");
   assert.equal(manifest[0].sizeLabel, "61.1 KB");
   assert.equal(formatAssetSize(0), "0 B");
   assert.equal(formatAssetSize(-1), "Unknown size");
