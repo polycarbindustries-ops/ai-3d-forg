@@ -78,6 +78,8 @@ test("all six pawn GLBs expose valid glTF metadata, mesh references and normaliz
       }
     }
     assert.ok(Array.isArray(gltf.accessors) && gltf.accessors.length > 0);
-    assert.ok(Array.isArray(gltf.buffers) && gltf.buffers.length > 0);\n    assert.equal(gltf.skins?.length ?? 0, 0, name + " is a static mesh until a licensed rig is added");\n    assert.equal(gltf.animations?.length ?? 0, 0, name + " has no imported animation clips");
+    assert.ok(Array.isArray(gltf.buffers) && gltf.buffers.length > 0);
+    assert.equal(gltf.skins?.length ?? 0, 0, name + " is a static mesh until a licensed rig is added");
+    assert.equal(gltf.animations?.length ?? 0, 0, name + " has no imported animation clips");
   }
 });
