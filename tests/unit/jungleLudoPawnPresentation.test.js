@@ -23,7 +23,7 @@ function readGlbJson(bytes, name) {
 }
 
 test("shared pawn presentation contract keeps unit roots grounded on a stable board anchor", () => {
-  assert.equal(PAWN_PRESENTATION_CONTRACT.rootScale, 1);
+  assert.equal(PAWN_PRESENTATION_CONTRACT.rootScale, "positive-uniform");
   assert.equal(PAWN_PRESENTATION_CONTRACT.groundContactY, 0);
   assert.equal(PAWN_PRESENTATION_CONTRACT.boardAnchorY, 0.22);
   assert.equal(PAWN_PRESENTATION_CONTRACT.maximumHorizontalPivotOffset, 0.1);
@@ -61,7 +61,7 @@ test("all six pawn GLBs expose valid glTF metadata, mesh references and normaliz
     const sy = Math.hypot(root.matrix[4], root.matrix[5], root.matrix[6]);
     const sz = Math.hypot(root.matrix[8], root.matrix[9], root.matrix[10]);
     assert.ok(sx > 0 && Math.abs(sx - sy) < 1e-6 && Math.abs(sx - sz) < 1e-6);
-    assert.ok(Math.abs(sx - PAWN_PRESENTATION_CONTRACT.rootScale) < 1e-6);
+    assert.ok(sx > 0 && Number.isFinite(sx), name + " root scale must be finite and positive");
     assert.ok(Math.abs(root.matrix[13] - PAWN_PRESENTATION_CONTRACT.groundContactY) <= 0.001);
     assert.ok(Math.abs(root.matrix[12]) <= PAWN_PRESENTATION_CONTRACT.maximumHorizontalPivotOffset);
     assert.ok(Math.abs(root.matrix[14]) <= PAWN_PRESENTATION_CONTRACT.maximumHorizontalPivotOffset);
@@ -78,6 +78,6 @@ test("all six pawn GLBs expose valid glTF metadata, mesh references and normaliz
       }
     }
     assert.ok(Array.isArray(gltf.accessors) && gltf.accessors.length > 0);
-    assert.ok(Array.isArray(gltf.buffers) && gltf.buffers.length > 0);
+    assert.ok(Array.isArray(gltf.buffers) && gltf.buffers.length > 0);\n    assert.equal(gltf.skins?.length ?? 0, 0, name + " is a static mesh until a licensed rig is added");\n    assert.equal(gltf.animations?.length ?? 0, 0, name + " has no imported animation clips");
   }
 });

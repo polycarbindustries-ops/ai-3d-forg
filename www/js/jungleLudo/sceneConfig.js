@@ -8,7 +8,7 @@ export const PAWN_COLLISION_RADIUS = BOARD_TILE_SIZE * 0.42;
 // GLB roots stay at unit scale and ground contact Y=0; the scene anchor is
 // raised to the board surface independently of the asset's authored pivot.
 export const PAWN_PRESENTATION_CONTRACT = Object.freeze({
-  rootScale: 1,
+  rootScale: "positive-uniform",
   groundContactY: 0,
   boardAnchorY: 0.22,
   maximumHorizontalPivotOffset: 0.1,

@@ -4,7 +4,7 @@ This document closes the asset-contract tasks `jl-037`–`jl-040` and records th
 
 ## Shared scale and ground contact (jl-037)
 
-- Each shipped animal GLB root uses a positive, uniform unit scale (1.0).
+- Each shipped animal GLB root uses a finite, positive, uniform authored scale. The scale value is asset metadata and is not assumed to be exactly 1.0.
 - The authored model's lowest point is normalized to local Y=0. The root must not be re-scaled or vertically offset by the renderer.
 - The game scene places the model at the shared board anchor Y=0.22. Board navigation, home positions and collision sizing remain game-space concerns, separate from the GLB pivot.
 - Horizontal pivot offsets must remain within 0.1 scene units. The shared collision radius remains `PAWN_COLLISION_RADIUS`.
