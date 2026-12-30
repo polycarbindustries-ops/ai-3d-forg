@@ -8,8 +8,9 @@ const html = read("../../index.html");
 const app = read("../../www/js/app.js");
 
 test("soft light theme is loaded by default and overrides dark system preference", () => {
-  assert.match(html, /titan-light-theme\.css\?v=light-1/);
-  assert.match(html, /theme-color" content="#F7F7F8"/);
+  assert.match(html, /jungle-ludo\.css/);
+  assert.doesNotMatch(html, /titan-light-theme\.css/);
+  assert.match(html, /theme-color" content="#14281c"/);
   assert.match(css, /--titan-bg:#f7f7f8/);
   assert.match(css, /--titan-panel:#ffffff/);
   assert.match(css, /--titan-line:#e5e7eb/);
