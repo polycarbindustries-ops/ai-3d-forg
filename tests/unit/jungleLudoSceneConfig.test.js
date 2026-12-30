@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { BOARD_CONFIG } from "../../www/js/jungleLudo/boardConfig.js";
-import { boardToWorld, getPathWorldPosition, getPawnAsset, getHudState, PAWN_ASSET_MAP, getCameraFraming, getPawnNavigationAnchors, PAWN_COLLISION_RADIUS, getSceneQualityProfile, SCENE_QUALITY_PROFILES, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, CROWN_CAVE_LAYOUT, CROWN_CAVE_LIGHTING, CROWN_CAVE_SCENE_MANIFEST } from "../../www/js/jungleLudo/sceneConfig.js";
+import { boardToWorld, getPathWorldPosition, getPawnAsset, getHudState, PAWN_ASSET_MAP, getCameraFraming, getPawnNavigationAnchors, PAWN_COLLISION_RADIUS, getSceneQualityProfile, SCENE_QUALITY_PROFILES, BOARD_READABILITY_RULES, loadSceneAssetWithFallback, loadCrownCaveAssetWithFallback, isWithinCrownCaveInteraction, CROWN_CAVE_INTERACTION, CROWN_CAVE_LAYOUT, CROWN_CAVE_LIGHTING, CROWN_CAVE_SCENE_MANIFEST } from "../../www/js/jungleLudo/sceneConfig.js";
 import { createGame } from "../../www/js/jungleLudo/gameEngine.js";
 
 test("board coordinates map to centered Three.js X/Z positions", () => {
@@ -139,4 +140,45 @@ test("Crown Cave scene manifest has unique required parts and safe asset fallbac
       assert.equal(item.assetKey, null);
     }
   }
+});
+
+
+test("Crown Cave interaction trigger uses a finite bounded cylinder and rejects invalid points", () => {
+  assert.equal(isWithinCrownCaveInteraction({ x: 0, y: 0, z: 0 }), true);
+  assert.equal(isWithinCrownCaveInteraction({ x: CROWN_CAVE_INTERACTION.radius, y: 1, z: 0 }), true);
+  assert.equal(isWithinCrownCaveInteraction({ x: CROWN_CAVE_INTERACTION.radius + 0.01, y: 1, z: 0 }), false);
+  assert.equal(isWithinCrownCaveInteraction({ x: 0, y: CROWN_CAVE_INTERACTION.maximumY + 0.01, z: 0 }), false);
+  assert.equal(isWithinCrownCaveInteraction({ x: 0, y: CROWN_CAVE_INTERACTION.minimumY - 0.01, z: 0 }), false);
+  assert.equal(isWithinCrownCaveInteraction({ x: Number.NaN, y: 1, z: 0 }), false);
+  assert.equal(isWithinCrownCaveInteraction(null), false);
+});
+
+test("Crown Cave central landmark remains in the scene graph at every quality tier", async () => {
+  const source = await readFile(new URL("../../www/js/jungleLudo/jungleScene3D.js", import.meta.url), "utf8");
+  assert.match(source, /const crownGroup = new THREE\.Group\(\)/);
+  assert.match(source, /board\.add\(crownGroup\)/);
+  assert.match(source, /new THREE\.Mesh\(new THREE\.OctahedronGeometry\(CROWN_CAVE_LAYOUT\.runeRadius/);
+  assert.match(source, /const qualityProfile = getSceneQualityProfile\(quality\)/);
+  assert.doesNotMatch(source, /crownGroup\.visible\s*=\s*false/);
+  for (const tier of ["low", "balanced", "high"]) {
+    assert.ok(getSceneQualityProfile(tier).fireflyCount >= 0);
+    assert.ok(getSceneQualityProfile(tier).pixelRatioCap > 0);
+  }
+});
+
+test("Crown Cave pedestal manifest fallback is used for missing asset loads", async () => {
+  const missing = new Error("pedestal asset unavailable");
+  let fallbackKey = null;
+  let reported = null;
+  const result = await loadCrownCaveAssetWithFallback(
+    "central-pedestal",
+    async () => { throw missing; },
+    key => { fallbackKey = key; return { kind: key, procedural: true }; },
+    error => { reported = error; }
+  );
+  assert.deepEqual(result, { kind: "pedestal", procedural: true });
+  assert.equal(fallbackKey, "pedestal");
+  assert.equal(reported, missing);
+  await assert.rejects(loadCrownCaveAssetWithFallback("cave-base", async () => "unused", () => "fallback"), RangeError);
+  await assert.rejects(loadCrownCaveAssetWithFallback("central-pedestal", async () => "unused", null), /fallback factory is required/);
 });
